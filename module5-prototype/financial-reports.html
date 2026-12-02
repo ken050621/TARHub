@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Financial Reconciliation &amp; Reports — TARHub Module 5 Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="assets/css/tarhub-finance.css" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- Top Navigation Bar -->
+  <header class="th-topbar d-flex align-items-center px-3 px-lg-4">
+    <div class="d-flex align-items-center justify-content-between w-100 gap-3">
+      <div class="d-flex align-items-center gap-2 gap-lg-3">
+        <button class="btn btn-light border d-lg-none rounded-3 px-2 py-1" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-label="Open navigation">
+          <i class="bi bi-list fs-5"></i>
+        </button>
+        <a href="index.html" class="th-brand-link">
+          <span class="th-brand-mark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <circle cx="8" cy="8" r="3.2" fill="white" />
+              <circle cx="16.5" cy="8.5" r="2.6" fill="white" fill-opacity="0.82" />
+              <circle cx="12" cy="16" r="3.5" fill="white" />
+              <path d="M9.8 10.2L11 13.2M15 10.5L13.3 13.4M10.7 8.2H14" stroke="white" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span>
+            <span class="th-brand-text">TARHub</span>
+            <span class="th-brand-sub">Module 5 · Society Finance</span>
+          </span>
+        </a>
+      </div>
+
+      <div class="th-search-pill d-none d-md-block flex-grow-1 mx-lg-3">
+        <i class="bi bi-search th-search-icon"></i>
+        <input id="thGlobalSearch" type="search" class="form-control" placeholder="Search reconciliation items or events..." aria-label="Search reports" />
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <span class="th-proto-pill d-none d-xl-inline-flex"><span class="th-proto-dot"></span>UI Prototype · Demo Data</span>
+        <div class="dropdown d-none d-sm-block">
+          <button class="btn btn-sm btn-th-outline dropdown-toggle d-flex align-items-center gap-2 rounded-pill px-3" type="button" data-bs-toggle="dropdown">
+            <i class="bi bi-building text-info"></i><span>CSS · Sem 2</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3">
+            <li><a class="dropdown-item active small" href="#">Computer Science Society (CSS)</a></li>
+            <li><a class="dropdown-item small" href="#" data-proto-toast="UI Preview: Society switcher is illustrative only.">Robotics &amp; IoT Club (Preview)</a></li>
+          </ul>
+        </div>
+        <a href="expense-claims.html" class="btn btn-light border rounded-circle position-relative d-inline-flex align-items-center justify-content-center" style="width:40px;height:40px" aria-label="Pending claims">
+          <i class="bi bi-bell"></i>
+          <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill" style="background:var(--th-coral);font-size:0.62rem">4</span>
+        </a>
+        <div class="th-user-chip">
+          <span class="th-avatar th-avatar-sm" style="background:var(--th-teal)">ML</span>
+          <span class="d-none d-md-inline text-start lh-sm">
+            <span class="d-block fw-semibold" style="font-size:0.8rem">Tan Mei Ling</span>
+            <span class="d-block text-muted" style="font-size:0.68rem">Treasurer</span>
+          </span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="th-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="th-sidebar d-none d-lg-flex">
+      <div class="th-society-card">
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <span class="badge rounded-pill" style="background:rgba(255,255,255,0.16);font-size:0.68rem">TARUMT · Setapak</span>
+          <i class="bi bi-shield-check text-info"></i>
+        </div>
+        <div class="fw-bold th-heading" style="font-size:0.98rem">Computer Science Society</div>
+        <div class="opacity-75" style="font-size:0.74rem">FY 2026/2027 · Semester 2</div>
+        <div class="th-society-bal d-flex justify-content-between align-items-center">
+          <span class="opacity-75">Treasury Balance</span>
+          <strong class="th-num">RM 24,850.00</strong>
+        </div>
+      </div>
+
+      <div class="th-nav-section-label">Module 5 · Finance Workspace</div>
+      <ul class="th-nav-list">
+        <li><a href="index.html" class="th-nav-link"><span class="th-nav-left"><i class="bi bi-grid-1x2-fill"></i><span>Treasury Dashboard</span></span></a></li>
+        <li><a href="budget-allocation.html" class="th-nav-link"><span class="th-nav-left"><i class="bi bi-pie-chart-fill"></i><span>Event Budget Allocation</span></span></a></li>
+        <li><a href="sponsorship-tracking.html" class="th-nav-link"><span class="th-nav-left"><i class="bi bi-award-fill"></i><span>Sponsorship Management</span></span></a></li>
+        <li><a href="expense-claims.html" class="th-nav-link"><span class="th-nav-left"><i class="bi bi-receipt-cutoff"></i><span>Expense Claims</span></span><span class="th-nav-count">4</span></a></li>
+        <li><a href="financial-reports.html" class="th-nav-link active"><span class="th-nav-left"><i class="bi bi-file-earmark-bar-graph-fill"></i><span>Financial Reconciliation</span></span></a></li>
+      </ul>
+
+      <div class="th-sidebar-footer">
+        <div class="th-module-context">
+          <div class="fw-semibold text-dark mb-1"><i class="bi bi-layers me-1 text-info"></i>TARHub Architecture</div>
+          <div>Modules 1–4 (Events, Members, Venues, Attendance) are owned by group teammates.</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile Offcanvas -->
+    <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileSidebar" style="width:280px">
+      <div class="offcanvas-header border-bottom">
+        <h5 class="offcanvas-title fw-bold th-heading">TARHub · Module 5</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+      </div>
+      <div class="offcanvas-body">
+        <ul class="th-nav-list">
+          <li><a href="index.html" class="th-nav-link"><span class="th-nav-left"><i class="bi bi-grid-1x2-fill"></i><span>Treasury Dashboard</span></span></a></li>
+          <li><a href="budget-allocation.html" class="th-nav-link"><span class="th-nav-left"><i class="bi bi-pie-chart-fill"></i><span>Event Budget Allocation</span></span></a></li>
+          <li><a href="sponsorship-tracking.html" class="th-nav-link"><span class="th-nav-left"><i class="bi bi-award-fill"></i><span>Sponsorship Management</span></span></a></li>
+          <li><a href="expense-claims.html" class="th-nav-link"><span class="th-nav-left"><i class="bi bi-receipt-cutoff"></i><span>Expense Claims</span></span><span class="th-nav-count">4</span></a></li>
+          <li><a href="financial-reports.html" class="th-nav-link active"><span class="th-nav-left"><i class="bi bi-file-earmark-bar-graph-fill"></i><span>Financial Reconciliation</span></span></a></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <main class="th-main">
+      <div class="th-demo-banner d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-stars text-danger"></i>
+          <span><strong>UI/UX Design Prototype:</strong> Switch the report scope below to preview how per-event and consolidated P&amp;L statements look.</span>
+        </div>
+        <span class="badge rounded-pill text-bg-light border text-muted">Stage 1 · Frontend Only</span>
+      </div>
+
+      <!-- Page Header -->
+      <div class="th-page-header">
+        <div>
+          <div class="th-kicker">Post-Event Audit &amp; P/L Presentation</div>
+          <h1 class="th-page-title">Financial Reconciliation &amp; Reports</h1>
+          <p class="text-muted mb-0 small">Compare event revenues against verified expenditures, inspect profit/loss margins, and prepare DSA submission summaries.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 no-print">
+          <button type="button" class="btn btn-th-outline" data-proto-toast="UI Preview: CSV export will be wired during backend integration.">
+            <i class="bi bi-download me-1"></i>Export CSV
+          </button>
+          <button type="button" class="btn btn-th-primary" onclick="window.print()">
+            <i class="bi bi-printer me-1"></i>Print / Save PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- Report Scope Switcher -->
+      <div class="th-card p-3 mb-4 no-print">
+        <div class="row g-2 align-items-center">
+          <div class="col-md-5">
+            <label for="reconScopeSelect" class="form-label small fw-bold mb-1 text-muted">Select Reconciliation Scope</label>
+            <select id="reconScopeSelect" class="form-select rounded-3 fw-medium">
+              <option value="consolidated">All Semester Events (Consolidated · Sem 2)</option>
+              <option value="techfest">TARUMT TechFest 2026 (14 Nov 2026)</option>
+              <option value="hackathon">Annual Coding Hackathon (28 Nov 2026)</option>
+              <option value="orientation">Freshers Orientation Camp (18 Oct 2026)</option>
+            </select>
+          </div>
+          <div class="col-md-7 d-flex flex-wrap justify-content-md-end align-items-center gap-2 pt-md-3">
+            <span class="th-badge teal">FY 2026/2027</span>
+            <span class="small text-muted">Report Reference: <strong class="text-dark">FIN-CSS-2026-R02</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 P&L Summary KPI Cards -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+          <div class="th-card th-kpi-card">
+            <div class="th-kpi-label">Total Revenue</div>
+            <div class="th-kpi-value th-num" style="color:var(--th-teal)" id="rpRev">RM 21,450.00</div>
+            <div class="th-kpi-meta" id="rpRevSub">Sponsorships + Tickets + Grant</div>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="th-card th-kpi-card">
+            <div class="th-kpi-label">Total Expenses</div>
+            <div class="th-kpi-value th-num" style="color:var(--th-coral)" id="rpExp">RM 16,280.00</div>
+            <div class="th-kpi-meta" id="rpExpSub">18 verified claims &amp; invoices</div>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="th-card th-kpi-card">
+            <div class="th-kpi-label">Net Surplus / (Deficit)</div>
+            <div class="th-kpi-value th-num text-success" id="rpNet">+RM 5,170.00</div>
+            <div class="th-kpi-meta fw-semibold" id="rpMargin">24.1% Net Surplus</div>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="th-card th-kpi-card">
+            <div class="th-kpi-label">Receipt Reconciliation</div>
+            <div class="th-kpi-value th-num" style="color:var(--th-indigo)" id="rpRecPct">94%</div>
+            <div class="th-kpi-meta" id="rpRecSub">18 of 19 items matched</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Row: Revenue vs Expense per Event + Mix Breakdown -->
+      <div class="row g-3 mb-4">
+        <div class="col-12 col-lg-7">
+          <div class="th-card p-3 p-md-4 h-100">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div>
+                <div class="th-kicker">Event Profitability</div>
+                <h2 class="h5 fw-bold mb-0">Revenue vs. Expenses by Event</h2>
+              </div>
+              <div class="d-flex gap-3 small">
+                <span class="d-inline-flex align-items-center gap-1"><span class="rounded-1 d-inline-block" style="width:10px;height:10px;background:var(--th-teal)"></span>Revenue</span>
+                <span class="d-inline-flex align-items-center gap-1"><span class="rounded-1 d-inline-block" style="width:10px;height:10px;background:var(--th-coral)"></span>Expenses</span>
+              </div>
+            </div>
+            <div class="th-chart-box">
+              <div class="th-chart-tooltip"></div>
+              <svg viewBox="0 0 560 220" class="w-100" style="height:auto;max-height:225px" aria-label="Revenue vs expenses per event">
+                <g stroke="#e5e8ee" stroke-dasharray="4 4">
+                  <line x1="55" y1="25" x2="540" y2="25" />
+                  <line x1="55" y1="75" x2="540" y2="75" />
+                  <line x1="55" y1="125" x2="540" y2="125" />
+                  <line x1="55" y1="175" x2="540" y2="175" stroke-dasharray="0" stroke="#d4dae4" />
+                </g>
+                <g fill="#656e7b" font-size="11">
+                  <text x="6" y="29">RM 10k</text>
+                  <text x="12" y="79">RM 7k</text>
+                  <text x="12" y="129">RM 4k</text>
+                  <text x="26" y="179">0</text>
+                </g>
+                <!-- TechFest -->
+                <rect x="88" y="28" width="28" height="147" rx="6" fill="#00798a" data-chart-tip="TechFest Revenue: RM 9,850" />
+                <rect x="120" y="83" width="28" height="92" rx="6" fill="#f65858" data-chart-tip="TechFest Expense: RM 6,150" />
+                <text x="118" y="198" text-anchor="middle" fill="#1f242d" font-size="11.5" font-weight="600">TechFest</text>
+                <!-- Hackathon -->
+                <rect x="208" y="69" width="28" height="106" rx="6" fill="#00798a" data-chart-tip="Hackathon Revenue: RM 7,100" />
+                <rect x="240" y="94" width="28" height="81" rx="6" fill="#f65858" data-chart-tip="Hackathon Expense: RM 5,420" />
+                <text x="238" y="198" text-anchor="middle" fill="#1f242d" font-size="11.5" font-weight="600">Hackathon</text>
+                <!-- Career Night -->
+                <rect x="328" y="114" width="28" height="61" rx="6" fill="#00798a" data-chart-tip="Career Night Est. Rev: RM 4,100" />
+                <rect x="360" y="138" width="28" height="37" rx="6" fill="#f65858" data-chart-tip="Career Night Spend: RM 2,480" />
+                <text x="358" y="198" text-anchor="middle" fill="#1f242d" font-size="11.5" font-weight="600">Career Night</text>
+                <!-- Orientation -->
+                <rect x="448" y="108" width="28" height="67" rx="6" fill="#00798a" data-chart-tip="Orientation Revenue: RM 4,500" />
+                <rect x="480" y="104" width="28" height="71" rx="6" fill="#f65858" data-chart-tip="Orientation Expense: RM 4,710 (-RM 210)" />
+                <text x="478" y="198" text-anchor="middle" fill="#1f242d" font-size="11.5" font-weight="600">Orientation</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-5">
+          <div class="th-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+              <div class="th-kicker">Composition Mix</div>
+              <h2 class="h5 fw-bold mb-3">Revenue &amp; Expense Breakdown</h2>
+
+              <div class="mb-4">
+                <div class="d-flex justify-content-between small fw-semibold mb-1">
+                  <span>Revenue Sources (RM 21,450)</span>
+                  <span class="th-num text-muted">100%</span>
+                </div>
+                <div class="progress rounded-pill mb-2" style="height:12px">
+                  <div class="progress-bar" style="width:50%;background:var(--th-teal)" title="Sponsorships"></div>
+                  <div class="progress-bar" style="width:36%;background:var(--th-indigo)" title="Tickets"></div>
+                  <div class="progress-bar" style="width:14%;background:#38bdf8" title="TARUMT Grant"></div>
+                </div>
+                <div class="d-flex flex-wrap gap-3 small text-muted" style="font-size:0.75rem">
+                  <span><strong class="text-dark">50%</strong> Sponsorships</span>
+                  <span><strong class="text-dark">36%</strong> Ticket Sales</span>
+                  <span><strong class="text-dark">14%</strong> DSA Grant</span>
+                </div>
+              </div>
+
+              <div>
+                <div class="d-flex justify-content-between small fw-semibold mb-1">
+                  <span>Expense Categories (RM 16,280)</span>
+                  <span class="th-num text-muted">100%</span>
+                </div>
+                <div class="progress rounded-pill mb-2" style="height:12px">
+                  <div class="progress-bar" style="width:32%;background:var(--th-coral)"></div>
+                  <div class="progress-bar" style="width:30%;background:#f59e0b"></div>
+                  <div class="progress-bar" style="width:25%;background:#8b5cf6"></div>
+                  <div class="progress-bar" style="width:13%;background:#94a3b8"></div>
+                </div>
+                <div class="d-flex flex-wrap gap-3 small text-muted" style="font-size:0.75rem">
+                  <span><strong class="text-dark">32%</strong> Venue/AV</span>
+                  <span><strong class="text-dark">30%</strong> F&amp;B</span>
+                  <span><strong class="text-dark">25%</strong> Prizes</span>
+                  <span><strong class="text-dark">13%</strong> Print/Misc</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-3 mt-3 small" style="background:var(--th-success-soft);color:var(--th-success)">
+              <i class="bi bi-graph-up-arrow me-1"></i>
+              <strong>Healthy Reserve Margin:</strong> Consolidated net surplus adds RM 5,170.00 to the society operating reserve.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Formal Profit & Loss Statement Card -->
+      <div class="th-card overflow-hidden mb-4">
+        <div class="p-3 p-md-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2" style="background:#fafbfc">
+          <div>
+            <div class="th-kicker">Income &amp; Expenditure Statement</div>
+            <h2 class="h5 fw-bold mb-0" id="rpScopeTitle">All Semester Events (Consolidated · Sem 2 2026/27)</h2>
+          </div>
+          <span class="th-badge neutral">Currency: MYR (RM)</span>
+        </div>
+        <div class="th-table-wrap">
+          <table class="table th-table">
+            <thead>
+              <tr>
+                <th>Section</th>
+                <th>Account / Event Category</th>
+                <th class="text-end">Budgeted (RM)</th>
+                <th class="text-end">Actual (RM)</th>
+                <th class="text-end">Variance</th>
+              </tr>
+            </thead>
+            <tbody id="plStatementBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Event Reconciliation Ledger & Sign-off Presentation -->
+      <div class="th-card p-3 p-md-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <div class="th-kicker">Audit Readiness</div>
+            <h2 class="h5 fw-bold mb-0">Event Reconciliation &amp; Sign-Off Summary</h2>
+          </div>
+          <span class="small text-muted">Prepared for TARUMT Department of Student Affairs (DSA)</span>
+        </div>
+
+        <div class="th-table-wrap mb-4">
+          <table class="table th-table">
+            <thead>
+              <tr>
+                <th>Event Name</th>
+                <th class="text-end">Revenue (RM)</th>
+                <th class="text-end">Expenses (RM)</th>
+                <th class="text-end">Net P/L (RM)</th>
+                <th>Unreconciled</th>
+                <th>Audit Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="fw-semibold">TARUMT TechFest 2026</td>
+                <td class="text-end th-num">9,850.00</td>
+                <td class="text-end th-num">6,150.00</td>
+                <td class="text-end th-num text-success fw-bold">+ 3,700.00</td>
+                <td>1 claim missing PDF</td>
+                <td><span class="th-badge warning">86% Reconciled</span></td>
+              </tr>
+              <tr>
+                <td class="fw-semibold">Annual Coding Hackathon</td>
+                <td class="text-end th-num">7,100.00</td>
+                <td class="text-end th-num">5,420.00</td>
+                <td class="text-end th-num text-success fw-bold">+ 1,680.00</td>
+                <td>0 items</td>
+                <td><span class="th-badge success">Fully Reconciled</span></td>
+              </tr>
+              <tr>
+                <td class="fw-semibold">Freshers Orientation Camp</td>
+                <td class="text-end th-num">4,500.00</td>
+                <td class="text-end th-num">4,710.00</td>
+                <td class="text-end th-num text-danger fw-bold">- 210.00</td>
+                <td>0 items (Reserve covered)</td>
+                <td><span class="th-badge teal">Audited &amp; Closed</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- University Sign-Off Preview Block -->
+        <div class="row g-3 pt-3 border-top">
+          <div class="col-12 col-md-4">
+            <div class="p-3 rounded-3 border bg-light-subtle">
+              <div class="small text-muted mb-2">Prepared By</div>
+              <div class="fw-bold">Tan Mei Ling</div>
+              <div class="small text-muted">Honorary Treasurer · CSS</div>
+              <div class="small text-success mt-1"><i class="bi bi-check-circle-fill me-1"></i>Signed (UI Preview)</div>
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <div class="p-3 rounded-3 border bg-light-subtle">
+              <div class="small text-muted mb-2">Verified By</div>
+              <div class="fw-bold">Lim Jun Jie</div>
+              <div class="small text-muted">President · CSS</div>
+              <div class="small text-warning mt-1"><i class="bi bi-hourglass-split me-1"></i>Pending Digital Sign-off</div>
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <div class="p-3 rounded-3 border bg-light-subtle">
+              <div class="small text-muted mb-2">Endorsed By</div>
+              <div class="fw-bold">Dr. Wong Kah Wai</div>
+              <div class="small text-muted">Staff Advisor · FOCS TARUMT</div>
+              <div class="small text-muted mt-1"><i class="bi bi-dash-circle me-1"></i>Awaiting Submission</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="th-mobile-nav d-md-none" aria-label="Mobile Bottom Navigation">
+    <a href="index.html"><i class="bi bi-grid-1x2-fill"></i><span>Overview</span></a>
+    <a href="budget-allocation.html"><i class="bi bi-pie-chart-fill"></i><span>Budgets</span></a>
+    <a href="sponsorship-tracking.html"><i class="bi bi-award-fill"></i><span>Sponsors</span></a>
+    <a href="expense-claims.html"><i class="bi bi-receipt-cutoff"></i><span>Claims</span></a>
+    <a href="financial-reports.html" class="active"><i class="bi bi-file-earmark-bar-graph-fill"></i><span>Reports</span></a>
+  </nav>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/finance-ui.js"></script>
+</body>
+</html>
