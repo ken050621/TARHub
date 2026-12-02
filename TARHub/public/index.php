@@ -21,11 +21,53 @@ try {
 
     $router = new Core\Router();
     $homeController = new App\Controllers\HomeController($database);
+    $dashboardController = new App\Controllers\DashboardController($database);
+    $budgetController = new App\Controllers\BudgetController($database);
+    $sponsorshipController = new App\Controllers\SponsorshipController($database);
+    $claimController = new App\Controllers\ClaimController($database);
+    $reportController = new App\Controllers\ReportController($database);
     $receiptController = new App\Controllers\ReceiptController($database);
+    $apiController = new App\Controllers\ApiController($database);
 
-    $router->get('/', [$homeController, 'index']);
-    $router->get('/budgets/{id}', [$homeController, 'budgetDetail']);
+    // Module 5 Pages & Endpoints
+    $router->get('/', [$dashboardController, 'index']);
+    $router->get('/dashboard', [$dashboardController, 'index']);
+
+    $router->get('/budgets', [$budgetController, 'index']);
+    $router->get('/budgets/{id}', [$budgetController, 'detail']);
+    $router->post('/budgets', [$budgetController, 'store']);
+    $router->post('/budgets/{id}/update', [$budgetController, 'update']);
+
+    $router->get('/sponsorships', [$sponsorshipController, 'index']);
+    $router->get('/sponsorships/{id}', [$sponsorshipController, 'detail']);
+    $router->post('/sponsorships', [$sponsorshipController, 'store']);
+    $router->post('/sponsorships/{id}/update', [$sponsorshipController, 'update']);
+    $router->post('/sponsorships/{id}/payment', [$sponsorshipController, 'recordPayment']);
+    $router->post('/sponsorships/{id}/decrypt', [$sponsorshipController, 'decryptSensitive']);
+
+    $router->get('/claims', [$claimController, 'index']);
+    $router->get('/claims/{id}', [$claimController, 'detail']);
+    $router->post('/claims', [$claimController, 'store']);
+    $router->post('/claims/{id}/receipts', [$claimController, 'uploadReceipt']);
+    $router->post('/claims/{id}/approve', [$claimController, 'approve']);
+    $router->post('/claims/{id}/request-amendment', [$claimController, 'requestAmendment']);
+    $router->post('/claims/{id}/reject', [$claimController, 'reject']);
+    $router->post('/claims/{id}/resubmit', [$claimController, 'resubmit']);
+    $router->post('/claims/{id}/reimburse', [$claimController, 'reimburse']);
+    $router->post('/claims/{id}/decrypt-payout', [$claimController, 'decryptPayout']);
+
+    $router->get('/reports', [$reportController, 'index']);
+    $router->get('/reports/scope/{scope}', [$reportController, 'scopeJson']);
+    $router->get('/reports/export', [$reportController, 'exportCsv']);
+    $router->post('/reports/signoff', [$reportController, 'signOff']);
+
     $router->get('/receipts/{id}', [$receiptController, 'show']);
+
+    // Inter-module REST endpoints (Module 2 Financial Clearance & Module 4 status)
+    $router->post('/api/v1/financial-clearance', [$apiController, 'financialClearance']);
+    $router->get('/api/v1/clearance-logs', [$apiController, 'clearanceLogs']);
+    $router->get('/api/v1/module4/status', [$apiController, 'module4Status']);
+
     $router->setNotFoundHandler([$homeController, 'notFound']);
 
     $router->dispatch(

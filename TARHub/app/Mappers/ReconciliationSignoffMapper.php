@@ -22,6 +22,68 @@ if (!defined('TARHUB_ROOT')) {
 
 class ReconciliationSignoffMapper extends BaseMapper
 {
+    public function findLatestByScope(int $societyAccountId, ?int $eventBudgetId = null): ?ReconciliationSignoff
+    {
+        if ($eventBudgetId === null) {
+            /** @var ?ReconciliationSignoff */
+            return $this->findOneWhere(
+                '`society_account_id` = :sid AND `event_budget_id` IS NULL',
+                ['sid' => $societyAccountId],
+                'id DESC'
+            );
+        }
+
+        /** @var ?ReconciliationSignoff */
+        return $this->findOneWhere(
+            '`society_account_id` = :sid AND `event_budget_id` = :ebid',
+            ['sid' => $societyAccountId, 'ebid' => $eventBudgetId],
+            'id DESC'
+        );
+    }
+
+    public function findLatestByScopeForUpdate(int $societyAccountId, ?int $eventBudgetId = null): ?ReconciliationSignoff
+    {
+        if (!$this->db->inTransaction()) {
+            throw new LogicException('ReconciliationSignoffMapper::findLatestByScopeForUpdate() requires an active transaction.');
+        }
+
+        if ($eventBudgetId === null) {
+            $sql = 'SELECT * FROM `reconciliation_signoffs` WHERE `society_account_id` = :sid AND `event_budget_id` IS NULL ORDER BY `id` DESC LIMIT 1 FOR UPDATE';
+            $row = $this->execute($sql, ['sid' => $societyAccountId])->fetch();
+        } else {
+            $sql = 'SELECT * FROM `reconciliation_signoffs` WHERE `society_account_id` = :sid AND `event_budget_id` = :ebid ORDER BY `id` DESC LIMIT 1 FOR UPDATE';
+            $row = $this->execute($sql, ['sid' => $societyAccountId, 'ebid' => $eventBudgetId])->fetch();
+        }
+
+        if ($row === false) {
+            return null;
+        }
+
+        $id = (int) $row['id'];
+        unset($this->identityMap[$id]);
+        /** @var ReconciliationSignoff $entity */
+        $entity = $this->registerInIdentityMap($this->hydrate($row));
+        return $entity;
+    }
+
+    public function findByIdForUpdate(int $id): ?ReconciliationSignoff
+    {
+        if (!$this->db->inTransaction()) {
+            throw new LogicException('ReconciliationSignoffMapper::findByIdForUpdate() requires an active transaction.');
+        }
+
+        unset($this->identityMap[$id]);
+        $sql = 'SELECT * FROM `reconciliation_signoffs` WHERE `id` = :id LIMIT 1 FOR UPDATE';
+        $row = $this->execute($sql, ['id' => $id])->fetch();
+        if ($row === false) {
+            return null;
+        }
+
+        /** @var ReconciliationSignoff $entity */
+        $entity = $this->registerInIdentityMap($this->hydrate($row));
+        return $entity;
+    }
+
     protected function getTableName(): string
     {
         return 'reconciliation_signoffs';

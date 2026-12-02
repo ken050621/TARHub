@@ -15,6 +15,7 @@ use App\Entities\EventBudget;
 use Core\BaseEntity;
 use Core\BaseMapper;
 use Core\Money;
+use LogicException;
 
 if (!defined('TARHUB_ROOT')) {
     http_response_code(403);
@@ -23,6 +24,104 @@ if (!defined('TARHUB_ROOT')) {
 
 class EventBudgetMapper extends BaseMapper
 {
+    public function findByIdForUpdate(int $id): ?EventBudget
+    {
+        if (!$this->db->inTransaction()) {
+            throw new LogicException('EventBudgetMapper::findByIdForUpdate() requires an active transaction.');
+        }
+
+        unset($this->identityMap[$id]);
+        $sql = 'SELECT * FROM `event_budgets` WHERE `id` = :id LIMIT 1 FOR UPDATE';
+        $row = $this->execute($sql, ['id' => $id])->fetch();
+        if ($row === false) {
+            return null;
+        }
+
+        /** @var EventBudget $entity */
+        $entity = $this->registerInIdentityMap($this->hydrate($row));
+        return $entity;
+    }
+
+    public function findBySocietyAndExternalEvent(int $societyAccountId, int $externalEventId): ?EventBudget
+    {
+        /** @var ?EventBudget */
+        return $this->findOneWhere(
+            '`society_account_id` = :sid AND `external_event_id` = :eid',
+            ['sid' => $societyAccountId, 'eid' => $externalEventId]
+        );
+    }
+
+    public function calculateDirectVendorOutflow(EventBudget $budget): string
+    {
+        $id = $budget->getId();
+        if ($id === null) {
+            return '0.00';
+        }
+
+        $sql = "
+            SELECT COALESCE(SUM(`amount`), 0.00) AS total
+            FROM `treasury_transactions`
+            WHERE `event_budget_id` = :id
+              AND `direction` = 'outflow'
+              AND `source_type` = 'direct_vendor_expense'
+        ";
+        return Money::normalize((string) ($this->execute($sql, ['id' => $id])->fetch()['total'] ?? '0.00'));
+    }
+
+    /**
+     * Sum committed (approved/reimbursed) claims for this event, optionally excluding one claim ID.
+     */
+    public function calculateCommittedClaimSpend(EventBudget $budget, ?int $excludeClaimId = null): string
+    {
+        $id = $budget->getId();
+        if ($id === null) {
+            return '0.00';
+        }
+
+        $sql = "
+            SELECT COALESCE(SUM(`amount`), 0.00) AS total
+            FROM `expense_claims`
+            WHERE `event_budget_id` = :id
+              AND `status` IN ('approved', 'reimbursed')
+        ";
+        $params = ['id' => $id];
+        if ($excludeClaimId !== null) {
+            $sql .= ' AND `id` <> :exclude_id';
+            $params['exclude_id'] = $excludeClaimId;
+        }
+
+        return Money::normalize((string) ($this->execute($sql, $params)->fetch()['total'] ?? '0.00'));
+    }
+
+    /**
+     * Calculate committed and pending claim totals per budget_line_item_id for an EventBudget.
+     *
+     * @return array<int, array{committed: string, pending: string}>
+     */
+    public function calculateCategorySpendMap(int $eventBudgetId): array
+    {
+        $sql = "
+            SELECT
+                `budget_line_item_id`,
+                COALESCE(SUM(CASE WHEN `status` IN ('approved', 'reimbursed') THEN `amount` ELSE 0.00 END), 0.00) AS committed,
+                COALESCE(SUM(CASE WHEN `status` IN ('submitted', 'amendment_requested') THEN `amount` ELSE 0.00 END), 0.00) AS pending
+            FROM `expense_claims`
+            WHERE `event_budget_id` = :ebid
+              AND `budget_line_item_id` IS NOT NULL
+            GROUP BY `budget_line_item_id`
+        ";
+        $rows = $this->execute($sql, ['ebid' => $eventBudgetId])->fetchAll();
+        $map = [];
+        foreach ($rows as $row) {
+            $lineId = (int) $row['budget_line_item_id'];
+            $map[$lineId] = [
+                'committed' => Money::normalize((string) $row['committed']),
+                'pending'   => Money::normalize((string) $row['pending']),
+            ];
+        }
+        return $map;
+    }
+
     protected function getTableName(): string
     {
         return 'event_budgets';

@@ -1,16 +1,19 @@
 <?php
 /**
  * Central security & encryption configuration loader for TARHub.
- * Merges safe defaults with gitignored overrides in security.local.php.
- * Never store plaintext keys in this tracked file.
+ * Merges safe fail-closed defaults with gitignored overrides in security.local.php.
+ * Never store plaintext keys or API tokens in this tracked file.
  *
  * @author Lee Kai Sheng
  */
 $baseSecurityConfig = [
-    'cipher'             => 'aes-256-gcm',
-    'active_key_version' => 1,
-    'key_file'           => __DIR__ . '/encryption.key',
-    'keys'               => [],
+    'app_env'                     => (getenv('TARHUB_APP_ENV') ?: 'production'),
+    'cipher'                      => 'aes-256-gcm',
+    'active_key_version'          => 1,
+    'key_file'                    => __DIR__ . '/encryption.key',
+    'require_clearance_api_token' => true,
+    'clearance_api_token'         => (getenv('TARHUB_CLEARANCE_API_TOKEN') ?: ''),
+    'keys'                        => [],
 ];
 
 $localSecurityFile = __DIR__ . '/security.local.php';

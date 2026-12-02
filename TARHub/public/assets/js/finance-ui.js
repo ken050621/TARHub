@@ -1,781 +1,1024 @@
 /**
- * TARHub Module 5 — Frontend UI/UX Prototype Interactions
- * Purely illustrative client-side preview behavior (no backend, DB, or API).
+ * TARHub Module 5 Treasury & Financial Governance — Live Frontend Controller
+ *
+ * Strictly backed by live PHP MVC / MySQL endpoints (zero hardcoded demo arrays).
+ * Keeps the approved Meetup-inspired UI interactions intact while routing all
+ * budgets, sponsorships, expense claims, receipt previews, reconciliation scopes,
+ * and on-demand AES-256-GCM decryption requests through the backend APIs.
+ *
+ * @author Lee Kai Sheng
  */
 (function () {
   'use strict';
 
-  /* ------------------------------------------------------------------------
-     Shared Prototype Toast Helper
-     ------------------------------------------------------------------------ */
+  function baseUrl() {
+    var b = typeof window.TARHUB_BASE_URL === 'string' ? window.TARHUB_BASE_URL : '';
+    return b.replace(/\/+$/, '');
+  }
+
+  function appUrl(path) {
+    if (!path) return baseUrl() || '/';
+    var clean = path.charAt(0) === '/' ? path : '/' + path;
+    return baseUrl() + clean;
+  }
+
+  function escapeHtml(value) {
+    if (value === null || value === undefined) return '';
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  function formatMyr(amount) {
+    var num = Number(amount);
+    if (Number.isNaN(num)) num = 0;
+    var sign = num < 0 ? '-' : '';
+    var absFormatted = Math.abs(num).toLocaleString('en-MY', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+    return sign + 'RM ' + absFormatted;
+  }
+
+  function readMetaCsrf() {
+    if (typeof window.TARHUB_CSRF_TOKEN === 'string' && window.TARHUB_CSRF_TOKEN) {
+      return window.TARHUB_CSRF_TOKEN;
+    }
+    var meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.getAttribute('content') || '' : '';
+  }
+
+  function readDecryptCsrf() {
+    if (typeof window.TARHUB_CSRF_DECRYPT_TOKEN === 'string' && window.TARHUB_CSRF_DECRYPT_TOKEN) {
+      return window.TARHUB_CSRF_DECRYPT_TOKEN;
+    }
+    return readMetaCsrf();
+  }
+
+  // ---------- Toast Notification Utility ----------
   function ensureToastContainer() {
-    let container = document.getElementById('thToastContainer');
+    var container = document.getElementById('thToastContainer');
     if (!container) {
       container = document.createElement('div');
       container.id = 'thToastContainer';
       container.className = 'toast-container position-fixed bottom-0 end-0 p-3';
-      container.style.zIndex = '1080';
+      container.style.zIndex = '1090';
       document.body.appendChild(container);
     }
     return container;
   }
 
-  window.showPrototypeToast = function (message, tone) {
-    const container = ensureToastContainer();
-    const toneClass =
-      tone === 'success'
-        ? 'text-bg-success'
-        : tone === 'warning'
-        ? 'text-bg-warning'
-        : tone === 'danger'
-        ? 'text-bg-danger'
-        : 'text-bg-dark';
-
-    const toastEl = document.createElement('div');
-    toastEl.className = 'toast align-items-center border-0 shadow-lg ' + toneClass;
-    toastEl.setAttribute('role', 'status');
-    toastEl.setAttribute('aria-live', 'polite');
+  window.showPrototypeToast = function showPrototypeToast(message, type) {
+    if (typeof bootstrap === 'undefined' || !bootstrap.Toast) {
+      window.alert(message);
+      return;
+    }
+    var iconMap = {
+      success: 'bi-check-circle-fill text-success',
+      warning: 'bi-exclamation-triangle-fill text-warning',
+      danger: 'bi-x-circle-fill text-danger',
+      info: 'bi-info-circle-fill text-primary'
+    };
+    var iconClass = iconMap[type || 'info'] || iconMap.info;
+    var container = ensureToastContainer();
+    var toastEl = document.createElement('div');
+    toastEl.className = 'toast th-toast align-items-center border-0 show';
+    toastEl.setAttribute('role', 'alert');
     toastEl.innerHTML =
-      '<div class="d-flex">' +
-      '<div class="toast-body small fw-medium">' +
-      '<i class="bi bi-info-circle me-2"></i>' +
-      message +
-      '</div>' +
-      '<button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>' +
+      '<div class="d-flex align-items-center p-3 gap-2">' +
+        '<i class="bi ' + iconClass + ' fs-5"></i>' +
+        '<div class="toast-body p-0 fw-semibold small text-dark">' + escapeHtml(message) + '</div>' +
+        '<button type="button" class="btn-close ms-auto" data-bs-dismiss="toast" aria-label="Close"></button>' +
       '</div>';
-
     container.appendChild(toastEl);
-    const toast = new bootstrap.Toast(toastEl, { delay: 3400 });
-    toast.show();
+    var instance = new bootstrap.Toast(toastEl, { delay: 4200 });
     toastEl.addEventListener('hidden.bs.toast', function () {
       toastEl.remove();
     });
+    instance.show();
   };
 
-  /* ------------------------------------------------------------------------
-     Generic Pill & Search Filtering (Reused across Module 5 Pages)
-     ------------------------------------------------------------------------ */
+  async function apiRequest(url, options) {
+    var opts = Object.assign({
+      credentials: 'same-origin',
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest',
+        'Accept': 'application/json'
+      }
+    }, options || {});
+
+    if (options && options.headers) {
+      opts.headers = Object.assign({}, opts.headers, options.headers);
+    }
+
+    var response = await fetch(url, opts);
+    var data = null;
+    try {
+      data = await response.json();
+    } catch (_) {
+      data = null;
+    }
+
+    if (!response.ok) {
+      var errMsg = (data && data.message)
+        ? data.message
+        : 'Request failed with HTTP ' + response.status + '.';
+      throw new Error(errMsg);
+    }
+    return data || {};
+  }
+
+  // ---------- Unified Filter Pills & Search Controls ----------
   function initFilterControls() {
-    const pillGroups = document.querySelectorAll('[data-filter-group]');
+    var pillGroups = document.querySelectorAll('[data-filter-group]');
     pillGroups.forEach(function (group) {
-      const targetSelector = group.getAttribute('data-filter-group');
-      const searchInputId = group.getAttribute('data-search-input');
-      const searchInput = searchInputId ? document.getElementById(searchInputId) : null;
-      let activeFilter = 'all';
+      var targetSelector = group.getAttribute('data-filter-group');
+      var searchInputId = group.getAttribute('data-search-input');
+      var emptyStateId = group.getAttribute('data-empty-state');
+      var activeFilter = 'all';
 
-      function applyFilter() {
-        const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
-        const items = document.querySelectorAll(targetSelector);
-        let visibleCount = 0;
+      function applyFilters() {
+        var items = document.querySelectorAll(targetSelector);
+        var qEl = searchInputId ? document.getElementById(searchInputId) : document.querySelector('[data-page-search]');
+        var query = qEl ? qEl.value.trim().toLowerCase() : '';
+        var visibleCount = 0;
 
-        items.forEach(function (item) {
-          const cats = (item.getAttribute('data-category') || '').toLowerCase().split(/\s+/);
-          const text = item.textContent.toLowerCase();
-          const matchCat = activeFilter === 'all' || cats.includes(activeFilter);
-          const matchQuery = !query || text.includes(query);
-          const show = matchCat && matchQuery;
-          item.classList.toggle('d-none', !show);
-          if (show) visibleCount += 1;
+        items.forEach(function (el) {
+          var tags = (el.getAttribute('data-filter-tags') || el.getAttribute('data-category') || '').toLowerCase();
+          var text = (el.getAttribute('data-search-text') || el.textContent || '').toLowerCase();
+          var matchFilter = activeFilter === 'all' || tags.split(/\s+/).indexOf(activeFilter) !== -1;
+          var matchSearch = !query || text.indexOf(query) !== -1;
+          var show = matchFilter && matchSearch;
+          el.classList.toggle('d-none', !show);
+          if (show) visibleCount++;
         });
 
-        const emptyId = group.getAttribute('data-empty-state');
-        if (emptyId) {
-          const emptyEl = document.getElementById(emptyId);
-          if (emptyEl) emptyEl.classList.toggle('d-none', visibleCount > 0);
-        }
-      }
-
-      group.querySelectorAll('[data-filter-value]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          group.querySelectorAll('[data-filter-value]').forEach(function (b) {
-            b.classList.remove('active');
-          });
-          btn.classList.add('active');
-          activeFilter = btn.getAttribute('data-filter-value') || 'all';
-          applyFilter();
-        });
-      });
-
-      if (searchInput) {
-        searchInput.addEventListener('input', applyFilter);
-      }
-    });
-
-    // Global navbar search filters page-level search input if present
-    const globalSearch = document.getElementById('thGlobalSearch');
-    if (globalSearch) {
-      globalSearch.addEventListener('input', function () {
-        const pageSearch = document.querySelector('[data-page-search]');
-        if (pageSearch) {
-          pageSearch.value = globalSearch.value;
-          pageSearch.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-      });
-    }
-  }
-
-  /* ------------------------------------------------------------------------
-     Interactive SVG Chart Hover Tooltips
-     ------------------------------------------------------------------------ */
-  function initChartTooltips() {
-    document.querySelectorAll('.th-chart-box').forEach(function (box) {
-      const tip = box.querySelector('.th-chart-tooltip');
-      if (!tip) return;
-
-      box.querySelectorAll('[data-chart-tip]').forEach(function (node) {
-        node.style.cursor = 'pointer';
-        node.addEventListener('mouseenter', function () {
-          tip.textContent = node.getAttribute('data-chart-tip');
-          const boxRect = box.getBoundingClientRect();
-          const nodeRect = node.getBoundingClientRect();
-          tip.style.left = nodeRect.left - boxRect.left + nodeRect.width / 2 + 'px';
-          tip.style.top = nodeRect.top - boxRect.top + 'px';
-          tip.classList.add('visible');
-        });
-        node.addEventListener('mouseleave', function () {
-          tip.classList.remove('visible');
-        });
-      });
-    });
-  }
-
-  /* ------------------------------------------------------------------------
-     Prototype Action Triggers (Buttons & Demo Forms)
-     ------------------------------------------------------------------------ */
-  function initPrototypeActions() {
-    document.querySelectorAll('[data-proto-toast]').forEach(function (el) {
-      el.addEventListener('click', function (e) {
-        if (el.tagName === 'A' && el.getAttribute('href') === '#') e.preventDefault();
-        window.showPrototypeToast(el.getAttribute('data-proto-toast'), el.getAttribute('data-proto-tone') || 'info');
-      });
-    });
-
-    document.querySelectorAll('[data-proto-form]').forEach(function (form) {
-      form.addEventListener('submit', function (e) {
-        e.preventDefault();
-        const modalEl = form.closest('.modal');
-        if (modalEl) {
-          const modalInstance = bootstrap.Modal.getInstance(modalEl);
-          if (modalInstance) modalInstance.hide();
-        }
-        window.showPrototypeToast(
-          form.getAttribute('data-proto-form') || 'UI Prototype Preview: Form layout validated (not persisted).',
-          'success'
-        );
-        form.reset();
-      });
-    });
-  }
-
-  /* ------------------------------------------------------------------------
-     Budget Allocation Page: Event Breakdown Modal
-     ------------------------------------------------------------------------ */
-  const BUDGET_DETAILS = {
-    techfest: {
-      title: 'TARUMT TechFest 2026',
-      ref: 'BUD-2026-011 · Approved by DSA',
-      date: '14 Nov 2026 · Dewan Tunku Abdul Rahman (DTAR)',
-      allocated: 'RM 6,500.00',
-      spent: 'RM 4,350.00',
-      remaining: 'RM 2,150.00',
-      items: [
-        { name: 'Venue Setup, Stage & AV Equipment', alloc: 2400, spent: 1950 },
-        { name: 'Catering & VIP Refreshments', alloc: 1800, spent: 1120 },
-        { name: 'Prizes, Trophies & E-Certificates', alloc: 1300, spent: 800 },
-        { name: 'Publicity Banners & Event Lanyards', alloc: 1000, spent: 480 }
-      ]
-    },
-    hackathon: {
-      title: 'Annual Coding Hackathon',
-      ref: 'BUD-2026-014 · Approved by DSA',
-      date: '28 Nov 2026 · Block K Auditorium',
-      allocated: 'RM 5,200.00',
-      spent: 'RM 4,620.00',
-      remaining: 'RM 580.00',
-      items: [
-        { name: 'Cash Prizes & Sponsor Swag Kits', alloc: 2500, spent: 2500 },
-        { name: '24-Hour Participant Meals & Coffee', alloc: 1700, spent: 1490 },
-        { name: 'Cloud Credits & API Sandbox Vouchers', alloc: 600, spent: 420 },
-        { name: 'Signage & Registration Desk Supplies', alloc: 400, spent: 210 }
-      ]
-    },
-    career: {
-      title: 'AI & FinTech Career Night',
-      ref: 'BUD-2026-019 · Approved by Committee',
-      date: '05 Dec 2026 · Bangunan Tun Tan Siew Sin',
-      allocated: 'RM 3,800.00',
-      spent: 'RM 1,920.00',
-      remaining: 'RM 1,880.00',
-      items: [
-        { name: 'Industry Speaker Honorarium & Tokens', alloc: 1200, spent: 800 },
-        { name: 'Networking Dinner & Hi-Tea', alloc: 1500, spent: 720 },
-        { name: 'Booth Backdrop & Name Badges', alloc: 700, spent: 400 },
-        { name: 'Contingency Buffer', alloc: 400, spent: 0 }
-      ]
-    },
-    orientation: {
-      title: 'Freshers Orientation Camp',
-      ref: 'BUD-2026-005 · Completed Audit',
-      date: '18 Oct 2026 · Main Campus & Sports Complex',
-      allocated: 'RM 3,000.00',
-      spent: 'RM 1,725.00',
-      remaining: 'RM 1,275.00',
-      items: [
-        { name: 'Group T-Shirts & Welcome Packs', alloc: 1400, spent: 980 },
-        { name: 'Lunch Packs & Hydration Stations', alloc: 1000, spent: 560 },
-        { name: 'Ice-Breaking Props & First Aid Kit', alloc: 600, spent: 185 }
-      ]
-    }
-  };
-
-  function initBudgetDetailModal() {
-    const modalEl = document.getElementById('budgetDetailModal');
-    if (!modalEl) return;
-
-    document.querySelectorAll('[data-budget-key]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        const key = btn.getAttribute('data-budget-key');
-        const data = BUDGET_DETAILS[key];
-        if (!data) return;
-
-        modalEl.querySelector('#bdTitle').textContent = data.title;
-        modalEl.querySelector('#bdRef').textContent = data.ref;
-        modalEl.querySelector('#bdDate').textContent = data.date;
-        modalEl.querySelector('#bdAlloc').textContent = data.allocated;
-        modalEl.querySelector('#bdSpent').textContent = data.spent;
-        modalEl.querySelector('#bdRem').textContent = data.remaining;
-
-        const listEl = modalEl.querySelector('#bdLines');
-        listEl.innerHTML = data.items
-          .map(function (line) {
-            const pct = Math.min(100, Math.round((line.spent / line.alloc) * 100));
-            const barTone = pct >= 90 ? 'coral' : pct >= 75 ? 'amber' : 'teal';
-            const rem = (line.alloc - line.spent).toFixed(2);
-            return (
-              '<div class="mb-3">' +
-              '<div class="d-flex justify-content-between align-items-baseline mb-1">' +
-              '<span class="fw-semibold small">' + line.name + '</span>' +
-              '<span class="small th-num text-muted">RM ' + line.spent.toFixed(2) + ' / RM ' + line.alloc.toFixed(2) + '</span>' +
-              '</div>' +
-              '<div class="th-progress mb-1">' +
-              '<div class="th-progress-bar ' + barTone + '" style="width:' + pct + '%"></div>' +
-              '</div>' +
-              '<div class="d-flex justify-content-between small text-muted" style="font-size:0.74rem">' +
-              '<span>' + pct + '% utilized</span>' +
-              '<span>Remaining: <strong class="text-dark th-num">RM ' + rem + '</strong></span>' +
-              '</div>' +
-              '</div>'
-            );
-          })
-          .join('');
-      });
-    });
-  }
-
-  /* ------------------------------------------------------------------------
-     Sponsorship Page: Sponsor Detail Modal
-     ------------------------------------------------------------------------ */
-  const SPONSOR_DETAILS = {
-    nexatech: {
-      name: 'NexaTech Cloud Sdn. Bhd.',
-      tier: 'Platinum Partner',
-      contact: 'Mr. Jason Lim · Head of Campus Relations',
-      email: 'jason.lim@nexatech.example.my',
-      mou: 'MOU-2026-088 · Signed 02 Oct 2026',
-      event: 'TARUMT TechFest 2026 & Hackathon',
-      pledged: 'RM 6,000.00',
-      paid: 'RM 6,000.00',
-      status: 'Paid in Full',
-      badge: 'success',
-      notes: 'Includes keynote slot, main stage logo placement, and 2 recruitment booths at DTAR foyer.'
-    },
-    finpulse: {
-      name: 'FinPulse Digital Malaysia',
-      tier: 'Gold Partner',
-      contact: 'Ms. Nurul Aina · Talent Acquisition Lead',
-      email: 'aina.talent@finpulse.example.my',
-      mou: 'MOU-2026-091 · Signed 15 Oct 2026',
-      event: 'AI & FinTech Career Night',
-      pledged: 'RM 4,500.00',
-      paid: 'RM 2,500.00',
-      status: 'Partial (55.6%)',
-      badge: 'warning',
-      notes: 'Tranche 1 (RM 2,500) received via DuitNow IBFT. Tranche 2 (RM 2,000) scheduled upon post-event impact summary.'
-    },
-    karya: {
-      name: 'Karya Print & Merchandise',
-      tier: 'Community Partner (In-Kind)',
-      contact: 'Encik Hafizuddin · Operations Manager',
-      email: 'orders@karyaprint.example.my',
-      mou: 'MOU-2026-094 · Signed 20 Oct 2026',
-      event: 'TARUMT TechFest 2026',
-      pledged: 'RM 2,300.00 (In-Kind)',
-      paid: 'RM 2,300.00 (Delivered)',
-      status: 'In-Kind Fulfilled',
-      badge: 'teal',
-      notes: 'Supplied 300 printed event lanyards, 6 roll-up buntings, and committee polos in exchange for digital branding.'
-    },
-    bytecraft: {
-      name: 'ByteCraft Solutions Bhd.',
-      tier: 'Silver Partner',
-      contact: 'Ms. Chloe Tan · Community Lead',
-      email: 'chloe@bytecraft.example.my',
-      mou: 'MOU-2026-102 · Invoiced 11 Nov 2026',
-      event: 'Annual Coding Hackathon',
-      pledged: 'RM 2,200.00',
-      paid: 'RM 2,200.00',
-      status: 'Paid in Full',
-      badge: 'success',
-      notes: 'Supports hackathon grand prize pool and 2 mentorship judges.'
-    },
-    velox: {
-      name: 'Velox Broadband Campus',
-      tier: 'Silver Partner',
-      contact: 'Mr. Arvind Nair · Regional Marketing',
-      email: 'arvind.n@velox.example.my',
-      mou: 'MOU-2026-109 · Pending Invoice Settlement',
-      event: 'Annual Coding Hackathon',
-      pledged: 'RM 1,500.00',
-      paid: 'RM 0.00',
-      status: 'Pending Payment',
-      badge: 'info',
-      notes: 'Official invoice INV-SPN-019 issued. Finance team payment run slated for 08 Dec 2026.'
-    }
-  };
-
-  function initSponsorDetailModal() {
-    const modalEl = document.getElementById('sponsorDetailModal');
-    if (!modalEl) return;
-
-    document.querySelectorAll('[data-sponsor-key]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        const data = SPONSOR_DETAILS[btn.getAttribute('data-sponsor-key')];
-        if (!data) return;
-
-        modalEl.querySelector('#spName').textContent = data.name;
-        modalEl.querySelector('#spTier').textContent = data.tier;
-        modalEl.querySelector('#spContact').textContent = data.contact;
-        modalEl.querySelector('#spEmail').textContent = data.email;
-        modalEl.querySelector('#spMou').textContent = data.mou;
-        modalEl.querySelector('#spEvent').textContent = data.event;
-        modalEl.querySelector('#spPledged').textContent = data.pledged;
-        modalEl.querySelector('#spPaid').textContent = data.paid;
-        modalEl.querySelector('#spNotes').textContent = data.notes;
-        const badgeEl = modalEl.querySelector('#spStatusBadge');
-        badgeEl.className = 'th-badge ' + data.badge;
-        badgeEl.textContent = data.status;
-      });
-    });
-  }
-
-  /* ------------------------------------------------------------------------
-     Expense Claims Split-Pane Workspace (Receipt Preview + Treasurer Review)
-     ------------------------------------------------------------------------ */
-  const DEMO_CLAIMS = {
-    'CLM-2026-042': {
-      id: 'CLM-2026-042',
-      title: 'TechFest Committee & VIP Catering Deposit',
-      claimant: 'Ahmad Danial Bin Roslan',
-      studentId: '24WMR08142 · Logistics Lead',
-      initials: 'AD',
-      avatarBg: '#00798A',
-      bank: 'Maybank · **** 4821',
-      event: 'TARUMT TechFest 2026',
-      category: 'Catering & Refreshments',
-      submitted: '29 Nov 2026, 2:15 PM',
-      amount: 680.0,
-      beforeRem: 2150.0,
-      status: 'Pending Review',
-      badge: 'warning',
-      fileName: 'inv_serimelati_catering_042.pdf (420 KB)',
-      merchant: 'Seri Melati Campus Catering Sdn Bhd',
-      merchantSub: 'Setapak Jaya, 53300 Kuala Lumpur · SST #W10-2004-32100',
-      receiptNo: 'INV-SM-2026-8841',
-      receiptDate: '28 Nov 2026',
-      lines: [
-        { desc: 'VIP Luncheon Bento Set (25 pax x RM 18.00)', amt: '450.00' },
-        { desc: 'Mineral Water & Coffee Dispenser Package', amt: '150.00' },
-        { desc: 'Campus Hall Delivery & Setup Fee', amt: '80.00' }
-      ],
-      note: '50% deposit paid upfront to confirm catering slot for DTAR VIP lounge.'
-    },
-    'CLM-2026-041': {
-      id: 'CLM-2026-041',
-      title: 'Hackathon Sound & HDMI Extension Cables',
-      claimant: 'Chong Wei Xuan',
-      studentId: '23WMR11094 · Technical Director',
-      initials: 'WX',
-      avatarBg: '#0F2942',
-      bank: 'CIMB Bank · **** 7730',
-      event: 'Annual Coding Hackathon',
-      category: 'Venue & AV Equipment',
-      submitted: '27 Nov 2026, 6:40 PM',
-      amount: 318.5,
-      beforeRem: 580.0,
-      status: 'Pending Review',
-      badge: 'warning',
-      fileName: 'receipt_plaza_lowyat_tech.jpg (690 KB)',
-      merchant: 'Lowyat Pro Audio & Cable Enterprise',
-      merchantSub: 'Bukit Bintang, 55100 Kuala Lumpur',
-      receiptNo: 'CS-992041',
-      receiptDate: '26 Nov 2026',
-      lines: [
-        { desc: 'Heavy-Duty 15m HDMI 2.1 Cable (2 units)', amt: '178.00' },
-        { desc: 'Surge Protected 6-Gang Power Strip (4 units)', amt: '140.50' }
-      ],
-      note: 'Urgent replacement needed for Block K Auditorium stage projector & team tables.'
-    },
-    'CLM-2026-039': {
-      id: 'CLM-2026-039',
-      title: 'Career Night Guest Speaker Appreciation Tokens',
-      claimant: 'Priya Darshini Nair',
-      studentId: '24WMR05319 · External Liaison',
-      initials: 'PD',
-      avatarBg: '#7A1D47',
-      bank: 'Public Bank · **** 1904',
-      event: 'AI & FinTech Career Night',
-      category: 'Speaker Tokens',
-      submitted: '25 Nov 2026, 11:05 AM',
-      amount: 420.0,
-      beforeRem: 1880.0,
-      status: 'Approved',
-      badge: 'teal',
-      fileName: 'tarumt_coop_gift_receipt.pdf (310 KB)',
-      merchant: 'TARUMT Campus Souvenir & Book Centre',
-      merchantSub: 'Jalan Genting Kelang, Setapak, KL',
-      receiptNo: 'TR-2026-3109',
-      receiptDate: '24 Nov 2026',
-      lines: [
-        { desc: 'Crystal Plaque with Custom Engraving (3 pcs)', amt: '300.00' },
-        { desc: 'TARUMT Executive Gift Box Packaging (3 pcs)', amt: '120.00' }
-      ],
-      note: 'Verified against speaker confirmation list. Ready for bank transfer batch.'
-    },
-    'CLM-2026-037': {
-      id: 'CLM-2026-037',
-      title: 'Emergency GrabExpress Banner Courier',
-      claimant: 'Lim Jia Hao',
-      studentId: '25WMR02910 · Publicity Comm',
-      initials: 'JH',
-      avatarBg: '#D97706',
-      bank: 'Hong Leong · **** 6612',
-      event: 'TARUMT TechFest 2026',
-      category: 'Publicity & Printing',
-      submitted: '22 Nov 2026, 4:50 PM',
-      amount: 922.0,
-      beforeRem: 2150.0,
-      status: 'Clarification Needed',
-      badge: 'danger',
-      fileName: 'blur_screenshot_courier_037.png (185 KB)',
-      merchant: 'Express Print & Same-Day Dispatch',
-      merchantSub: 'Wangsa Maju, 53300 Kuala Lumpur',
-      receiptNo: 'UNVERIFIED-IMG',
-      receiptDate: '21 Nov 2026',
-      lines: [
-        { desc: 'Stage Backdrop Tarpaulin + Rush Print', amt: '850.00' },
-        { desc: 'Same-Day Campus Courier Charge', amt: '72.00' }
-      ],
-      note: 'Uploaded screenshot lacks official supplier stamp & itemized tax invoice. Treasurer requested PDF invoice.'
-    },
-    'CLM-2026-034': {
-      id: 'CLM-2026-034',
-      title: 'Orientation First-Aid & Ice-Breaking Props',
-      claimant: 'Siti Nurhaliza Aziz',
-      studentId: '24WMR06411 · Welfare Exco',
-      initials: 'SN',
-      avatarBg: '#047857',
-      bank: 'Bank Islam · **** 3305',
-      event: 'Freshers Orientation Camp',
-      category: 'Welfare & Props',
-      submitted: '19 Oct 2026, 9:20 AM',
-      amount: 185.0,
-      beforeRem: 1460.0,
-      status: 'Reimbursed',
-      badge: 'success',
-      fileName: 'watson_mrdiy_bundle_034.pdf (510 KB)',
-      merchant: 'MR.DIY & Caring Pharmacy Setapak',
-      merchantSub: 'Setapak Central Mall, Kuala Lumpur',
-      receiptNo: 'MRD-88412 / CP-102',
-      receiptDate: '18 Oct 2026',
-      lines: [
-        { desc: 'First-Aid Antiseptic, Bandages & Ice Packs', amt: '96.50' },
-        { desc: 'Stationery, Markers & Game Props', amt: '88.50' }
-      ],
-      note: 'Reimbursed via DuitNow Ref #DN261021-8841 on 21 Oct 2026.'
-    }
-  };
-
-  function initClaimsWorkspace() {
-    const listContainer = document.getElementById('claimsQueueList');
-    if (!listContainer) return;
-
-    let selectedId = 'CLM-2026-042';
-    const zoomBtn = document.getElementById('toggleReceiptZoom');
-    const paperEl = document.getElementById('receiptPaperPreview');
-    const modalPaperEl = document.getElementById('modalReceiptContent');
-
-    function renderClaimDetail(claim) {
-      if (!claim) return;
-      selectedId = claim.id;
-
-      document.getElementById('rcClaimId').textContent = claim.id;
-      document.getElementById('rcTitle').textContent = claim.title;
-      document.getElementById('rcAmount').textContent = 'RM ' + claim.amount.toFixed(2);
-      document.getElementById('rcClaimant').textContent = claim.claimant;
-      document.getElementById('rcStudentId').textContent = claim.studentId;
-      document.getElementById('rcBank').textContent = claim.bank;
-      document.getElementById('rcEvent').textContent = claim.event;
-      document.getElementById('rcCategory').textContent = claim.category;
-      document.getElementById('rcSubmitted').textContent = claim.submitted;
-      document.getElementById('rcFileName').textContent = claim.fileName;
-      document.getElementById('rcNote').textContent = claim.note;
-
-      const avatarEl = document.getElementById('rcAvatar');
-      avatarEl.textContent = claim.initials;
-      avatarEl.style.backgroundColor = claim.avatarBg;
-
-      const statusBadge = document.getElementById('rcStatusBadge');
-      statusBadge.className = 'th-badge ' + claim.badge;
-      statusBadge.textContent = claim.status;
-
-      // Budget impact calculation
-      const afterRem = claim.beforeRem - claim.amount;
-      document.getElementById('rcBudgetBefore').textContent = 'RM ' + claim.beforeRem.toFixed(2);
-      const afterEl = document.getElementById('rcBudgetAfter');
-      afterEl.textContent = 'RM ' + afterRem.toFixed(2);
-      afterEl.className = 'fw-bold th-num ' + (afterRem < 300 ? 'text-danger' : 'text-success');
-
-      // Render crisp illustrative receipt document
-      const receiptHtml =
-        '<div class="text-center mb-2">' +
-        '<div class="fw-bold text-uppercase" style="font-size:0.82rem;letter-spacing:0.04em">' + claim.merchant + '</div>' +
-        '<div class="text-muted" style="font-size:0.68rem">' + claim.merchantSub + '</div>' +
-        '</div>' +
-        '<div class="th-receipt-divider"></div>' +
-        '<div class="d-flex justify-content-between" style="font-size:0.7rem">' +
-        '<span>Ref: <strong>' + claim.receiptNo + '</strong></span>' +
-        '<span>Date: <strong>' + claim.receiptDate + '</strong></span>' +
-        '</div>' +
-        '<div class="th-receipt-divider"></div>' +
-        claim.lines
-          .map(function (l) {
-            return (
-              '<div class="d-flex justify-content-between gap-2 mb-1">' +
-              '<span>' + l.desc + '</span>' +
-              '<span class="th-num fw-semibold text-nowrap">RM ' + l.amt + '</span>' +
-              '</div>'
-            );
-          })
-          .join('') +
-        '<div class="th-receipt-divider"></div>' +
-        '<div class="d-flex justify-content-between align-items-center fw-bold" style="font-size:0.86rem">' +
-        '<span>TOTAL PAID (MYR)</span>' +
-        '<span class="th-num">RM ' + claim.amount.toFixed(2) + '</span>' +
-        '</div>' +
-        '<div class="mt-2 pt-2 border-top d-flex justify-content-between text-muted" style="font-size:0.65rem">' +
-        '<span>Illustrative Receipt Preview</span>' +
-        '<span>TARHub Module 5</span>' +
-        '</div>';
-
-      if (paperEl) paperEl.innerHTML = receiptHtml;
-      if (modalPaperEl) modalPaperEl.innerHTML = receiptHtml;
-    }
-
-    listContainer.querySelectorAll('.th-claim-item').forEach(function (card) {
-      card.addEventListener('click', function () {
-        listContainer.querySelectorAll('.th-claim-item').forEach(function (c) {
-          c.classList.remove('active');
-        });
-        card.classList.add('active');
-        const id = card.getAttribute('data-claim-id');
-        renderClaimDetail(DEMO_CLAIMS[id]);
-      });
-    });
-
-    if (zoomBtn && paperEl) {
-      zoomBtn.addEventListener('click', function () {
-        paperEl.classList.toggle('zoomed');
-        const zoomed = paperEl.classList.contains('zoomed');
-        zoomBtn.innerHTML = zoomed
-          ? '<i class="bi bi-zoom-out me-1"></i>Reset Zoom'
-          : '<i class="bi bi-zoom-in me-1"></i>Zoom Receipt';
-      });
-    }
-
-    // Treasurer Review Action Buttons (Visual Preview Update)
-    document.querySelectorAll('[data-review-action]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        const action = btn.getAttribute('data-review-action');
-        const claim = DEMO_CLAIMS[selectedId];
-        if (!claim) return;
-
-        if (action === 'approve') {
-          claim.status = 'Approved';
-          claim.badge = 'teal';
-        } else if (action === 'clarify') {
-          claim.status = 'Clarification Needed';
-          claim.badge = 'warning';
-        } else if (action === 'reject') {
-          claim.status = 'Rejected';
-          claim.badge = 'danger';
-        }
-
-        renderClaimDetail(claim);
-
-        // Update matching card badge in queue
-        const queueCard = listContainer.querySelector('[data-claim-id="' + selectedId + '"]');
-        if (queueCard) {
-          const badge = queueCard.querySelector('.th-badge');
-          if (badge) {
-            badge.className = 'th-badge ' + claim.badge;
-            badge.textContent = claim.status;
+        if (emptyStateId) {
+          var emptyEl = document.getElementById(emptyStateId);
+          if (emptyEl) {
+            emptyEl.classList.toggle('d-none', visibleCount > 0);
           }
         }
+      }
 
-        window.showPrototypeToast(
-          'UI Preview: ' + selectedId + ' marked as "' + claim.status + '" (visual prototype only).',
-          action === 'approve' ? 'success' : action === 'clarify' ? 'warning' : 'danger'
-        );
+      group.querySelectorAll('.th-filter-pill').forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          group.querySelectorAll('.th-filter-pill').forEach(function (p) {
+            p.classList.remove('active');
+          });
+          pill.classList.add('active');
+          activeFilter = (pill.getAttribute('data-filter-value') || 'all').toLowerCase();
+          applyFilters();
+        });
+      });
+
+      var searchEl = searchInputId ? document.getElementById(searchInputId) : document.querySelector('[data-page-search]');
+      if (searchEl) {
+        searchEl.addEventListener('input', applyFilters);
+      }
+
+      // Sync global navbar search box when on the same page
+      var topSearch = document.getElementById('globalSearchInput');
+      if (topSearch && searchEl && topSearch !== searchEl) {
+        topSearch.addEventListener('input', function () {
+          searchEl.value = topSearch.value;
+          applyFilters();
+        });
+      }
+    });
+  }
+
+  // ---------- Interactive SVG Bar Chart Tooltips ----------
+  function initChartTooltips() {
+    var bars = document.querySelectorAll('.th-svg-bar[data-tip]');
+    if (!bars.length) return;
+
+    var tipEl = document.getElementById('thChartTooltip');
+    if (!tipEl) {
+      tipEl = document.createElement('div');
+      tipEl.id = 'thChartTooltip';
+      tipEl.className = 'position-fixed bg-dark text-white px-2 py-1 rounded small fw-semibold shadow-sm d-none';
+      tipEl.style.pointerEvents = 'none';
+      tipEl.style.zIndex = '1100';
+      tipEl.style.fontSize = '.76rem';
+      document.body.appendChild(tipEl);
+    }
+
+    bars.forEach(function (bar) {
+      bar.addEventListener('mouseenter', function (ev) {
+        var msg = bar.getAttribute('data-tip');
+        if (!msg) return;
+        tipEl.textContent = msg;
+        tipEl.classList.remove('d-none');
+        tipEl.style.left = (ev.clientX + 12) + 'px';
+        tipEl.style.top = (ev.clientY - 28) + 'px';
+      });
+      bar.addEventListener('mousemove', function (ev) {
+        tipEl.style.left = (ev.clientX + 12) + 'px';
+        tipEl.style.top = (ev.clientY - 28) + 'px';
+      });
+      bar.addEventListener('mouseleave', function () {
+        tipEl.classList.add('d-none');
+      });
+    });
+  }
+
+  // ---------- Page 2: Event Budgets ----------
+  function initBudgetModule() {
+    var detailModal = document.getElementById('budgetDetailModal');
+    var bdLines = document.getElementById('bdLines');
+    var updateForm = document.getElementById('budgetUpdateForm');
+    var createForm = document.getElementById('createBudgetForm');
+    var addRowBtn = document.getElementById('addEditCategoryRowBtn');
+
+    function renderBudgetLineRow(idx, line) {
+      var idVal = line && line.id ? String(line.id) : '';
+      var nameVal = line && line.category_name ? String(line.category_name) : '';
+      var allocVal = line && line.allocated_amount ? Number(line.allocated_amount).toFixed(2) : '0.00';
+      var committedVal = line && line.committed_spend ? formatMyr(line.committed_spend) : 'RM 0.00';
+
+      return (
+        '<div class="row g-2 align-items-center p-2 rounded-3 bg-light bd-line-row">' +
+          '<input type="hidden" name="line_items[' + idx + '][id]" value="' + escapeHtml(idVal) + '" />' +
+          '<div class="col-md-5">' +
+            '<input type="text" name="line_items[' + idx + '][category_name]" class="form-control form-control-sm" value="' + escapeHtml(nameVal) + '" placeholder="Category Name" required />' +
+          '</div>' +
+          '<div class="col-md-3">' +
+            '<div class="input-group input-group-sm">' +
+              '<span class="input-group-text">RM</span>' +
+              '<input type="number" step="0.01" min="0" name="line_items[' + idx + '][allocated_amount]" class="form-control" value="' + escapeHtml(allocVal) + '" required />' +
+            '</div>' +
+          '</div>' +
+          '<div class="col-md-4 small text-muted th-num">' +
+            'Committed: <strong>' + escapeHtml(committedVal) + '</strong>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    if (detailModal && bdLines) {
+      detailModal.addEventListener('show.bs.modal', async function (event) {
+        var trigger = event.relatedTarget;
+        var budgetId = trigger ? trigger.getAttribute('data-budget-id') : null;
+        if (!budgetId) return;
+
+        document.getElementById('bdBudgetId').value = budgetId;
+        bdLines.innerHTML = '<div class="text-muted small py-2">Loading live category allocations...</div>';
+
+        try {
+          var data = await apiRequest(appUrl('/budgets/' + encodeURIComponent(budgetId)));
+          document.getElementById('bdRef').textContent = (data.budget_code || 'BUD') + ' · ' + (data.approval_ref || '');
+          document.getElementById('bdTitle').textContent = data.event_title || 'Event Budget';
+          document.getElementById('bdDate').textContent =
+            (data.event_date || 'TBA') + ' · ' + (data.venue || 'Campus') + ' · Coordinator: ' + (data.coordinator_name || '-');
+          document.getElementById('bdAlloc').textContent = formatMyr(data.allocated_amount);
+          document.getElementById('bdSpent').textContent = formatMyr(data.committed_spend);
+          document.getElementById('bdRem').textContent = formatMyr(data.remaining_amount);
+
+          var allocInput = document.getElementById('bdEditAllocated');
+          if (allocInput) allocInput.value = Number(data.allocated_amount || 0).toFixed(2);
+
+          var statusSelect = document.getElementById('bdEditStatus');
+          if (statusSelect && data.allocation_status) statusSelect.value = data.allocation_status;
+
+          var lines = Array.isArray(data.line_items) ? data.line_items : [];
+          if (!lines.length) {
+            bdLines.innerHTML = renderBudgetLineRow(0, { id: '', category_name: 'General Event Expenses', allocated_amount: data.allocated_amount, committed_spend: '0.00' });
+          } else {
+            bdLines.innerHTML = lines.map(function (ln, idx) {
+              return renderBudgetLineRow(idx, ln);
+            }).join('');
+          }
+        } catch (err) {
+          bdLines.innerHTML = '<div class="alert alert-danger small mb-0">' + escapeHtml(err.message) + '</div>';
+          window.showPrototypeToast(err.message, 'danger');
+        }
+      });
+    }
+
+    if (addRowBtn && bdLines) {
+      addRowBtn.addEventListener('click', function () {
+        var nextIdx = bdLines.querySelectorAll('.bd-line-row').length;
+        bdLines.insertAdjacentHTML('beforeend', renderBudgetLineRow(nextIdx, null));
+      });
+    }
+
+    if (updateForm) {
+      updateForm.addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        var budgetId = document.getElementById('bdBudgetId').value;
+        if (!budgetId) return;
+        try {
+          var formData = new FormData(updateForm);
+          var res = await apiRequest(appUrl('/budgets/' + encodeURIComponent(budgetId) + '/update'), {
+            method: 'POST',
+            body: formData
+          });
+          window.showPrototypeToast(res.message || 'Budget updated successfully.', 'success');
+          setTimeout(function () { window.location.reload(); }, 650);
+        } catch (err) {
+          window.showPrototypeToast(err.message, 'danger');
+        }
+      });
+    }
+
+    if (createForm) {
+      createForm.addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        try {
+          var formData = new FormData(createForm);
+          var res = await apiRequest(appUrl('/budgets'), {
+            method: 'POST',
+            body: formData
+          });
+          window.showPrototypeToast(res.message || 'Event budget saved.', 'success');
+          setTimeout(function () { window.location.reload(); }, 650);
+        } catch (err) {
+          window.showPrototypeToast(err.message, 'danger');
+        }
+      });
+    }
+  }
+
+  // ---------- Page 3: Sponsorships ----------
+  function initSponsorshipModule() {
+    var modalEl = document.getElementById('sponsorDetailModal');
+    var createForm = document.getElementById('createSponsorForm');
+    var payForm = document.getElementById('recordSponsorPaymentForm');
+    var decryptBtn = document.getElementById('spDecryptBtn');
+    var decryptedBox = document.getElementById('spDecryptedBox');
+    var currentSponsorId = null;
+
+    var statusDisplay = {
+      paid: { cls: 'success', label: 'Paid in Full' },
+      partial: { cls: 'warning', label: 'Partial' },
+      pledged: { cls: 'coral', label: 'Pending' },
+      in_kind_fulfilled: { cls: 'info', label: 'In-Kind Fulfilled' },
+      cancelled: { cls: 'danger', label: 'Cancelled' }
+    };
+
+    function clearSensitivePreview() {
+      if (decryptedBox) {
+        decryptedBox.innerHTML = '';
+        decryptedBox.classList.add('d-none');
+      }
+    }
+
+    if (modalEl) {
+      modalEl.addEventListener('hidden.bs.modal', clearSensitivePreview);
+    }
+
+    document.querySelectorAll('.open-sponsor-detail[data-sponsor-id]').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        var sponsorId = btn.getAttribute('data-sponsor-id');
+        if (!sponsorId) return;
+        currentSponsorId = sponsorId;
+        clearSensitivePreview();
+
+        try {
+          var data = await apiRequest(appUrl('/sponsorships/' + encodeURIComponent(sponsorId)));
+          document.getElementById('spTier').textContent =
+            String(data.tier || '').toUpperCase() + ' · ' + (data.contribution_type === 'in_kind' ? 'IN-KIND' : 'CASH');
+          document.getElementById('spName').textContent = data.organization_name || '';
+          document.getElementById('spMou').textContent = (data.mou_reference || '-') + ' (' + (data.sponsor_code || '') + ')';
+
+          var st = statusDisplay[data.payment_status] || { cls: 'coral', label: data.payment_status || 'Pending' };
+          var badge = document.getElementById('spStatusBadge');
+          badge.className = 'th-badge ' + st.cls;
+          badge.textContent = st.label;
+
+          document.getElementById('spPledged').textContent = formatMyr(data.pledged_amount);
+          document.getElementById('spPaid').textContent = formatMyr(data.received_amount);
+          document.getElementById('spContact').textContent = data.liaison_name || '-';
+          document.getElementById('spEmail').textContent = data.liaison_email_masked || '-';
+          document.getElementById('spBank').textContent =
+            ((data.bank_name || '') + ' ' + (data.bank_account_masked || 'Not recorded')).trim();
+          document.getElementById('spEvent').textContent = data.event_title || 'General Society Pool';
+          document.getElementById('spNotes').textContent = data.deliverables_notes || 'No deliverable remarks.';
+
+          var decryptZone = document.getElementById('spDecryptZone');
+          if (decryptZone) {
+            decryptZone.classList.toggle('d-none', !data.has_encrypted_data);
+          }
+          if (decryptBtn) {
+            decryptBtn.disabled = !data.can_decrypt;
+            decryptBtn.title = data.can_decrypt ? 'Decrypt AES-256-GCM payload' : 'Treasurer session required to decrypt';
+          }
+
+          var payZone = document.getElementById('spPaymentZone');
+          var showPayment = data.contribution_type === 'cash' && data.payment_status !== 'paid' && data.payment_status !== 'cancelled';
+          if (payZone) {
+            payZone.classList.toggle('d-none', !showPayment);
+          }
+          var payIdInput = document.getElementById('spPaymentSponsorId');
+          if (payIdInput) payIdInput.value = String(data.id);
+
+          if (modalEl && typeof bootstrap !== 'undefined') {
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+          }
+        } catch (err) {
+          window.showPrototypeToast(err.message, 'danger');
+        }
       });
     });
 
-    // Initial render
-    renderClaimDetail(DEMO_CLAIMS[selectedId]);
+    if (decryptBtn) {
+      decryptBtn.addEventListener('click', async function () {
+        if (!currentSponsorId) return;
+        try {
+          var body = new URLSearchParams();
+          body.append('_csrf_token', readDecryptCsrf());
+          var res = await apiRequest(appUrl('/sponsorships/' + encodeURIComponent(currentSponsorId) + '/decrypt'), {
+            method: 'POST',
+            body: body
+          });
+          var d = res.sensitive_details || {};
+          decryptedBox.innerHTML =
+            '<div><strong>Bank:</strong> ' + escapeHtml(res.bank_name || '-') + '</div>' +
+            '<div><strong>Account Number:</strong> <span class="th-num fw-bold">' + escapeHtml(d.bank_account_number || '-') + '</span></div>' +
+            '<div><strong>Liaison Email:</strong> ' + escapeHtml(d.liaison_email || '-') + '</div>' +
+            '<div><strong>Liaison Phone:</strong> ' + escapeHtml(d.liaison_phone || '-') + '</div>';
+          decryptedBox.classList.remove('d-none');
+        } catch (err) {
+          window.showPrototypeToast(err.message, 'danger');
+        }
+      });
+    }
+
+    if (payForm) {
+      payForm.addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        var sponsorId = document.getElementById('spPaymentSponsorId').value;
+        if (!sponsorId) return;
+        try {
+          var res = await apiRequest(appUrl('/sponsorships/' + encodeURIComponent(sponsorId) + '/payment'), {
+            method: 'POST',
+            body: new FormData(payForm)
+          });
+          window.showPrototypeToast(res.message || 'Cash inflow recorded.', 'success');
+          setTimeout(function () { window.location.reload(); }, 650);
+        } catch (err) {
+          window.showPrototypeToast(err.message, 'danger');
+        }
+      });
+    }
+
+    if (createForm) {
+      createForm.addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        try {
+          var res = await apiRequest(appUrl('/sponsorships'), {
+            method: 'POST',
+            body: new FormData(createForm)
+          });
+          window.showPrototypeToast(res.message || 'Sponsorship record saved.', 'success');
+          setTimeout(function () { window.location.reload(); }, 650);
+        } catch (err) {
+          window.showPrototypeToast(err.message, 'danger');
+        }
+      });
+    }
   }
 
-  /* ------------------------------------------------------------------------
-     Financial Reports / Reconciliation Event Switcher
-     ------------------------------------------------------------------------ */
-  const RECON_SCOPES = {
-    consolidated: {
-      label: 'All Semester Events (Consolidated · Sem 2 2026/27)',
-      rev: 'RM 21,450.00',
-      revSub: 'Sponsorships + Tickets + Society Grant',
-      exp: 'RM 16,280.00',
-      expSub: '18 verified claims & 4 vendor invoices',
-      net: '+RM 5,170.00',
-      margin: '24.1% Net Surplus',
-      reconciled: '94%',
-      recSub: '18 of 19 items matched with receipts',
-      rows: [
-        { section: 'Revenue', item: 'Corporate & Community Sponsorships (Cash)', budget: '12,000.00', actual: '10,700.00', variance: '-1,300.00', vClass: 'text-warning' },
-        { section: 'Revenue', item: 'Participant Registration & Workshop Tickets', budget: '6,800.00', actual: '7,750.00', variance: '+950.00', vClass: 'text-success' },
-        { section: 'Revenue', item: 'TARUMT Student Affairs Activity Grant', budget: '3,000.00', actual: '3,000.00', variance: '0.00', vClass: 'text-muted' },
-        { section: 'Expense', item: 'Venue, Stage Setup & Audio-Visual', budget: '5,800.00', actual: '5,120.00', variance: '+680.00', vClass: 'text-success' },
-        { section: 'Expense', item: 'F&B, Catering & Participant Meals', budget: '5,200.00', actual: '4,890.00', variance: '+310.00', vClass: 'text-success' },
-        { section: 'Expense', item: 'Prizes, Certificates & Speaker Tokens', budget: '4,500.00', actual: '4,100.00', variance: '+400.00', vClass: 'text-success' },
-        { section: 'Expense', item: 'Marketing, Printing & Contingency', budget: '3,000.00', actual: '2,170.00', variance: '+830.00', vClass: 'text-success' }
-      ]
-    },
-    techfest: {
-      label: 'TARUMT TechFest 2026 (14 Nov 2026 · DTAR Hall)',
-      rev: 'RM 9,850.00',
-      revSub: 'NexaTech + Karya + 240 Tickets',
-      exp: 'RM 6,150.00',
-      expSub: '6 claims reconciled · 1 awaiting clarification',
-      net: '+RM 3,700.00',
-      margin: '37.6% Net Surplus',
-      reconciled: '86%',
-      recSub: '6 of 7 items matched with receipts',
-      rows: [
-        { section: 'Revenue', item: 'Sponsorship Allocation (NexaTech Platinum)', budget: '4,000.00', actual: '4,000.00', variance: '0.00', vClass: 'text-muted' },
-        { section: 'Revenue', item: 'Workshop & Expo Ticket Sales (240 pax)', budget: '3,600.00', actual: '4,350.00', variance: '+750.00', vClass: 'text-success' },
-        { section: 'Revenue', item: 'Society Seed Allocation', budget: '1,500.00', actual: '1,500.00', variance: '0.00', vClass: 'text-muted' },
-        { section: 'Expense', item: 'DTAR Stage, Lighting & AV Rental', budget: '2,400.00', actual: '1,950.00', variance: '+450.00', vClass: 'text-success' },
-        { section: 'Expense', item: 'VIP & Committee Catering', budget: '1,800.00', actual: '1,800.00', variance: '0.00', vClass: 'text-muted' },
-        { section: 'Expense', item: 'Awards, Trophies & Printing', budget: '2,300.00', actual: '2,400.00', variance: '-100.00', vClass: 'text-danger' }
-      ]
-    },
-    hackathon: {
-      label: 'Annual Coding Hackathon (28 Nov 2026 · Block K)',
-      rev: 'RM 7,100.00',
-      revSub: 'ByteCraft + NexaTech + Team Fees',
-      exp: 'RM 5,420.00',
-      expSub: 'All 5 reimbursement claims verified',
-      net: '+RM 1,680.00',
-      margin: '23.7% Net Surplus',
-      reconciled: '100%',
-      recSub: 'All items matched with official receipts',
-      rows: [
-        { section: 'Revenue', item: 'Sponsor Pool (ByteCraft + NexaTech + Velox)', budget: '5,700.00', actual: '4,200.00', variance: '-1,500.00', vClass: 'text-warning' },
-        { section: 'Revenue', item: 'Team Registration Fees (58 Teams)', budget: '2,500.00', actual: '2,900.00', variance: '+400.00', vClass: 'text-success' },
-        { section: 'Expense', item: 'Grand Prizes & Swag Packs', budget: '2,500.00', actual: '2,500.00', variance: '0.00', vClass: 'text-muted' },
-        { section: 'Expense', item: '24-Hour Meals, Snacks & Beverages', budget: '1,700.00', actual: '1,890.00', variance: '-190.00', vClass: 'text-danger' },
-        { section: 'Expense', item: 'Cloud Credits & AV Cables', budget: '1,000.00', actual: '1,030.00', variance: '-30.00', vClass: 'text-danger' }
-      ]
-    },
-    orientation: {
-      label: 'Freshers Orientation Camp (18 Oct 2026 · Completed)',
-      rev: 'RM 4,500.00',
-      revSub: 'Freshers Packs + Society Grant',
-      exp: 'RM 4,710.00',
-      expSub: 'Closed & audited by Staff Advisor',
-      net: '-RM 210.00',
-      margin: 'Deficit Covered by Reserve',
-      reconciled: '100%',
-      recSub: 'Fully reconciled & archived',
-      rows: [
-        { section: 'Revenue', item: 'Participant Camp Fees (100 Freshers)', budget: '3,000.00', actual: '3,000.00', variance: '0.00', vClass: 'text-muted' },
-        { section: 'Revenue', item: 'TARUMT Orientation Grant', budget: '1,500.00', actual: '1,500.00', variance: '0.00', vClass: 'text-muted' },
-        { section: 'Expense', item: 'Orientation T-Shirts & Welcome Kits', budget: '2,400.00', actual: '2,560.00', variance: '-160.00', vClass: 'text-danger' },
-        { section: 'Expense', item: 'Catering, First-Aid & Logistics', budget: '2,000.00', actual: '2,150.00', variance: '-150.00', vClass: 'text-danger' }
-      ]
-    }
-  };
+  // ---------- Page 4: Expense Claims & Review Queue ----------
+  function initClaimsModule() {
+    var claimsJsonEl = document.getElementById('tarhubClaimsJson');
+    var budgetLinesEl = document.getElementById('tarhubBudgetLinesJson');
+    if (!claimsJsonEl) return;
 
-  function initReconciliationSwitcher() {
-    const scopeSelect = document.getElementById('reconScopeSelect');
-    const tbody = document.getElementById('plStatementBody');
-    if (!scopeSelect || !tbody) return;
-
-    function updateReport(key) {
-      const data = RECON_SCOPES[key] || RECON_SCOPES.consolidated;
-      document.getElementById('rpScopeTitle').textContent = data.label;
-      document.getElementById('rpRev').textContent = data.rev;
-      document.getElementById('rpRevSub').textContent = data.revSub;
-      document.getElementById('rpExp').textContent = data.exp;
-      document.getElementById('rpExpSub').textContent = data.expSub;
-      document.getElementById('rpNet').textContent = data.net;
-      document.getElementById('rpMargin').textContent = data.margin;
-      document.getElementById('rpRecPct').textContent = data.reconciled;
-      document.getElementById('rpRecSub').textContent = data.recSub;
-
-      const isDeficit = data.net.startsWith('-');
-      const netEl = document.getElementById('rpNet');
-      netEl.className = 'th-kpi-value th-num ' + (isDeficit ? 'text-danger' : 'text-success');
-
-      tbody.innerHTML = data.rows
-        .map(function (r) {
-          const secBadge =
-            r.section === 'Revenue'
-              ? '<span class="th-badge teal">Revenue</span>'
-              : '<span class="th-badge coral">Expense</span>';
-          return (
-            '<tr>' +
-            '<td>' + secBadge + '</td>' +
-            '<td class="fw-medium">' + r.item + '</td>' +
-            '<td class="text-end th-num text-muted">RM ' + r.budget + '</td>' +
-            '<td class="text-end th-num fw-semibold">RM ' + r.actual + '</td>' +
-            '<td class="text-end th-num fw-semibold ' + r.vClass + '">' + r.variance + '</td>' +
-            '</tr>'
-          );
-        })
-        .join('');
+    var claimsList = [];
+    var budgetLinesMap = {};
+    try {
+      claimsList = JSON.parse(claimsJsonEl.textContent || '[]');
+      budgetLinesMap = budgetLinesEl ? JSON.parse(budgetLinesEl.textContent || '{}') : {};
+    } catch (_) {
+      claimsList = [];
     }
 
-    scopeSelect.addEventListener('change', function () {
-      updateReport(scopeSelect.value);
+    var claimsById = {};
+    claimsList.forEach(function (c) {
+      claimsById[String(c.id)] = c;
     });
-    updateReport('consolidated');
+
+    var activeItem = document.querySelector('.th-claim-item.active') || document.querySelector('.th-claim-item[data-claim-id]');
+    var activeClaimId = activeItem ? activeItem.getAttribute('data-claim-id') : null;
+    var activeReceiptIdx = 0;
+
+    var statusMetaMap = {
+      submitted: { cls: 'info', label: 'Submitted' },
+      amendment_requested: { cls: 'warning', label: 'Amendment Requested' },
+      approved: { cls: 'teal', label: 'Approved' },
+      reimbursed: { cls: 'success', label: 'Reimbursed' },
+      rejected: { cls: 'danger', label: 'Rejected' }
+    };
+
+    function computeInitials(name) {
+      var parts = String(name || '').trim().split(/\s+/);
+      var out = '';
+      for (var i = 0; i < Math.min(2, parts.length); i++) {
+        if (parts[i]) out += parts[i].charAt(0).toUpperCase();
+      }
+      return out || 'CL';
+    }
+
+    function renderReceiptBody(receipt, claim) {
+      if (!receipt) {
+        return '<div class="text-center text-muted py-4 small">No receipt uploaded for this claim yet.</div>';
+      }
+      if (receipt.is_demo_placeholder) {
+        return (
+          '<div class="text-center border-bottom pb-2 mb-2">' +
+            '<span class="badge bg-info-subtle text-dark mb-2">Demo Seed Metadata Placeholder (No Physical Disk File)</span>' +
+            '<div class="fw-bold">' + escapeHtml(receipt.merchant_name || 'Campus Supplier / Merchant') + '</div>' +
+            '<div class="text-muted small">Invoice No: ' + escapeHtml(receipt.invoice_number || '-') + ' · Date: ' + escapeHtml(receipt.invoice_date || '-') + '</div>' +
+          '</div>' +
+          '<div class="d-flex justify-content-between small"><span>Original Filename:</span><span class="th-num">' + escapeHtml(receipt.original_filename || '-') + '</span></div>' +
+          '<div class="d-flex justify-content-between small"><span>Declared Claim Total:</span><strong class="th-num">' + escapeHtml(formatMyr(claim.amount)) + '</strong></div>' +
+          '<div class="small text-muted mt-2">Real receipt uploads go to protected `storage/receipts/` and stream via authorized `/receipts/{id}`.</div>'
+        );
+      }
+
+      var fileUrl = appUrl(receipt.download_url);
+      if (String(receipt.mime_type || '').indexOf('image/') === 0) {
+        return '<img src="' + escapeHtml(fileUrl) + '" alt="Uploaded tax receipt" class="img-fluid rounded border d-block mx-auto" style="max-height:280px" />';
+      }
+      return '<iframe src="' + escapeHtml(fileUrl) + '" title="PDF Receipt Preview" style="width:100%;height:280px;border:1px solid #e2e8f0;border-radius:8px;background:#fff"></iframe>';
+    }
+
+    function selectReceipt(claim, idx) {
+      var receipts = Array.isArray(claim.receipts) ? claim.receipts : [];
+      activeReceiptIdx = (idx >= 0 && idx < receipts.length) ? idx : 0;
+      var receipt = receipts[activeReceiptIdx] || null;
+
+      var fileNameEl = document.getElementById('rcFileName');
+      var typeBadgeEl = document.getElementById('rcReceiptTypeBadge');
+      var dlLinkEl = document.getElementById('rcDownloadLink');
+      var previewEl = document.getElementById('receiptPaperPreview');
+      var tabsEl = document.getElementById('rcReceiptTabs');
+
+      if (fileNameEl) {
+        fileNameEl.textContent = receipt ? (receipt.original_filename || 'Receipt #' + receipt.id) : 'No supporting receipt attached';
+      }
+      if (typeBadgeEl) {
+        typeBadgeEl.textContent = !receipt ? 'None' : (receipt.is_demo_placeholder ? 'Demo Placeholder' : 'Verified Upload');
+      }
+      if (dlLinkEl) {
+        var hasFile = receipt && !receipt.is_demo_placeholder;
+        dlLinkEl.classList.toggle('d-none', !hasFile);
+        dlLinkEl.setAttribute('href', hasFile ? appUrl(receipt.download_url) : '#');
+      }
+      if (previewEl) {
+        previewEl.innerHTML = renderReceiptBody(receipt, claim);
+      }
+      if (tabsEl) {
+        if (receipts.length <= 1) {
+          tabsEl.classList.add('d-none');
+          tabsEl.innerHTML = '';
+        } else {
+          tabsEl.classList.remove('d-none');
+          tabsEl.innerHTML = receipts.map(function (r, i) {
+            return '<button type="button" class="btn btn-xs btn-sm ' + (i === activeReceiptIdx ? 'btn-primary' : 'btn-outline-secondary') + ' rc-receipt-tab" data-receipt-idx="' + i + '">Receipt #' + (i + 1) + '</button>';
+          }).join('');
+          tabsEl.querySelectorAll('.rc-receipt-tab').forEach(function (tabBtn) {
+            tabBtn.addEventListener('click', function () {
+              selectReceipt(claim, parseInt(tabBtn.getAttribute('data-receipt-idx') || '0', 10));
+            });
+          });
+        }
+      }
+    }
+
+    function renderClaimDetail(c) {
+      if (!c) return;
+      activeClaimId = String(c.id);
+      var meta = statusMetaMap[c.status] || { cls: 'info', label: c.status_label || c.status };
+
+      document.getElementById('rcClaimId').textContent = c.claim_code || '';
+      var badge = document.getElementById('rcStatusBadge');
+      badge.className = 'th-badge ' + meta.cls;
+      badge.textContent = meta.label;
+
+      var overrunBadge = document.getElementById('rcOverrunBadge');
+      if (overrunBadge) overrunBadge.classList.toggle('d-none', !c.category_overrun_warning);
+
+      var overrunAlert = document.getElementById('rcOverrunAlert');
+      if (overrunAlert) overrunAlert.classList.toggle('d-none', !c.category_overrun_warning);
+
+      document.getElementById('rcTitle').textContent = c.title || '';
+      document.getElementById('rcSubmitted').textContent = 'Submitted ' + (c.submitted_at || '-');
+      document.getElementById('rcAmount').textContent = formatMyr(c.amount);
+      document.getElementById('rcAvatar').textContent = computeInitials(c.claimant_name);
+      document.getElementById('rcClaimant').textContent = c.claimant_name || '';
+      document.getElementById('rcStudentId').textContent = c.claimant_student_id || 'ID on file';
+      document.getElementById('rcBank').textContent = ((c.payout_bank_name || 'Bank') + ' ' + (c.payout_account_masked || '-')).trim();
+
+      var decryptBtn = document.getElementById('rcDecryptPayoutBtn');
+      if (decryptBtn) decryptBtn.classList.toggle('d-none', !c.can_decrypt_payout);
+      var decryptBox = document.getElementById('rcDecryptedPayoutBox');
+      if (decryptBox) {
+        decryptBox.innerHTML = '';
+        decryptBox.classList.add('d-none');
+      }
+
+      document.getElementById('rcEvent').textContent = c.event_title || '';
+      document.getElementById('rcCategory').textContent = c.category_label || '';
+
+      var beforeNum = Number(c.budget_remaining_before || 0);
+      var amtNum = Number(c.amount || 0);
+      var afterNum = beforeNum - amtNum;
+      document.getElementById('rcBudgetBefore').textContent = formatMyr(beforeNum);
+      var afterEl = document.getElementById('rcBudgetAfter');
+      afterEl.textContent = formatMyr(afterNum);
+      afterEl.className = 'th-num ' + (afterNum < 0 ? 'text-danger' : 'text-success');
+
+      document.getElementById('rcNote').textContent = c.claimant_note || '-';
+      var trRow = document.getElementById('rcTreasurerRemarksRow');
+      var trText = document.getElementById('rcTreasurerRemarks');
+      if (trRow && trText) {
+        trRow.classList.toggle('d-none', !c.treasurer_remarks);
+        trText.textContent = c.treasurer_remarks || '';
+      }
+
+      selectReceipt(c, 0);
+
+      var histEl = document.getElementById('rcHistoryTimeline');
+      if (histEl) {
+        var hist = Array.isArray(c.history) ? c.history : [];
+        histEl.innerHTML = hist.map(function (h) {
+          var rem = h.remarks ? ' · ' + escapeHtml(h.remarks) : '';
+          return (
+            '<div class="d-flex justify-content-between border-start border-2 border-primary ps-2 py-1">' +
+              '<span><span class="fw-semibold">' + escapeHtml((h.from_status || 'new') + ' → ' + h.to_status) + '</span> ' +
+              '<span class="text-muted">(' + escapeHtml(h.actor_role || '') + ')</span>' + rem + '</span>' +
+              '<span class="text-muted th-num">' + escapeHtml(h.created_at || '') + '</span>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      var remarksWrap = document.getElementById('rcRemarksWrap');
+      var reviewBtns = document.getElementById('rcReviewButtons');
+      var reimburseZone = document.getElementById('rcReimburseZone');
+      var resubmitForm = document.getElementById('resubmitClaimForm');
+      var attachForm = document.getElementById('attachReceiptForm');
+      var authHint = document.getElementById('rcAuthHint');
+
+      if (remarksWrap) remarksWrap.classList.toggle('d-none', !(c.can_review || c.can_reimburse));
+      if (reviewBtns) reviewBtns.classList.toggle('d-none', !c.can_review);
+      if (reimburseZone) reimburseZone.classList.toggle('d-none', !c.can_reimburse);
+      if (resubmitForm) resubmitForm.classList.toggle('d-none', !c.can_resubmit);
+      if (attachForm) attachForm.classList.toggle('d-none', !c.can_upload_receipt);
+      if (authHint) authHint.classList.toggle('d-none', Boolean(c.can_review || c.can_reimburse || c.can_resubmit));
+    }
+
+    document.querySelectorAll('.th-claim-item[data-claim-id]').forEach(function (item) {
+      item.addEventListener('click', async function () {
+        document.querySelectorAll('.th-claim-item').forEach(function (i) {
+          i.classList.remove('active');
+        });
+        item.classList.add('active');
+        var id = item.getAttribute('data-claim-id');
+        if (claimsById[id]) {
+          renderClaimDetail(claimsById[id]);
+        }
+        try {
+          var fresh = await apiRequest(appUrl('/claims/' + encodeURIComponent(id)));
+          if (fresh && fresh.claim) {
+            claimsById[String(fresh.claim.id)] = fresh.claim;
+            renderClaimDetail(fresh.claim);
+          }
+        } catch (_) {
+          // Keep SSR hydrated claim if transient fetch fails
+        }
+      });
+    });
+
+    // Receipt zoom & fullscreen modal
+    var zoomBtn = document.getElementById('toggleReceiptZoom');
+    var receiptPaper = document.getElementById('receiptPaperPreview');
+    var zoomed = false;
+    if (zoomBtn && receiptPaper) {
+      zoomBtn.addEventListener('click', function () {
+        zoomed = !zoomed;
+        receiptPaper.style.transform = zoomed ? 'scale(1.2)' : '';
+        receiptPaper.style.transformOrigin = 'top center';
+        zoomBtn.innerHTML = zoomed ? '<i class="bi bi-zoom-out me-1"></i>Reset Zoom' : '<i class="bi bi-zoom-in me-1"></i>Zoom 125%';
+      });
+    }
+
+    var fullModal = document.getElementById('fullReceiptModal');
+    if (fullModal && receiptPaper) {
+      fullModal.addEventListener('show.bs.modal', function () {
+        var modalBody = document.getElementById('modalReceiptContent');
+        if (modalBody) {
+          modalBody.innerHTML = '<div class="th-receipt-paper" style="max-width:680px">' + receiptPaper.innerHTML + '</div>';
+        }
+      });
+    }
+
+    // State transition buttons (Approve, Request Amendment, Reject, Reimburse)
+    document.querySelectorAll('[data-claim-action]').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        if (!activeClaimId) return;
+        var action = btn.getAttribute('data-claim-action');
+        var remarksInput = document.getElementById('rcActionRemarks');
+        var remarks = remarksInput ? remarksInput.value.trim() : '';
+
+        var body = new URLSearchParams();
+        body.append('_csrf_token', readMetaCsrf());
+        if (remarks) body.append('remarks', remarks);
+
+        if (action === 'reimburse') {
+          var chEl = document.getElementById('rcReimburseChannel');
+          var refEl = document.getElementById('rcReimburseRef');
+          body.append('payment_channel', chEl ? chEl.value : 'bank');
+          body.append('external_reference', refEl ? refEl.value.trim() : '');
+        }
+
+        try {
+          var res = await apiRequest(appUrl('/claims/' + encodeURIComponent(activeClaimId) + '/' + action), {
+            method: 'POST',
+            body: body
+          });
+          window.showPrototypeToast(res.message || 'Claim status updated.', 'success');
+          setTimeout(function () {
+            var c = claimsById[activeClaimId];
+            var nextUrl = appUrl('/claims' + (c && c.claim_code ? '?claim=' + encodeURIComponent(c.claim_code) : ''));
+            window.location.href = nextUrl;
+          }, 650);
+        } catch (err) {
+          window.showPrototypeToast(err.message, 'danger');
+        }
+      });
+    });
+
+    // Treasurer Decrypt Payout Bank Account
+    var decryptPayoutBtn = document.getElementById('rcDecryptPayoutBtn');
+    if (decryptPayoutBtn) {
+      decryptPayoutBtn.addEventListener('click', async function () {
+        if (!activeClaimId) return;
+        try {
+          var body = new URLSearchParams();
+          body.append('_csrf_token', readDecryptCsrf());
+          var res = await apiRequest(appUrl('/claims/' + encodeURIComponent(activeClaimId) + '/decrypt-payout'), {
+            method: 'POST',
+            body: body
+          });
+          var box = document.getElementById('rcDecryptedPayoutBox');
+          if (box) {
+            box.innerHTML =
+              '<strong>' + escapeHtml(res.bank_name || '') + ':</strong> ' +
+              '<span class="th-num fw-bold">' + escapeHtml(res.account_number || '') + '</span>';
+            box.classList.remove('d-none');
+          }
+        } catch (err) {
+          window.showPrototypeToast(err.message, 'danger');
+        }
+      });
+    }
+
+    // Dynamic Event -> Category Line Item selector in Submit Claim Modal
+    var eventSelect = document.getElementById('claimEventSelect');
+    var catSelect = document.getElementById('claimCategorySelect');
+    if (eventSelect && catSelect) {
+      eventSelect.addEventListener('change', function () {
+        var eid = eventSelect.value;
+        var items = budgetLinesMap[eid] || [];
+        if (!eid) {
+          catSelect.innerHTML = '<option value="">Select event first...</option>';
+          return;
+        }
+        if (!items.length) {
+          catSelect.innerHTML = '<option value="">General Event Category (No itemized split)</option>';
+          return;
+        }
+        catSelect.innerHTML = '<option value="">Select category line item...</option>' +
+          items.map(function (it) {
+            return '<option value="' + escapeHtml(it.id) + '">' + escapeHtml(it.category_name + ' (' + formatMyr(it.allocated_amount) + ' cap)') + '</option>';
+          }).join('');
+      });
+    }
+
+    // Multipart Submit Claim Form
+    var submitClaimForm = document.getElementById('submitClaimForm');
+    if (submitClaimForm) {
+      submitClaimForm.addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        try {
+          var res = await apiRequest(appUrl('/claims'), {
+            method: 'POST',
+            body: new FormData(submitClaimForm)
+          });
+          var toastType = res.category_overrun_warning ? 'warning' : 'success';
+          window.showPrototypeToast(res.message || 'Claim submitted.', toastType);
+          setTimeout(function () {
+            window.location.href = appUrl('/claims' + (res.claim_code ? '?claim=' + encodeURIComponent(res.claim_code) : ''));
+          }, 700);
+        } catch (err) {
+          window.showPrototypeToast(err.message, 'danger');
+        }
+      });
+    }
+
+    // Multipart Resubmit Amended Claim Form
+    var resubmitForm = document.getElementById('resubmitClaimForm');
+    if (resubmitForm) {
+      resubmitForm.addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        if (!activeClaimId) return;
+        try {
+          var res = await apiRequest(appUrl('/claims/' + encodeURIComponent(activeClaimId) + '/resubmit'), {
+            method: 'POST',
+            body: new FormData(resubmitForm)
+          });
+          window.showPrototypeToast(res.message || 'Amended claim resubmitted.', 'success');
+          setTimeout(function () { window.location.reload(); }, 650);
+        } catch (err) {
+          window.showPrototypeToast(err.message, 'danger');
+        }
+      });
+    }
+
+    // Multipart Additional Receipt Upload Form
+    var attachForm = document.getElementById('attachReceiptForm');
+    if (attachForm) {
+      attachForm.addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        if (!activeClaimId) return;
+        try {
+          var res = await apiRequest(appUrl('/claims/' + encodeURIComponent(activeClaimId) + '/receipts'), {
+            method: 'POST',
+            body: new FormData(attachForm)
+          });
+          window.showPrototypeToast(res.message || 'Receipt uploaded.', 'success');
+          setTimeout(function () { window.location.reload(); }, 650);
+        } catch (err) {
+          window.showPrototypeToast(err.message, 'danger');
+        }
+      });
+    }
+  }
+
+  // ---------- Page 5: Financial Reconciliation & Reports ----------
+  function initReportsModule() {
+    var scopeSelect = document.getElementById('reconScopeSelect');
+    var signoffForm = document.getElementById('reportSignoffForm');
+
+    function updateSvgBar(role, amount, maxVal) {
+      var rect = document.querySelector('#rpSummarySvg rect[data-bar-role="' + role + '"]');
+      if (!rect) return;
+      var val = Math.max(0, Number(amount || 0));
+      var h = Math.max(4, Math.min(145, Math.round((val / maxVal) * 145)));
+      var y = 175 - h;
+      rect.setAttribute('y', String(y));
+      rect.setAttribute('height', String(h));
+      var prefix = {
+        rev: 'Verified Cash Revenue: ',
+        out: 'Actual Cash Outflow: ',
+        com: 'Total Committed Expense: ',
+        net: 'Net Cash Surplus: '
+      }[role] || '';
+      rect.setAttribute('data-tip', prefix + formatMyr(amount));
+    }
+
+    if (scopeSelect) {
+      scopeSelect.addEventListener('change', async function () {
+        var scope = scopeSelect.value || 'consolidated';
+        var exportBtn = document.getElementById('rpExportCsvBtn');
+        var signoffInput = document.getElementById('signoffScopeInput');
+        if (exportBtn) exportBtn.setAttribute('href', appUrl('/reports/export?scope=' + encodeURIComponent(scope)));
+        if (signoffInput) signoffInput.value = scope;
+
+        try {
+          var res = await apiRequest(appUrl('/reports/scope/' + encodeURIComponent(scope)));
+          var sr = res.scope_report || {};
+          document.getElementById('rpRev').textContent = formatMyr(sr.actual_revenue);
+          document.getElementById('rpRevSub').textContent =
+            'Sponsorships ' + formatMyr(sr.sponsorship_cash) + ' + Grants ' + formatMyr(sr.grant_inflow);
+          document.getElementById('rpExp').textContent = formatMyr(sr.actual_outflow);
+          document.getElementById('rpExpSub').textContent =
+            'Vendor ' + formatMyr(sr.direct_vendor_outflow) + ' + Reimbursed ' + formatMyr(sr.reimbursed_outflow);
+          document.getElementById('rpNet').textContent = formatMyr(sr.net_cash_surplus);
+          document.getElementById('rpMargin').textContent =
+            'Unpaid Approved Claims: ' + formatMyr(sr.approved_unpaid_claims) + ' · Committed Surplus: ' + formatMyr(sr.net_committed_surplus);
+          document.getElementById('rpRecPct').textContent = String(sr.receipt_pct || 0) + '%';
+          document.getElementById('rpRecSub').textContent =
+            (sr.verified_receipt_claims || 0) + ' of ' + (sr.non_rejected_claims || 0) + ' active claims (' +
+            (sr.physical_receipt_claims || 0) + ' uploaded, ' + (sr.demo_receipt_claims || 0) + ' demo)';
+
+          document.getElementById('rpScopeTitle').textContent = res.scope_label || scope;
+          document.getElementById('rpReportRef').textContent = res.report_ref || '-';
+
+          var auditBadge = document.getElementById('rpAuditBadge');
+          if (auditBadge) {
+            var aStatus = String(res.audit_status || 'draft');
+            auditBadge.className = 'th-badge ' + (aStatus === 'advisor_endorsed' ? 'success' : 'warning');
+            auditBadge.textContent = aStatus.replace(/_/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+          }
+
+          var m4MsgEl = document.getElementById('rpModule4Message');
+          var m4TicketEl = document.getElementById('rpTicketRev');
+          if (m4MsgEl && res.module4_status) m4MsgEl.textContent = res.module4_status.message || '';
+          if (m4TicketEl) m4TicketEl.textContent = formatMyr(sr.ticket_revenue);
+
+          var plBody = document.getElementById('plStatementBody');
+          if (plBody) {
+            var lines = Array.isArray(sr.statement_lines) ? sr.statement_lines : [];
+            var rowsHtml = lines.map(function (line) {
+              var bCell = (line.budget === '-' || line.budget === 'Pending') ? line.budget : formatMyr(line.budget);
+              return (
+                '<tr>' +
+                  '<td class="small fw-semibold">' + escapeHtml(line.section) + '</td>' +
+                  '<td>' + escapeHtml(line.label) + '</td>' +
+                  '<td class="text-end th-num">' + escapeHtml(bCell) + '</td>' +
+                  '<td class="text-end th-num fw-semibold">' + escapeHtml(formatMyr(line.actual)) + '</td>' +
+                  '<td class="small text-muted">' + escapeHtml(line.note) + '</td>' +
+                '</tr>'
+              );
+            }).join('');
+
+            rowsHtml +=
+              '<tr class="table-light fw-bold">' +
+                '<td colspan="2">Total Actual Cash Outflow (Settled Ledger)</td>' +
+                '<td class="text-end th-num">' + escapeHtml(formatMyr(sr.allocated_budget)) + '</td>' +
+                '<td class="text-end th-num text-danger">' + escapeHtml(formatMyr(sr.actual_outflow)) + '</td>' +
+                '<td class="small text-muted">Direct vendor outflows + reimbursed claims</td>' +
+              '</tr>' +
+              '<tr class="table-light fw-bold">' +
+                '<td colspan="2">Total Committed Expense (Cash Outflow + Approved Unpaid)</td>' +
+                '<td class="text-end th-num">-</td>' +
+                '<td class="text-end th-num">' + escapeHtml(formatMyr(sr.total_committed_expense)) + '</td>' +
+                '<td class="small text-muted">Excludes ' + escapeHtml(formatMyr(sr.pending_review_claims)) + ' still pending review</td>' +
+              '</tr>' +
+              '<tr class="table-success fw-bold">' +
+                '<td colspan="2">Net Cash Surplus / (Deficit)</td>' +
+                '<td class="text-end th-num">-</td>' +
+                '<td class="text-end th-num">' + escapeHtml(formatMyr(sr.net_cash_surplus)) + '</td>' +
+                '<td class="small text-muted">Committed Surplus after Approved Unpaid: ' + escapeHtml(formatMyr(sr.net_committed_surplus)) + '</td>' +
+              '</tr>';
+            plBody.innerHTML = rowsHtml;
+          }
+
+          var maxVal = Math.max(
+            100,
+            Number(sr.actual_revenue || 0),
+            Number(sr.actual_outflow || 0),
+            Number(sr.total_committed_expense || 0),
+            Number(sr.net_cash_surplus || 0)
+          );
+          updateSvgBar('rev', sr.actual_revenue, maxVal);
+          updateSvgBar('out', sr.actual_outflow, maxVal);
+          updateSvgBar('com', sr.total_committed_expense, maxVal);
+          updateSvgBar('net', sr.net_cash_surplus, maxVal);
+
+          var sig = res.signoff;
+          var roles = [
+            ['Treasurer', sig ? sig.treasurer_name : null, sig ? sig.treasurer_at : null, 'Awaiting Treasurer'],
+            ['President', sig ? sig.president_name : null, sig ? sig.president_at : null, 'Awaiting President'],
+            ['Advisor', sig ? sig.advisor_name : null, sig ? sig.advisor_at : null, 'Awaiting Staff Advisor']
+          ];
+          roles.forEach(function (item) {
+            var nEl = document.getElementById('sig' + item[0] + 'Name');
+            var bEl = document.getElementById('sig' + item[0] + 'Badge');
+            if (nEl) nEl.textContent = item[1] || 'Pending Endorsement';
+            if (bEl) {
+              bEl.innerHTML = item[2]
+                ? '<span class="th-badge success">Signed · ' + escapeHtml(item[2]) + '</span>'
+                : '<span class="th-badge warning">' + escapeHtml(item[3]) + '</span>';
+            }
+          });
+        } catch (err) {
+          window.showPrototypeToast(err.message, 'danger');
+        }
+      });
+    }
+
+    if (signoffForm) {
+      signoffForm.addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        try {
+          var res = await apiRequest(appUrl('/reports/signoff'), {
+            method: 'POST',
+            body: new FormData(signoffForm)
+          });
+          window.showPrototypeToast(res.message || 'Sign-off saved.', 'success');
+          setTimeout(function () { window.location.reload(); }, 650);
+        } catch (err) {
+          window.showPrototypeToast(err.message, 'danger');
+        }
+      });
+    }
   }
 
   document.addEventListener('DOMContentLoaded', function () {
     initFilterControls();
     initChartTooltips();
-    initPrototypeActions();
-    initBudgetDetailModal();
-    initSponsorDetailModal();
-    initClaimsWorkspace();
-    initReconciliationSwitcher();
+    initBudgetModule();
+    initSponsorshipModule();
+    initClaimsModule();
+    initReportsModule();
   });
 })();

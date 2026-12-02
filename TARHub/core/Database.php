@@ -83,4 +83,33 @@ final class Database
     {
         return $this->getConnection()->inTransaction();
     }
+
+    /**
+     * Execute a callable inside a database transaction, respecting an outer
+     * active transaction if one is already open (e.g., inside test rollbacks).
+     *
+     * @template T
+     * @param callable(self): T $callback
+     * @return T
+     */
+    public function transactional(callable $callback): mixed
+    {
+        $started = !$this->inTransaction();
+        if ($started) {
+            $this->beginTransaction();
+        }
+
+        try {
+            $result = $callback($this);
+            if ($started) {
+                $this->commit();
+            }
+            return $result;
+        } catch (\Throwable $e) {
+            if ($started && $this->inTransaction()) {
+                $this->rollBack();
+            }
+            throw $e;
+        }
+    }
 }

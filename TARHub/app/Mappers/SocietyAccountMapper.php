@@ -25,6 +25,125 @@ if (!defined('TARHUB_ROOT')) {
 
 class SocietyAccountMapper extends BaseMapper
 {
+    public function findByIdForUpdate(int $id): ?SocietyAccount
+    {
+        if (!$this->db->inTransaction()) {
+            throw new LogicException('SocietyAccountMapper::findByIdForUpdate() requires an active transaction.');
+        }
+
+        unset($this->identityMap[$id]);
+        $sql = 'SELECT * FROM `society_accounts` WHERE `id` = :id LIMIT 1 FOR UPDATE';
+        $row = $this->execute($sql, ['id' => $id])->fetch();
+        if ($row === false) {
+            return null;
+        }
+
+        /** @var SocietyAccount $entity */
+        $entity = $this->registerInIdentityMap($this->hydrate($row));
+        return $entity;
+    }
+
+    public function loadTransactions(SocietyAccount $account, TreasuryTransactionMapper $txMapper): SocietyAccount
+    {
+        $id = $account->getId();
+        if ($id === null) {
+            return $account;
+        }
+        $txs = $txMapper->findBySocietyAccountId($id);
+        foreach ($txs as $tx) {
+            $tx->setSocietyAccount($account);
+        }
+        $account->setTransactions($txs);
+        return $account;
+    }
+
+    /**
+     * Derive Bank and Petty Cash channel balances using BCMath.
+     * Opening society reserve starts as bank capital.
+     *
+     * @return array{bank: string, petty_cash: string, total_inflow: string, total_outflow: string}
+     */
+    public function calculateCashBreakdown(SocietyAccount $account): array
+    {
+        $id = $account->getId();
+        if ($id === null) {
+            return [
+                'bank'          => $account->getOpeningBalance(),
+                'petty_cash'    => '0.00',
+                'total_inflow'  => '0.00',
+                'total_outflow' => '0.00',
+            ];
+        }
+
+        $sql = "
+            SELECT
+                COALESCE(SUM(CASE WHEN `payment_channel` = 'bank' AND `direction` = 'inflow' THEN `amount` ELSE 0.00 END), 0.00) AS bank_in,
+                COALESCE(SUM(CASE WHEN `payment_channel` = 'bank' AND `direction` = 'outflow' THEN `amount` ELSE 0.00 END), 0.00) AS bank_out,
+                COALESCE(SUM(CASE WHEN `payment_channel` = 'petty_cash' AND `direction` = 'inflow' THEN `amount` ELSE 0.00 END), 0.00) AS cash_in,
+                COALESCE(SUM(CASE WHEN `payment_channel` = 'petty_cash' AND `direction` = 'outflow' THEN `amount` ELSE 0.00 END), 0.00) AS cash_out
+            FROM `treasury_transactions`
+            WHERE `society_account_id` = :id
+        ";
+        $row = $this->execute($sql, ['id' => $id])->fetch() ?: [];
+
+        $bankIn = (string) ($row['bank_in'] ?? '0.00');
+        $bankOut = (string) ($row['bank_out'] ?? '0.00');
+        $cashIn = (string) ($row['cash_in'] ?? '0.00');
+        $cashOut = (string) ($row['cash_out'] ?? '0.00');
+
+        return [
+            'bank'          => Money::sub(Money::add($account->getOpeningBalance(), $bankIn), $bankOut),
+            'petty_cash'    => Money::sub($cashIn, $cashOut),
+            'total_inflow'  => Money::add($bankIn, $cashIn),
+            'total_outflow' => Money::add($bankOut, $cashOut),
+        ];
+    }
+
+    /**
+     * Sum all non-cancelled event budget ceilings for the society.
+     */
+    public function calculateTotalAllocatedBudgets(SocietyAccount $account, ?int $excludeEventBudgetId = null): string
+    {
+        $id = $account->getId();
+        if ($id === null) {
+            return '0.00';
+        }
+
+        $sql = "
+            SELECT COALESCE(SUM(`allocated_amount`), 0.00) AS total
+            FROM `event_budgets`
+            WHERE `society_account_id` = :id
+              AND `allocation_status` <> 'cancelled'
+        ";
+        $params = ['id' => $id];
+        if ($excludeEventBudgetId !== null) {
+            $sql .= ' AND `id` <> :exclude_id';
+            $params['exclude_id'] = $excludeEventBudgetId;
+        }
+
+        return Money::normalize((string) ($this->execute($sql, $params)->fetch()['total'] ?? '0.00'));
+    }
+
+    /**
+     * Sum approved (committed, not yet disbursed) claims under the society's budgets.
+     */
+    public function calculateApprovedUnpaidClaims(SocietyAccount $account): string
+    {
+        $id = $account->getId();
+        if ($id === null) {
+            return '0.00';
+        }
+
+        $sql = "
+            SELECT COALESCE(SUM(ec.`amount`), 0.00) AS total
+            FROM `expense_claims` ec
+            INNER JOIN `event_budgets` eb ON eb.`id` = ec.`event_budget_id`
+            WHERE eb.`society_account_id` = :id
+              AND ec.`status` = 'approved'
+        ";
+        return Money::normalize((string) ($this->execute($sql, ['id' => $id])->fetch()['total'] ?? '0.00'));
+    }
+
     protected function getTableName(): string
     {
         return 'society_accounts';

@@ -13,6 +13,7 @@ namespace App\Mappers;
 use App\Entities\BudgetLineItem;
 use Core\BaseEntity;
 use Core\BaseMapper;
+use LogicException;
 
 if (!defined('TARHUB_ROOT')) {
     http_response_code(403);
@@ -59,5 +60,26 @@ class BudgetLineItemMapper extends BaseMapper
             ['ebid' => $eventBudgetId],
             'sort_order ASC, id ASC'
         );
+    }
+
+    /**
+     * Lock and re-hydrate a category line item inside a transaction, bypassing stale cache.
+     */
+    public function findByIdForUpdate(int $id): ?BudgetLineItem
+    {
+        if (!$this->db->inTransaction()) {
+            throw new LogicException('findByIdForUpdate() must be executed inside an active database transaction.');
+        }
+
+        unset($this->identityMap[$id]);
+        $sql = 'SELECT * FROM `budget_line_items` WHERE `id` = :id LIMIT 1 FOR UPDATE';
+        $row = $this->execute($sql, ['id' => $id])->fetch();
+        if ($row === false) {
+            return null;
+        }
+
+        /** @var BudgetLineItem $entity */
+        $entity = $this->registerInIdentityMap($this->hydrate($row));
+        return $entity;
     }
 }

@@ -14,6 +14,8 @@ namespace App\Mappers;
 use App\Entities\Sponsorship;
 use Core\BaseEntity;
 use Core\BaseMapper;
+use Core\Money;
+use LogicException;
 
 if (!defined('TARHUB_ROOT')) {
     http_response_code(403);
@@ -22,6 +24,66 @@ if (!defined('TARHUB_ROOT')) {
 
 class SponsorshipMapper extends BaseMapper
 {
+    public function findByIdForUpdate(int $id): ?Sponsorship
+    {
+        if (!$this->db->inTransaction()) {
+            throw new LogicException('SponsorshipMapper::findByIdForUpdate() requires an active transaction.');
+        }
+
+        unset($this->identityMap[$id]);
+        $sql = 'SELECT * FROM `sponsorships` WHERE `id` = :id LIMIT 1 FOR UPDATE';
+        $row = $this->execute($sql, ['id' => $id])->fetch();
+        if ($row === false) {
+            return null;
+        }
+
+        /** @var Sponsorship $entity */
+        $entity = $this->registerInIdentityMap($this->hydrate($row));
+        return $entity;
+    }
+
+    public function findBySponsorCode(string $sponsorCode): ?Sponsorship
+    {
+        /** @var ?Sponsorship */
+        return $this->findOneWhere('`sponsor_code` = :code', ['code' => $sponsorCode]);
+    }
+
+    /**
+     * Map sponsorship_id => total verified cash collected from `treasury_transactions`.
+     *
+     * @return array<int, string>
+     */
+    public function calculateCollectedCashMap(int $societyAccountId): array
+    {
+        $sql = "
+            SELECT `sponsorship_id`, COALESCE(SUM(`amount`), 0.00) AS collected
+            FROM `treasury_transactions`
+            WHERE `society_account_id` = :sid
+              AND `direction` = 'inflow'
+              AND `source_type` = 'sponsorship_cash'
+              AND `sponsorship_id` IS NOT NULL
+            GROUP BY `sponsorship_id`
+        ";
+        $rows = $this->execute($sql, ['sid' => $societyAccountId])->fetchAll();
+        $map = [];
+        foreach ($rows as $row) {
+            $map[(int) $row['sponsorship_id']] = Money::normalize((string) $row['collected']);
+        }
+        return $map;
+    }
+
+    public function calculateCollectedForSponsorship(int $sponsorshipId): string
+    {
+        $sql = "
+            SELECT COALESCE(SUM(`amount`), 0.00) AS collected
+            FROM `treasury_transactions`
+            WHERE `sponsorship_id` = :spid
+              AND `direction` = 'inflow'
+              AND `source_type` = 'sponsorship_cash'
+        ";
+        return Money::normalize((string) ($this->execute($sql, ['spid' => $sponsorshipId])->fetch()['collected'] ?? '0.00'));
+    }
+
     protected function getTableName(): string
     {
         return 'sponsorships';

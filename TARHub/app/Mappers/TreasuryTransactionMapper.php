@@ -14,6 +14,7 @@ namespace App\Mappers;
 use App\Entities\TreasuryTransaction;
 use Core\BaseEntity;
 use Core\BaseMapper;
+use Core\Money;
 use LogicException;
 
 if (!defined('TARHUB_ROOT')) {
@@ -23,6 +24,89 @@ if (!defined('TARHUB_ROOT')) {
 
 class TreasuryTransactionMapper extends BaseMapper
 {
+    /**
+     * @return array<int, TreasuryTransaction>
+     */
+    public function findRecentBySocietyAccount(int $societyAccountId, int $limit = 12): array
+    {
+        return $this->findWhere(
+            '`society_account_id` = :sid',
+            ['sid' => $societyAccountId],
+            'occurred_at DESC, id DESC',
+            $limit
+        );
+    }
+
+    /**
+     * Aggregate monthly inflow/outflow totals chronologically for charts.
+     *
+     * @return array<int, array{month_key: string, month_label: string, inflow: string, outflow: string}>
+     */
+    public function calculateMonthlyCashflow(int $societyAccountId): array
+    {
+        $sql = "
+            SELECT
+                DATE_FORMAT(`occurred_at`, '%Y-%m') AS month_key,
+                DATE_FORMAT(`occurred_at`, '%b %Y') AS month_label,
+                COALESCE(SUM(CASE WHEN `direction` = 'inflow' THEN `amount` ELSE 0.00 END), 0.00) AS inflow,
+                COALESCE(SUM(CASE WHEN `direction` = 'outflow' THEN `amount` ELSE 0.00 END), 0.00) AS outflow
+            FROM `treasury_transactions`
+            WHERE `society_account_id` = :sid
+            GROUP BY `month_key`, `month_label`
+            ORDER BY `month_key` ASC
+        ";
+        $rows = $this->execute($sql, ['sid' => $societyAccountId])->fetchAll();
+        $result = [];
+        foreach ($rows as $row) {
+            $result[] = [
+                'month_key'   => (string) $row['month_key'],
+                'month_label' => (string) $row['month_label'],
+                'inflow'      => Money::normalize((string) $row['inflow']),
+                'outflow'     => Money::normalize((string) $row['outflow']),
+            ];
+        }
+        return $result;
+    }
+
+    /**
+     * Aggregate cash inflows/outflows grouped by source_type, optionally scoped to one event.
+     *
+     * @return array<string, array{inflow: string, outflow: string}>
+     */
+    public function summarizeBySourceType(int $societyAccountId, ?int $eventBudgetId = null): array
+    {
+        $sql = "
+            SELECT
+                `source_type`,
+                COALESCE(SUM(CASE WHEN `direction` = 'inflow' THEN `amount` ELSE 0.00 END), 0.00) AS inflow,
+                COALESCE(SUM(CASE WHEN `direction` = 'outflow' THEN `amount` ELSE 0.00 END), 0.00) AS outflow
+            FROM `treasury_transactions`
+            WHERE `society_account_id` = :sid
+        ";
+        $params = ['sid' => $societyAccountId];
+        if ($eventBudgetId !== null) {
+            $sql .= ' AND `event_budget_id` = :ebid';
+            $params['ebid'] = $eventBudgetId;
+        }
+        $sql .= ' GROUP BY `source_type`';
+
+        $rows = $this->execute($sql, $params)->fetchAll();
+        $map = [];
+        foreach ($rows as $row) {
+            $map[(string) $row['source_type']] = [
+                'inflow'  => Money::normalize((string) $row['inflow']),
+                'outflow' => Money::normalize((string) $row['outflow']),
+            ];
+        }
+        return $map;
+    }
+
+    public function findByExpenseClaimId(int $expenseClaimId): ?TreasuryTransaction
+    {
+        /** @var ?TreasuryTransaction */
+        return $this->findOneWhere('`expense_claim_id` = :cid', ['cid' => $expenseClaimId]);
+    }
+
     protected function getTableName(): string
     {
         return 'treasury_transactions';

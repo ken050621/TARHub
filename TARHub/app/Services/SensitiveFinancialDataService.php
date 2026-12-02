@@ -46,6 +46,10 @@ final class SensitiveFinancialDataService
     /**
      * Encrypt sponsor liaison & bank details into Sponsorship GCM columns while
      * storing masked labels only in plaintext columns for standard views.
+     * Supports partial updates (preserving existing encrypted keys) and explicit
+     * clearing via `$clearFields` (`liaison_email`, `liaison_phone`, `bank_name`, `bank_account_number`).
+     *
+     * @param array<int|string, string|bool> $clearFields
      */
     public function protectSponsorship(
         Sponsorship $sponsorship,
@@ -53,33 +57,68 @@ final class SensitiveFinancialDataService
         ?string $liaisonPhone,
         ?string $bankName,
         ?string $bankAccountNumber,
-        ?AuthenticatedUser $actor = null
+        ?AuthenticatedUser $actor = null,
+        array $clearFields = []
     ): void {
         $societyId = $this->societyResolver->resolveExternalSocietyIdForSponsorship($sponsorship);
         $this->auth->requireCanProtectSponsorship($societyId, $actor);
+
+        $clearMap = $this->normalizeClearFieldMap($clearFields);
 
         $cleanEmail = $liaisonEmail !== null && trim($liaisonEmail) !== '' ? trim($liaisonEmail) : null;
         $cleanPhone = $liaisonPhone !== null && trim($liaisonPhone) !== '' ? trim($liaisonPhone) : null;
         $cleanBank = $bankName !== null && trim($bankName) !== '' ? trim($bankName) : null;
         $cleanAcct = $bankAccountNumber !== null && trim($bankAccountNumber) !== '' ? trim($bankAccountNumber) : null;
 
+        if (($clearMap['liaison_email'] && $cleanEmail !== null)
+            || ($clearMap['liaison_phone'] && $cleanPhone !== null)
+            || ($clearMap['bank_name'] && $cleanBank !== null)
+            || ($clearMap['bank_account_number'] && $cleanAcct !== null)
+        ) {
+            throw new InvalidArgumentException('Cannot both update and clear the same sponsorship field in one request.');
+        }
+
         $payload = [];
-        if ($cleanEmail !== null) {
+        if ($sponsorship->isPersisted() && $sponsorship->hasEncryptedPayload()) {
+            $payload = $this->decryptSponsorshipSensitiveData($sponsorship, $actor);
+        }
+
+        if ($clearMap['liaison_email']) {
+            unset($payload['liaison_email']);
+            $sponsorship->setLiaisonEmailMasked(null);
+        } elseif ($cleanEmail !== null) {
             $payload['liaison_email'] = $cleanEmail;
             $sponsorship->setLiaisonEmailMasked($this->maskEmail($cleanEmail));
         }
-        if ($cleanPhone !== null) {
+
+        if ($clearMap['liaison_phone']) {
+            unset($payload['liaison_phone']);
+        } elseif ($cleanPhone !== null) {
             $payload['liaison_phone'] = $cleanPhone;
         }
-        if ($cleanBank !== null) {
+
+        if ($clearMap['bank_name']) {
+            $sponsorship->setBankName(null);
+        } elseif ($cleanBank !== null) {
             $sponsorship->setBankName($cleanBank);
         }
-        if ($cleanAcct !== null) {
+
+        if ($clearMap['bank_account_number']) {
+            unset($payload['bank_account_number']);
+            $sponsorship->setBankAccountMasked(null);
+        } elseif ($cleanAcct !== null) {
             $payload['bank_account_number'] = $cleanAcct;
             $sponsorship->setBankAccountMasked($this->maskAccountNumber($cleanAcct));
         }
 
         if ($payload === []) {
+            if ($sponsorship->isPersisted()) {
+                // All encrypted keys cleared; remove stale ciphertext, IV, and tag cleanly
+                $sponsorship->setSensitivePayloadCiphertext(null);
+                $sponsorship->setSensitivePayloadIv(null);
+                $sponsorship->setSensitivePayloadTag(null);
+                return;
+            }
             throw new InvalidArgumentException('At least one sensitive sponsorship contact or banking field is required.');
         }
 
@@ -191,6 +230,30 @@ final class SensitiveFinancialDataService
         $local = substr($trimmed, 0, $atPos);
         $domain = substr($trimmed, $atPos + 1);
         return substr($local, 0, 1) . '***@' . $domain;
+    }
+
+    /**
+     * @param array<int|string, string|bool> $clearFields
+     * @return array{liaison_email: bool, liaison_phone: bool, bank_name: bool, bank_account_number: bool}
+     */
+    private function normalizeClearFieldMap(array $clearFields): array
+    {
+        $map = [
+            'liaison_email'       => false,
+            'liaison_phone'       => false,
+            'bank_name'           => false,
+            'bank_account_number' => false,
+        ];
+
+        foreach ($clearFields as $k => $v) {
+            if (is_int($k) && is_string($v) && array_key_exists($v, $map)) {
+                $map[$v] = true;
+            } elseif (is_string($k) && array_key_exists($k, $map)) {
+                $map[$k] = (bool) $v;
+            }
+        }
+
+        return $map;
     }
 
     private function buildSponsorshipAad(Sponsorship $sponsorship): string
