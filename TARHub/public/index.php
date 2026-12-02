@@ -21,9 +21,11 @@ try {
 
     $router = new Core\Router();
     $homeController = new App\Controllers\HomeController($database);
+    $receiptController = new App\Controllers\ReceiptController($database);
 
     $router->get('/', [$homeController, 'index']);
     $router->get('/budgets/{id}', [$homeController, 'budgetDetail']);
+    $router->get('/receipts/{id}', [$receiptController, 'show']);
     $router->setNotFoundHandler([$homeController, 'notFound']);
 
     $router->dispatch(

@@ -11,9 +11,13 @@ declare(strict_types=1);
 
 namespace App\Entities;
 
+use App\States\ClaimStateFactory;
+use App\States\ClaimStateInterface;
 use Core\BaseEntity;
 use Core\Money;
+use DomainException;
 use InvalidArgumentException;
+use LogicException;
 
 if (!defined('TARHUB_ROOT')) {
     http_response_code(403);
@@ -50,6 +54,9 @@ class ExpenseClaim extends BaseEntity
     private string $categoryLabel = '';
     private string $amount = '0.00';
     private string $status = self::STATUS_SUBMITTED;
+    private ?ClaimStateInterface $state = null;
+    private bool $stateHydrated = false;
+    private bool $inTransition = false;
     private bool $categoryOverrunWarning = false;
 
     private ?string $payoutBankName = null;
@@ -195,12 +202,134 @@ class ExpenseClaim extends BaseEntity
         return $this->status;
     }
 
+    /**
+     * Initial creation status setter for brand-new unpersisted draft claims only.
+     * Persisted/hydrated claims must transition exclusively via State methods.
+     */
     public function setStatus(string $status): void
     {
         if (!in_array($status, self::VALID_STATUSES, true)) {
             throw new InvalidArgumentException('Invalid expense claim status.');
         }
+        if ($this->isPersisted() || $this->stateHydrated) {
+            throw new LogicException('Direct status mutation is forbidden; use State Pattern transition methods.');
+        }
+        if ($status !== self::STATUS_SUBMITTED) {
+            throw new LogicException('New expense claims must begin in submitted state.');
+        }
+
         $this->status = $status;
+        $this->state = ClaimStateFactory::fromStatus($status);
+    }
+
+    /**
+     * One-time status hydration used exclusively by ExpenseClaimMapper::hydrate().
+     */
+    public function hydrateStatus(string $status): void
+    {
+        if (!in_array($status, self::VALID_STATUSES, true)) {
+            throw new InvalidArgumentException('Invalid expense claim status.');
+        }
+        if ($this->stateHydrated) {
+            throw new LogicException('Claim status has already been hydrated and cannot be overwritten directly.');
+        }
+
+        $this->status = $status;
+        $this->state = ClaimStateFactory::fromStatus($status);
+        $this->stateHydrated = true;
+    }
+
+    public function getState(): ClaimStateInterface
+    {
+        if ($this->state === null) {
+            $this->state = ClaimStateFactory::fromStatus($this->status);
+        }
+        return $this->state;
+    }
+
+    public function setState(ClaimStateInterface $state): void
+    {
+        if (!$this->inTransition) {
+            throw new LogicException('Direct setState() bypass is forbidden; invoke claim workflow transition methods.');
+        }
+
+        $statusName = $state->getName();
+        if (!in_array($statusName, self::VALID_STATUSES, true)) {
+            throw new InvalidArgumentException('Invalid state status name.');
+        }
+
+        $currentState = $this->getState();
+        if (!$currentState->canTransitionTo($statusName)) {
+            throw new DomainException(
+                sprintf('Invalid claim state transition from "%s" to "%s".', $currentState->getName(), $statusName)
+            );
+        }
+
+        $this->state = $state;
+        $this->status = $statusName;
+    }
+
+    public function getStateLabel(): string
+    {
+        return $this->getState()->getLabel();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function getAllowedTransitions(): array
+    {
+        return $this->getState()->getAllowedTransitions();
+    }
+
+    public function canTransitionTo(string $targetStatus): bool
+    {
+        return $this->getState()->canTransitionTo($targetStatus);
+    }
+
+    public function requestAmendment(int $actorUserId, string $remarks): void
+    {
+        $this->executeGuardedTransition(function () use ($actorUserId, $remarks): void {
+            $this->getState()->requestAmendment($this, $actorUserId, $remarks);
+        });
+    }
+
+    public function resubmit(int $actorUserId, ?string $note = null): void
+    {
+        $this->executeGuardedTransition(function () use ($actorUserId, $note): void {
+            $this->getState()->resubmit($this, $actorUserId, $note);
+        });
+    }
+
+    public function approve(int $actorUserId, ?string $remarks = null): void
+    {
+        $this->executeGuardedTransition(function () use ($actorUserId, $remarks): void {
+            $this->getState()->approve($this, $actorUserId, $remarks);
+        });
+    }
+
+    public function reject(int $actorUserId, string $remarks): void
+    {
+        $this->executeGuardedTransition(function () use ($actorUserId, $remarks): void {
+            $this->getState()->reject($this, $actorUserId, $remarks);
+        });
+    }
+
+    public function markReimbursed(int $actorUserId, ?string $remarks = null): void
+    {
+        $this->executeGuardedTransition(function () use ($actorUserId, $remarks): void {
+            $this->getState()->markReimbursed($this, $actorUserId, $remarks);
+        });
+    }
+
+    private function executeGuardedTransition(callable $callback): void
+    {
+        $this->inTransition = true;
+        try {
+            $callback();
+        } finally {
+            $this->inTransition = false;
+        }
     }
 
     public function isCommitted(): bool

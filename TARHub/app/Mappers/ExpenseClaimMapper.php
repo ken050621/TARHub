@@ -15,7 +15,9 @@ namespace App\Mappers;
 use App\Entities\ExpenseClaim;
 use Core\BaseEntity;
 use Core\BaseMapper;
+use InvalidArgumentException;
 use LogicException;
+use RuntimeException;
 
 if (!defined('TARHUB_ROOT')) {
     http_response_code(403);
@@ -42,7 +44,7 @@ class ExpenseClaimMapper extends BaseMapper
         $entity->setTitle((string) $row['title']);
         $entity->setCategoryLabel((string) $row['category_label']);
         $entity->setAmount((string) $row['amount']);
-        $entity->setStatus((string) $row['status']);
+        $entity->hydrateStatus((string) $row['status']);
         $entity->setCategoryOverrunWarning((bool) (int) $row['category_overrun_warning']);
         $entity->setPayoutBankName($row['payout_bank_name'] !== null ? (string) $row['payout_bank_name'] : null);
         $entity->setPayoutAccountMasked($row['payout_account_masked'] !== null ? (string) $row['payout_account_masked'] : null);
@@ -63,6 +65,12 @@ class ExpenseClaimMapper extends BaseMapper
     protected function extract(BaseEntity $entity): array
     {
         /** @var ExpenseClaim $entity */
+        $submittedAt = $entity->getSubmittedAt();
+        if ($submittedAt === null || trim($submittedAt) === '') {
+            $submittedAt = date('Y-m-d H:i:s');
+            $entity->setSubmittedAt($submittedAt);
+        }
+
         return [
             'claim_code'                   => $entity->getClaimCode(),
             'event_budget_id'              => $entity->getEventBudgetId(),
@@ -84,7 +92,7 @@ class ExpenseClaimMapper extends BaseMapper
             'claimant_note'                => $entity->getClaimantNote(),
             'treasurer_remarks'            => $entity->getTreasurerRemarks(),
             'reviewer_user_id'             => $entity->getReviewerUserId(),
-            'submitted_at'                 => $entity->getSubmittedAt(),
+            'submitted_at'                 => $submittedAt,
             'reviewed_at'                  => $entity->getReviewedAt(),
             'reimbursed_at'                => $entity->getReimbursedAt(),
         ];
@@ -142,6 +150,70 @@ class ExpenseClaimMapper extends BaseMapper
         }
 
         return $claim;
+    }
+
+    /**
+     * Lock and re-hydrate the ExpenseClaim row inside an active transaction,
+     * bypassing any potentially stale in-memory identity-map copy.
+     */
+    public function findByIdForUpdate(int $id): ?ExpenseClaim
+    {
+        if (!$this->db->inTransaction()) {
+            throw new LogicException('findByIdForUpdate() must be executed inside an active database transaction.');
+        }
+
+        unset($this->identityMap[$id]);
+        $sql = 'SELECT * FROM `expense_claims` WHERE `id` = :id LIMIT 1 FOR UPDATE';
+        $stmt = $this->execute($sql, ['id' => $id]);
+        $row = $stmt->fetch();
+
+        if ($row === false) {
+            return null;
+        }
+
+        /** @var ExpenseClaim $entity */
+        $entity = $this->registerInIdentityMap($this->hydrate($row));
+        return $entity;
+    }
+
+    /**
+     * Update an ExpenseClaim conditionally matching its expected prior status
+     * and assert exactly one database row was modified.
+     */
+    public function updateWithExpectedStatus(ExpenseClaim $entity, string $expectedFromStatus): bool
+    {
+        if (!$entity->isPersisted()) {
+            throw new InvalidArgumentException('Cannot update an unpersisted ExpenseClaim without an ID.');
+        }
+        if ($entity->getStatus() === $expectedFromStatus) {
+            throw new InvalidArgumentException('Transition update requires a different target status.');
+        }
+
+        $data = $this->extract($entity);
+        $assignments = [];
+        $params = [
+            '_pk_id'           => $entity->getId(),
+            '_expected_status' => $expectedFromStatus,
+        ];
+
+        foreach ($data as $col => $value) {
+            $assignments[] = sprintf('`%s` = :%s', $col, $col);
+            $params[$col] = $value;
+        }
+
+        $sql = sprintf(
+            'UPDATE `expense_claims` SET %s WHERE `id` = :_pk_id AND `status` = :_expected_status',
+            implode(', ', $assignments)
+        );
+
+        $stmt = $this->execute($sql, $params);
+        if ($stmt->rowCount() !== 1) {
+            unset($this->identityMap[(int) $entity->getId()]);
+            throw new RuntimeException('Concurrent claim transition detected: zero rows matched expected status.');
+        }
+
+        $this->registerInIdentityMap($entity);
+        return true;
     }
 
     public function deleteById(int $id): bool
