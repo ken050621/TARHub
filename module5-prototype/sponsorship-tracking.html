@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sponsorship Management — TARHub Module 5 Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="assets/css/tarhub-finance.css" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- Top Navigation Bar -->
+  <header class="th-topbar d-flex align-items-center px-3 px-lg-4">
+    <div class="d-flex align-items-center justify-content-between w-100 gap-3">
+      <div class="d-flex align-items-center gap-2 gap-lg-3">
+        <button class="btn btn-light border d-lg-none rounded-3 px-2 py-1" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-label="Open navigation">
+          <i class="bi bi-list fs-5"></i>
+        </button>
+        <a href="index.html" class="th-brand-link">
+          <span class="th-brand-mark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <circle cx="8" cy="8" r="3.2" fill="white" />
+              <circle cx="16.5" cy="8.5" r="2.6" fill="white" fill-opacity="0.82" />
+              <circle cx="12" cy="16" r="3.5" fill="white" />
+              <path d="M9.8 10.2L11 13.2M15 10.5L13.3 13.4M10.7 8.2H14" stroke="white" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span>
+            <span class="th-brand-text">TARHub</span>
+            <span class="th-brand-sub">Module 5 · Society Finance</span>
+          </span>
+        </a>
+      </div>
+
+      <div class="th-search-pill d-none d-md-block flex-grow-1 mx-lg-3">
+        <i class="bi bi-search th-search-icon"></i>
+        <input id="thGlobalSearch" type="search" class="form-control" placeholder="Search sponsors, tiers, or MOU refs..." aria-label="Search sponsors" />
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <span class="th-proto-pill d-none d-xl-inline-flex"><span class="th-proto-dot"></span>UI Prototype · Demo Data</span>
+        <div class="dropdown d-none d-sm-block">
+          <button class="btn btn-sm btn-th-outline dropdown-toggle d-flex align-items-center gap-2 rounded-pill px-3" type="button" data-bs-toggle="dropdown">
+            <i class="bi bi-building text-info"></i><span>CSS · Sem 2</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3">
+            <li><a class="dropdown-item active small" href="#">Computer Science Society (CSS)</a></li>
+            <li><a class="dropdown-item small" href="#" data-proto-toast="UI Preview: Society switcher is illustrative only.">Robotics &amp; IoT Club (Preview)</a></li>
+          </ul>
+        </div>
+        <a href="expense-claims.html" class="btn btn-light border rounded-circle position-relative d-inline-flex align-items-center justify-content-center" style="width:40px;height:40px" aria-label="Pending claims">
+          <i class="bi bi-bell"></i>
+          <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill" style="background:var(--th-coral);font-size:0.62rem">4</span>
+        </a>
+        <div class="th-user-chip">
+          <span class="th-avatar th-avatar-sm" style="background:var(--th-teal)">ML</span>
+          <span class="d-none d-md-inline text-start lh-sm">
+            <span class="d-block fw-semibold" style="font-size:0.8rem">Tan Mei Ling</span>
+            <span class="d-block text-muted" style="font-size:0.68rem">Treasurer</span>
+          </span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="th-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="th-sidebar d-none d-lg-flex">
+      <div class="th-society-card">
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <span class="badge rounded-pill" style="background:rgba(255,255,255,0.16);font-size:0.68rem">TARUMT · Setapak</span>
+          <i class="bi bi-shield-check text-info"></i>
+        </div>
+        <div class="fw-bold th-heading" style="font-size:0.98rem">Computer Science Society</div>
+        <div class="opacity-75" style="font-size:0.74rem">FY 2026/2027 · Semester 2</div>
+        <div class="th-society-bal d-flex justify-content-between align-items-center">
+          <span class="opacity-75">Treasury Balance</span>
+          <strong class="th-num">RM 24,850.00</strong>
+        </div>
+      </div>
+
+      <div class="th-nav-section-label">Module 5 · Finance Workspace</div>
+      <ul class="th-nav-list">
+        <li><a href="index.html" class="th-nav-link"><span class="th-nav-left"><i class="bi bi-grid-1x2-fill"></i><span>Treasury Dashboard</span></span></a></li>
+        <li><a href="budget-allocation.html" class="th-nav-link"><span class="th-nav-left"><i class="bi bi-pie-chart-fill"></i><span>Event Budget Allocation</span></span></a></li>
+        <li><a href="sponsorship-tracking.html" class="th-nav-link active"><span class="th-nav-left"><i class="bi bi-award-fill"></i><span>Sponsorship Management</span></span></a></li>
+        <li><a href="expense-claims.html" class="th-nav-link"><span class="th-nav-left"><i class="bi bi-receipt-cutoff"></i><span>Expense Claims</span></span><span class="th-nav-count">4</span></a></li>
+        <li><a href="financial-reports.html" class="th-nav-link"><span class="th-nav-left"><i class="bi bi-file-earmark-bar-graph-fill"></i><span>Financial Reconciliation</span></span></a></li>
+      </ul>
+
+      <div class="th-sidebar-footer">
+        <div class="th-module-context">
+          <div class="fw-semibold text-dark mb-1"><i class="bi bi-layers me-1 text-info"></i>TARHub Architecture</div>
+          <div>Modules 1–4 (Events, Members, Venues, Attendance) are owned by group teammates.</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile Offcanvas -->
+    <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileSidebar" style="width:280px">
+      <div class="offcanvas-header border-bottom">
+        <h5 class="offcanvas-title fw-bold th-heading">TARHub · Module 5</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+      </div>
+      <div class="offcanvas-body">
+        <ul class="th-nav-list">
+          <li><a href="index.html" class="th-nav-link"><span class="th-nav-left"><i class="bi bi-grid-1x2-fill"></i><span>Treasury Dashboard</span></span></a></li>
+          <li><a href="budget-allocation.html" class="th-nav-link"><span class="th-nav-left"><i class="bi bi-pie-chart-fill"></i><span>Event Budget Allocation</span></span></a></li>
+          <li><a href="sponsorship-tracking.html" class="th-nav-link active"><span class="th-nav-left"><i class="bi bi-award-fill"></i><span>Sponsorship Management</span></span></a></li>
+          <li><a href="expense-claims.html" class="th-nav-link"><span class="th-nav-left"><i class="bi bi-receipt-cutoff"></i><span>Expense Claims</span></span><span class="th-nav-count">4</span></a></li>
+          <li><a href="financial-reports.html" class="th-nav-link"><span class="th-nav-left"><i class="bi bi-file-earmark-bar-graph-fill"></i><span>Financial Reconciliation</span></span></a></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="th-main">
+      <div class="th-demo-banner d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-stars text-danger"></i>
+          <span><strong>UI/UX Design Prototype:</strong> Partner names, MOU IDs, and pledged amounts are <em>illustrative placeholder data</em> for visual review.</span>
+        </div>
+        <span class="badge rounded-pill text-bg-light border text-muted">Stage 1 · Frontend Only</span>
+      </div>
+
+      <!-- Page Header -->
+      <div class="th-page-header">
+        <div>
+          <div class="th-kicker">Industry Partnerships · Sponsorship Tracking</div>
+          <h1 class="th-page-title">Sponsorship Management</h1>
+          <p class="text-muted mb-0 small">Manage corporate sponsor tiers, pledged cash &amp; in-kind contributions, and payment collection statuses.</p>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-th-primary" data-bs-toggle="modal" data-bs-target="#newSponsorModal">
+            <i class="bi bi-plus-lg me-1"></i>Record Sponsor Pledge
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 KPI Cards -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+          <div class="th-card th-kpi-card">
+            <div class="th-kpi-label">Total Pledged Value</div>
+            <div class="th-kpi-value th-num">RM 16,500.00</div>
+            <div class="th-kpi-meta">Across 5 corporate &amp; community partners</div>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="th-card th-kpi-card">
+            <div class="th-kpi-label">Cash Collected</div>
+            <div class="th-kpi-value th-num text-success">RM 10,700.00</div>
+            <div class="th-kpi-meta">75.4% of cash pledges received</div>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="th-card th-kpi-card">
+            <div class="th-kpi-label">Pending Cash Balance</div>
+            <div class="th-kpi-value th-num" style="color:var(--th-coral)">RM 3,500.00</div>
+            <div class="th-kpi-meta">2 tranches invoiced / awaiting transfer</div>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="th-card th-kpi-card">
+            <div class="th-kpi-label">In-Kind Contribution</div>
+            <div class="th-kpi-value th-num" style="color:var(--th-teal)">RM 2,300.00</div>
+            <div class="th-kpi-meta">Merchandise &amp; event printing delivered</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Collection Progress Pipeline Card -->
+      <div class="th-card p-3 p-md-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <div>
+            <div class="th-kicker">Funding Fulfillment Mix</div>
+            <h2 class="h6 fw-bold mb-0">RM 16,500.00 Total Sponsorship Pipeline</h2>
+          </div>
+          <div class="d-flex flex-wrap gap-3 small">
+            <span class="d-inline-flex align-items-center gap-1"><span class="rounded-circle d-inline-block" style="width:9px;height:9px;background:#059669"></span>Cash Received (65%)</span>
+            <span class="d-inline-flex align-items-center gap-1"><span class="rounded-circle d-inline-block" style="width:9px;height:9px;background:var(--th-teal)"></span>In-Kind Delivered (14%)</span>
+            <span class="d-inline-flex align-items-center gap-1"><span class="rounded-circle d-inline-block" style="width:9px;height:9px;background:#f59e0b"></span>Pending Collection (21%)</span>
+          </div>
+        </div>
+        <div class="progress rounded-pill" style="height:14px;background:var(--th-surface-subtle)">
+          <div class="progress-bar" style="width:64.8%;background:#059669" aria-label="Cash received"></div>
+          <div class="progress-bar" style="width:13.9%;background:#00798a" aria-label="In-kind delivered"></div>
+          <div class="progress-bar" style="width:21.3%;background:#f59e0b" aria-label="Pending collection"></div>
+        </div>
+      </div>
+
+      <!-- Filter Pills & Search -->
+      <div class="th-card p-3 mb-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+          <div class="th-pill-bar" data-filter-group=".sponsor-filter-item" data-search-input="sponsorSearchInput" data-empty-state="sponsorEmptyState">
+            <button type="button" class="th-filter-pill active" data-filter-value="all">All Sponsors (5)</button>
+            <button type="button" class="th-filter-pill" data-filter-value="paid">Paid in Full</button>
+            <button type="button" class="th-filter-pill" data-filter-value="partial">Partial Payment</button>
+            <button type="button" class="th-filter-pill" data-filter-value="pending">Pending Invoice</button>
+            <button type="button" class="th-filter-pill" data-filter-value="inkind">In-Kind</button>
+          </div>
+          <div class="th-search-pill" style="max-width:280px">
+            <i class="bi bi-search th-search-icon"></i>
+            <input id="sponsorSearchInput" data-page-search type="search" class="form-control" placeholder="Search sponsor or event..." />
+          </div>
+        </div>
+      </div>
+
+      <!-- Meetup-Inspired Partner Showcase Cards -->
+      <div class="row g-3 mb-4">
+        <div class="col-12 col-md-6 col-xl-4 sponsor-filter-item" data-category="paid">
+          <div class="th-card th-card-hover p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+              <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                <div class="d-flex align-items-center gap-3">
+                  <span class="th-sponsor-logo" style="background:var(--th-indigo-soft);color:var(--th-indigo)">NX</span>
+                  <div>
+                    <h3 class="h6 fw-bold mb-0">NexaTech Cloud Sdn. Bhd.</h3>
+                    <div class="small text-muted">Platinum Partner · Cash</div>
+                  </div>
+                </div>
+                <span class="th-badge success">Paid</span>
+              </div>
+              <div class="small text-muted mb-2"><i class="bi bi-calendar-event me-1 text-info"></i>TechFest 2026 &amp; Hackathon</div>
+              <div class="small text-muted mb-3"><i class="bi bi-person me-1"></i>Jason Lim (Head of Campus Relations)</div>
+            </div>
+            <div>
+              <div class="d-flex justify-content-between small mb-1">
+                <span>Collected <strong class="th-num text-dark">RM 6,000</strong> / RM 6,000</span>
+                <strong class="th-num text-success">100%</strong>
+              </div>
+              <div class="th-progress mb-3"><div class="th-progress-bar success" style="width:100%"></div></div>
+              <button type="button" class="btn btn-sm btn-th-outline w-100" data-bs-toggle="modal" data-bs-target="#sponsorDetailModal" data-sponsor-key="nexatech">View MOU &amp; Contact</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-4 sponsor-filter-item" data-category="partial">
+          <div class="th-card th-card-hover p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+              <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                <div class="d-flex align-items-center gap-3">
+                  <span class="th-sponsor-logo" style="background:var(--th-warning-soft);color:var(--th-warning)">FP</span>
+                  <div>
+                    <h3 class="h6 fw-bold mb-0">FinPulse Digital Malaysia</h3>
+                    <div class="small text-muted">Gold Partner · Cash</div>
+                  </div>
+                </div>
+                <span class="th-badge warning">Partial</span>
+              </div>
+              <div class="small text-muted mb-2"><i class="bi bi-calendar-event me-1 text-info"></i>AI &amp; FinTech Career Night</div>
+              <div class="small text-muted mb-3"><i class="bi bi-person me-1"></i>Nurul Aina (Talent Lead)</div>
+            </div>
+            <div>
+              <div class="d-flex justify-content-between small mb-1">
+                <span>Collected <strong class="th-num text-dark">RM 2,500</strong> / RM 4,500</span>
+                <strong class="th-num text-warning">56%</strong>
+              </div>
+              <div class="th-progress mb-3"><div class="th-progress-bar amber" style="width:56%"></div></div>
+              <button type="button" class="btn btn-sm btn-th-outline w-100" data-bs-toggle="modal" data-bs-target="#sponsorDetailModal" data-sponsor-key="finpulse">View MOU &amp; Contact</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-4 sponsor-filter-item" data-category="inkind">
+          <div class="th-card th-card-hover p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+              <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                <div class="d-flex align-items-center gap-3">
+                  <span class="th-sponsor-logo" style="background:var(--th-teal-soft);color:var(--th-teal)">KP</span>
+                  <div>
+                    <h3 class="h6 fw-bold mb-0">Karya Print &amp; Merch</h3>
+                    <div class="small text-muted">Community Partner · In-Kind</div>
+                  </div>
+                </div>
+                <span class="th-badge teal">Fulfilled</span>
+              </div>
+              <div class="small text-muted mb-2"><i class="bi bi-calendar-event me-1 text-info"></i>TARUMT TechFest 2026</div>
+              <div class="small text-muted mb-3"><i class="bi bi-person me-1"></i>En. Hafizuddin (Operations)</div>
+            </div>
+            <div>
+              <div class="d-flex justify-content-between small mb-1">
+                <span>Goods Value <strong class="th-num text-dark">RM 2,300</strong> / RM 2,300</span>
+                <strong class="th-num" style="color:var(--th-teal)">100%</strong>
+              </div>
+              <div class="th-progress mb-3"><div class="th-progress-bar teal" style="width:100%"></div></div>
+              <button type="button" class="btn btn-sm btn-th-outline w-100" data-bs-toggle="modal" data-bs-target="#sponsorDetailModal" data-sponsor-key="karya">View MOU &amp; Contact</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="sponsorEmptyState" class="th-card p-5 text-center d-none mb-4">
+        <i class="bi bi-award fs-2 text-muted mb-2 d-block"></i>
+        <div class="fw-bold">No matching sponsors found</div>
+        <div class="small text-muted">Try adjusting the payment status filter or search query.</div>
+      </div>
+
+      <!-- Detailed Sponsorship Tracking Ledger -->
+      <div class="th-card overflow-hidden">
+        <div class="p-3 p-md-4 pb-2">
+          <div class="th-kicker">Complete Pledge Registry</div>
+          <h2 class="h5 fw-bold mb-0">Sponsor Pledge &amp; Payment Status Table</h2>
+        </div>
+        <div class="th-table-wrap">
+          <table class="table th-table">
+            <thead>
+              <tr>
+                <th>Sponsor Organization</th>
+                <th>Tier &amp; Type</th>
+                <th>Sponsored Event</th>
+                <th class="text-end">Pledged (RM)</th>
+                <th class="text-end">Received (RM)</th>
+                <th>Payment Status</th>
+                <th>Target / Receipt Date</th>
+                <th class="text-end">Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="sponsor-filter-item" data-category="paid">
+                <td><div class="fw-semibold">NexaTech Cloud Sdn. Bhd.</div><div class="small text-muted">Jason Lim · MOU-2026-088</div></td>
+                <td><span class="badge text-bg-dark rounded-pill">Platinum</span> <span class="small text-muted">Cash</span></td>
+                <td>TechFest &amp; Hackathon</td>
+                <td class="text-end th-num fw-semibold">6,000.00</td>
+                <td class="text-end th-num text-success fw-semibold">6,000.00</td>
+                <td><span class="th-badge success">Paid in Full</span></td>
+                <td class="small text-muted">Paid 18 Oct 2026</td>
+                <td class="text-end"><button class="btn btn-sm btn-th-outline" data-bs-toggle="modal" data-bs-target="#sponsorDetailModal" data-sponsor-key="nexatech">Inspect</button></td>
+              </tr>
+              <tr class="sponsor-filter-item" data-category="partial">
+                <td><div class="fw-semibold">FinPulse Digital Malaysia</div><div class="small text-muted">Nurul Aina · MOU-2026-091</div></td>
+                <td><span class="badge text-bg-warning rounded-pill">Gold</span> <span class="small text-muted">Cash</span></td>
+                <td>AI &amp; FinTech Career Night</td>
+                <td class="text-end th-num fw-semibold">4,500.00</td>
+                <td class="text-end th-num fw-semibold">2,500.00</td>
+                <td><span class="th-badge warning">Partial (56%)</span></td>
+                <td class="small text-muted">Bal due 12 Dec 2026</td>
+                <td class="text-end"><button class="btn btn-sm btn-th-outline" data-bs-toggle="modal" data-bs-target="#sponsorDetailModal" data-sponsor-key="finpulse">Inspect</button></td>
+              </tr>
+              <tr class="sponsor-filter-item" data-category="inkind">
+                <td><div class="fw-semibold">Karya Print &amp; Merchandise</div><div class="small text-muted">En. Hafizuddin · MOU-2026-094</div></td>
+                <td><span class="badge text-bg-info rounded-pill">Community</span> <span class="small text-muted">In-Kind</span></td>
+                <td>TARUMT TechFest 2026</td>
+                <td class="text-end th-num fw-semibold">2,300.00</td>
+                <td class="text-end th-num text-info fw-semibold">2,300.00</td>
+                <td><span class="th-badge teal">In-Kind Fulfilled</span></td>
+                <td class="small text-muted">Delivered 10 Nov 2026</td>
+                <td class="text-end"><button class="btn btn-sm btn-th-outline" data-bs-toggle="modal" data-bs-target="#sponsorDetailModal" data-sponsor-key="karya">Inspect</button></td>
+              </tr>
+              <tr class="sponsor-filter-item" data-category="paid">
+                <td><div class="fw-semibold">ByteCraft Solutions Bhd.</div><div class="small text-muted">Chloe Tan · MOU-2026-102</div></td>
+                <td><span class="badge text-bg-secondary rounded-pill">Silver</span> <span class="small text-muted">Cash</span></td>
+                <td>Annual Coding Hackathon</td>
+                <td class="text-end th-num fw-semibold">2,200.00</td>
+                <td class="text-end th-num text-success fw-semibold">2,200.00</td>
+                <td><span class="th-badge success">Paid in Full</span></td>
+                <td class="small text-muted">Paid 21 Nov 2026</td>
+                <td class="text-end"><button class="btn btn-sm btn-th-outline" data-bs-toggle="modal" data-bs-target="#sponsorDetailModal" data-sponsor-key="bytecraft">Inspect</button></td>
+              </tr>
+              <tr class="sponsor-filter-item" data-category="pending">
+                <td><div class="fw-semibold">Velox Broadband Campus</div><div class="small text-muted">Arvind Nair · MOU-2026-109</div></td>
+                <td><span class="badge text-bg-secondary rounded-pill">Silver</span> <span class="small text-muted">Cash</span></td>
+                <td>Annual Coding Hackathon</td>
+                <td class="text-end th-num fw-semibold">1,500.00</td>
+                <td class="text-end th-num text-muted">0.00</td>
+                <td><span class="th-badge info">Pending Payment</span></td>
+                <td class="small text-muted">Due 08 Dec 2026</td>
+                <td class="text-end"><button class="btn btn-sm btn-th-outline" data-bs-toggle="modal" data-bs-target="#sponsorDetailModal" data-sponsor-key="velox">Inspect</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Sponsor Detail Modal -->
+  <div class="modal fade" id="sponsorDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 rounded-4 shadow-lg">
+        <div class="modal-header border-bottom px-4 py-3">
+          <div>
+            <div class="th-kicker" id="spTier">Partner Tier</div>
+            <h5 class="modal-title fw-bold th-heading" id="spName">Sponsor Name</h5>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <span class="small text-muted" id="spMou"></span>
+            <span class="th-badge success" id="spStatusBadge">Status</span>
+          </div>
+          <div class="row g-2 mb-3 text-center">
+            <div class="col-6">
+              <div class="p-3 rounded-3" style="background:var(--th-canvas)">
+                <div class="small text-muted">Pledged Amount</div>
+                <div class="h5 fw-bold th-num mb-0" id="spPledged"></div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-3 rounded-3" style="background:var(--th-teal-soft)">
+                <div class="small" style="color:var(--th-teal)">Collected / Fulfilled</div>
+                <div class="h5 fw-bold th-num mb-0" style="color:var(--th-teal)" id="spPaid"></div>
+              </div>
+            </div>
+          </div>
+          <div class="small mb-2"><strong>Liaison Contact:</strong> <span id="spContact"></span></div>
+          <div class="small mb-2"><strong>Email:</strong> <span id="spEmail"></span></div>
+          <div class="small mb-3"><strong>Target Event:</strong> <span id="spEvent"></span></div>
+          <div class="p-3 rounded-3 small text-muted" style="background:var(--th-canvas)">
+            <strong class="text-dark d-block mb-1">Deliverables &amp; Payment Notes</strong>
+            <span id="spNotes"></span>
+          </div>
+        </div>
+        <div class="modal-footer border-top px-4 py-3">
+          <button type="button" class="btn btn-th-outline" data-bs-dismiss="modal">Close</button>
+          <button type="button" class="btn btn-th-primary" data-bs-dismiss="modal" data-proto-toast="UI Preview: Payment receipt confirmation flow is illustrative only.">Send Payment Reminder</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Record New Sponsor Pledge Modal -->
+  <div class="modal fade" id="newSponsorModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 rounded-4 shadow-lg">
+        <div class="modal-header border-bottom px-4 py-3">
+          <div>
+            <div class="th-kicker">UI Prototype Form</div>
+            <h5 class="modal-title fw-bold th-heading">Record Sponsor Pledge</h5>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form data-proto-form="UI Preview: Sponsor pledge form validated (not saved to database).">
+          <div class="modal-body p-4">
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Sponsor Organization Name</label>
+              <input type="text" class="form-control" placeholder="e.g., Grab Malaysia Campus" required />
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Sponsorship Tier</label>
+                <select class="form-select">
+                  <option>Platinum</option>
+                  <option>Gold</option>
+                  <option>Silver</option>
+                  <option>Community (In-Kind)</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Pledged Value (RM)</label>
+                <input type="number" class="form-control" placeholder="3000.00" required />
+              </div>
+            </div>
+            <div class="mb-0">
+              <label class="form-label small fw-semibold">Sponsored Event</label>
+              <select class="form-select">
+                <option>TARUMT TechFest 2026</option>
+                <option>Annual Coding Hackathon</option>
+                <option>AI &amp; FinTech Career Night</option>
+              </select>
+            </div>
+          </div>
+          <div class="modal-footer border-top px-4 py-3">
+            <button type="button" class="btn btn-th-outline" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-th-primary">Save Pledge Preview</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="th-mobile-nav d-md-none" aria-label="Mobile Bottom Navigation">
+    <a href="index.html"><i class="bi bi-grid-1x2-fill"></i><span>Overview</span></a>
+    <a href="budget-allocation.html"><i class="bi bi-pie-chart-fill"></i><span>Budgets</span></a>
+    <a href="sponsorship-tracking.html" class="active"><i class="bi bi-award-fill"></i><span>Sponsors</span></a>
+    <a href="expense-claims.html"><i class="bi bi-receipt-cutoff"></i><span>Claims</span></a>
+    <a href="financial-reports.html"><i class="bi bi-file-earmark-bar-graph-fill"></i><span>Reports</span></a>
+  </nav>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/finance-ui.js"></script>
+</body>
+</html>
