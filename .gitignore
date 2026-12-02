@@ -1,0 +1,20 @@
+# Environment & Credential Files (Never commit secrets)
+.env
+.env.*
+TARHub/config/*.local.php
+TARHub/config/database.local.php
+TARHub/config/security.local.php
+TARHub/config/encryption.key
+
+# Uploaded Receipt & Invoice Storage (Outside webroot)
+TARHub/storage/receipts/*
+!TARHub/storage/receipts/.gitkeep
+!TARHub/storage/receipts/.htaccess
+
+# NetBeans IDE Local Private Metadata
+TARHub/nbproject/private/
+
+# OS & Editor Artifacts
+.DS_Store
+Thumbs.db
+*.log
