@@ -28,6 +28,7 @@ try {
     $reportController = new App\Controllers\ReportController($database);
     $receiptController = new App\Controllers\ReceiptController($database);
     $apiController = new App\Controllers\ApiController($database);
+    $eventProposalController = new App\Controllers\EventProposalController($database);
 
     // Module 5 Pages & Endpoints
     $router->get('/', [$dashboardController, 'index']);
@@ -63,10 +64,16 @@ try {
 
     $router->get('/receipts/{id}', [$receiptController, 'show']);
 
+    // Module 2 Event Proposal & Approval
+    $router->get('/events', [$eventProposalController, 'index']);
+    $router->post('/events', [$eventProposalController, 'store']);
+    $router->post('/events/{id}/review', [$eventProposalController, 'review']);
+
     // Inter-module REST endpoints (Module 2 Financial Clearance & Module 4 status)
     $router->post('/api/v1/financial-clearance', [$apiController, 'financialClearance']);
     $router->get('/api/v1/clearance-logs', [$apiController, 'clearanceLogs']);
     $router->get('/api/v1/module4/status', [$apiController, 'module4Status']);
+    $router->get('/api/v1/events/{requestId}', [$eventProposalController, 'publicStatus']);
 
     $router->setNotFoundHandler([$homeController, 'notFound']);
 

@@ -104,3 +104,47 @@ View returned to the browser
 - Frontend prototype: available in `module5-prototype`
 - Pure-PHP MVC structure: scaffolded in `TARHub`
 - Database and ORM implementation: under development
+
+## Module 2: Event Proposal & Approval
+
+Module 2's `/events` workspace lets society committee members and presidents
+submit an event proposal, then records approvals in the required order:
+**Society Advisor → Finance → Student Affairs / HEP**. Each approval is
+persisted with the actor, role, decision, remarks, and timestamp. The workflow
+uses a Chain of Responsibility to route a proposal to its current approver;
+each write also requires a scoped Module 1 session and CSRF token. A user
+cannot approve their own proposal or access another society's proposal.
+
+Finance approval consumes Module 5's REST API with an HTTP `POST` to
+`{TARHUB_CLEARANCE_API_BASE_URL}/api/v1/financial-clearance`. The JSON request
+contains `request_id`, `request_timestamp`, `caller_module`,
+`external_society_id`, `external_event_id`, and `requested_amount`, and sends
+the configured `TARHUB_CLEARANCE_API_TOKEN` as
+`X-TARHUB-SERVICE-TOKEN`. Configure the base URL and token through environment
+variables or the gitignored `TARHub/config/security.local.php`; do not commit
+tokens. The client uses a bounded timeout (default 5 seconds; configurable via
+`TARHUB_CLEARANCE_API_TIMEOUT_SECONDS`), requires a valid API response, and
+fails closed on configuration, network, HTTP, or JSON errors. A failed
+clearance call never records an approval. A valid insufficient-funds response
+keeps the proposal pending Finance review and is audited by Module 5.
+
+The Module 5 endpoint returns HTTP 200 for `approved`, 409 for
+`insufficient_funds`, 404 for `society_not_found`, and 422 for `invalid_request`.
+
+Apply `TARHub/database/migrations/20261207_module2_event_proposals.sql` to an
+existing database, or use the updated `TARHub/database/schema.sql` for a fresh
+database. The application uses the `staff_advisor`, `treasurer` or
+`finance_officer`, and `student_affairs` or `hep_officer` session roles for
+review stages. Student Affairs/HEP reviewers must have the society ID in their
+Module 1 session context; cross-society approvals fail closed.
+
+For inter-module event reads, configure a distinct
+`TARHUB_EVENT_API_TOKEN` environment variable (or `event_api_token` in the
+gitignored `security.local.php`). `GET /api/v1/events/{request_id}` requires
+that value in `X-TARHUB-Service-Token`. It returns request/status timestamps
+and only includes event details after final approval. Use TLS and keep this
+service token private.
+
+Module 4 Activity Points / ticketing remains unintegrated because its API
+contract is not present in this repository; no ticket revenue or points data
+is produced by Module 2.

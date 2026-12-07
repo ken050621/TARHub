@@ -49,10 +49,13 @@ $allNavLinks = [
     ['key' => 'sponsorships', 'href' => $assetBase . '/sponsorships', 'icon' => 'bi-award-fill',                  'label' => 'Sponsorship Management',   'short' => 'Sponsors', 'oversightOnly' => true],
     ['key' => 'claims',       'href' => $assetBase . '/claims',       'icon' => 'bi-receipt-cutoff',              'label' => 'Expense Claims',           'short' => 'Claims',   'oversightOnly' => false, 'badge' => $pendingBadge],
     ['key' => 'reports',      'href' => $assetBase . '/reports',      'icon' => 'bi-file-earmark-bar-graph-fill', 'label' => 'Financial Reconciliation', 'short' => 'Reports',  'oversightOnly' => true],
+    ['key' => 'events',       'href' => $assetBase . '/events',        'icon' => 'bi-calendar2-check-fill',       'label' => 'Event Proposals',           'short' => 'Events',   'oversightOnly' => false, 'roles' => ['committee', 'president', 'staff_advisor', 'treasurer', 'finance_officer', 'student_affairs', 'hep_officer']],
 ];
 $navLinks = array_values(array_filter(
     $allNavLinks,
-    static fn (array $item): bool => $authUser !== null && (!$item['oversightOnly'] || $isOversight)
+    static fn (array $item): bool => $authUser !== null
+        && (!$item['oversightOnly'] || $isOversight)
+        && (!isset($item['roles']) || in_array($authUser->getRole(), $item['roles'], true))
 ));
 ?>
 <!DOCTYPE html>

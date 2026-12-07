@@ -13,6 +13,9 @@ $baseSecurityConfig = [
     'key_file'                    => __DIR__ . '/encryption.key',
     'require_clearance_api_token' => true,
     'clearance_api_token'         => (getenv('TARHUB_CLEARANCE_API_TOKEN') ?: ''),
+    'clearance_api_base_url'      => (getenv('TARHUB_CLEARANCE_API_BASE_URL') ?: ''),
+    'clearance_api_timeout_seconds' => (getenv('TARHUB_CLEARANCE_API_TIMEOUT_SECONDS') ?: 5),
+    'event_api_token'             => (getenv('TARHUB_EVENT_API_TOKEN') ?: ''),
     'keys'                        => [],
 ];
 
