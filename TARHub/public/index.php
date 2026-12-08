@@ -1,4 +1,5 @@
 <?php
+
 /**
  * TARHub Public Front Controller
  *
@@ -75,12 +76,48 @@ try {
     $router->get('/api/v1/module4/status', [$apiController, 'module4Status']);
     $router->get('/api/v1/events/{requestId}', [$eventProposalController, 'publicStatus']);
 
+    // Module 1: Authentication, Society & Committee Management
+    $authController = new App\Controllers\AuthController($database);
+    $societyController = new App\Controllers\SocietyController($database);
+    $committeeController = new App\Controllers\CommitteeController($database);
+    $memberController = new App\Controllers\MemberController($database);
+    $module1Api = new App\Controllers\Module1ApiController($database);
+
+    // Module 1 Auth & Session Routes
+    $router->get('/login', [$authController, 'showLogin']);
+    $router->post('/login', [$authController, 'login']);
+    $router->get('/register', [$authController, 'showRegister']);
+    $router->post('/register', [$authController, 'register']);
+    $router->get('/logout', [$authController, 'logout']);
+
+    // Module 1 Dashboard, Societies, Committee & Members
+    $router->get('/module1/dashboard', [$societyController, 'dashboard']);
+    $router->post('/module1/switch-society', [$authController, 'switchSociety']);
+
+    $router->get('/module1/societies', [$societyController, 'directory']);
+    $router->get('/module1/societies/apply', [$societyController, 'showApplyForm']);
+    $router->post('/module1/societies/apply', [$societyController, 'storeApplication']);
+    $router->post('/module1/societies/renew', [$societyController, 'submitRenewal']);
+    $router->post('/module1/societies/dsa-review', [$societyController, 'dsaReviewAction']);
+
+    $router->get('/module1/committee', [$committeeController, 'index']);
+    $router->post('/module1/committee/assign', [$committeeController, 'updateRole']);
+
+    $router->get('/module1/members', [$memberController, 'roster']);
+    $router->post('/module1/members/join', [$memberController, 'join']);
+    $router->post('/module1/members/decide', [$memberController, 'decide']);
+    $router->get('/module1/members/profile', [$memberController, 'profile']);
+
+    // Module 1 Exposed REST API (Committee Verification for Module 2)
+    $router->get('/api/v1/committee/verify', [$module1Api, 'verifyCommitteeMember']);
+    $router->post('/api/v1/committee/verify', [$module1Api, 'verifyCommitteeMember']);
+
     $router->setNotFoundHandler([$homeController, 'notFound']);
 
     $router->dispatch(
-        $_SERVER['REQUEST_METHOD'] ?? 'GET',
-        $_SERVER['REQUEST_URI'] ?? '/',
-        $_SERVER['SCRIPT_NAME'] ?? ''
+            $_SERVER['REQUEST_METHOD'] ?? 'GET',
+            $_SERVER['REQUEST_URI'] ?? '/',
+            $_SERVER['SCRIPT_NAME'] ?? ''
     );
 } catch (Throwable $e) {
     error_log('TARHub Front Controller Error: ' . $e->getMessage());
