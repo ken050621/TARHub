@@ -35,6 +35,19 @@ final class Module4Controller extends BaseController
         $this->json(['status' => 'success', 'events' => $rows]);
     }
 
+    public function catalogPage(array $params = []): void
+    {
+        $rows = $this->pdo->query(
+            "SELECT e.*, (SELECT COUNT(*) FROM event_registrations r WHERE r.event_id=e.id AND r.status IN ('pending_payment','confirmed','checked_in')) AS registered_count FROM module4_events e WHERE e.status='approved' ORDER BY e.starts_at"
+        )->fetchAll();
+
+        $this->render('module4/events', [
+            'pageTitle' => 'Module 4 · Events',
+            'events' => $rows,
+            'demoEnabled' => strtolower((string) ($this->security['app_env'] ?? 'production')) === 'local',
+        ], null);
+    }
+
     public function register(array $params = []): void
     {
         $this->executeProtected(function (): void {
