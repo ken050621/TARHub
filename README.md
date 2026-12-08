@@ -11,10 +11,15 @@ TARHub/
 ├── TARHub/                  # Main PHP application
 │   ├── app/                 # Application source code
 │   │   ├── Controllers/     # Request and page controllers
-│   │   ├── Models/          # ORM and database model classes
-│   │   ├── Views/           # PHP/HTML user-interface pages
+│   │   ├── Entities/        # Domain entity objects (User, Society, Member, etc.)
+│   │   ├── Integrations/    # Outbound REST API web service clients
+│   │   ├── Mappers/         # Data Mapper ORM classes
+│   │   ├── Models/          # Legacy/shared model classes
+│   │   ├── Patterns/        # Behavioral & structural design patterns (State, Chain of Responsibility)
+│   │   ├── Security/        # Session, RBAC, CSRF, and encryption guards
 │   │   ├── Services/        # Reusable business logic
-│   │   └── Core/            # Router, database, authentication, and MVC core classes
+│   │   └── Views/           # PHP/HTML user-interface pages
+│   ├── core/                # Router, autoloader, database, session, and MVC base classes
 │   ├── config/              # Application and database configuration
 │   ├── database/            # Database setup and sample data
 │   │   ├── migrations/      # Scripts for creating or changing tables
@@ -34,7 +39,11 @@ TARHub/
 
 ### `TARHub/app/Controllers`
 
-Contains controllers that receive requests, validate input, call models or services, and select the correct view. Examples include `EventController.php` and `ExpenseClaimController.php`.
+Contains controllers that receive requests, validate input, call models or services, and select the correct view. Examples include `AuthController.php`, `SocietyController.php`, `EventController.php`, and `ExpenseClaimController.php`.
+
+### `TARHub/app/Entities` & `TARHub/app/Mappers`
+
+Contains domain entities (`User`, `Society`, `Member`, `SocietyAccount`) and Data Mapper ORM classes extending `Core\BaseMapper` that hydrate database rows into PHP objects and persist changes via prepared statements.
 
 ### `TARHub/app/Models`
 
@@ -42,19 +51,19 @@ Contains model classes representing database entities. These classes are respons
 
 ### `TARHub/app/Views`
 
-Contains the PHP/HTML pages displayed to users. Views should focus on presentation and should not contain database queries or major business logic.
+Contains the PHP/HTML pages displayed to users. Views focus on presentation and do not contain database queries or major business logic.
 
 ### `TARHub/app/Services`
 
-Contains reusable business logic that does not belong directly in a controller or model. Examples include financial calculations, report generation, notification handling, and approval workflows.
+Contains reusable business logic that does not belong directly in a controller or model. Examples include authentication, society registration/renewal workflows, financial calculations, report generation, and approval workflows.
 
-### `TARHub/app/Core`
+### `TARHub/core` & `TARHub/app/Core`
 
-Contains the application foundation, such as the router, base controller, database connection, authentication handling, request helpers, and ORM configuration.
+Contains the application foundation, such as the PSR-4 autoloader, router, base controller, base entity/mapper, database connection, session manager, and request helpers.
 
 ### `TARHub/config`
 
-Contains configuration files, including database connection settings and application environment settings. Passwords and secret keys should not be committed to GitHub.
+Contains configuration files, including database connection settings and application environment settings. Passwords and secret keys should not be committed to GitHub; use gitignored `*.local.php` override files (`database.local.php`, `security.local.php`).
 
 ### `TARHub/database`
 
@@ -62,11 +71,11 @@ Contains database-related files. `migrations` creates or updates database tables
 
 ### `TARHub/public`
 
-Contains the public entry point of the application, normally `index.php`. Browser-accessible CSS, JavaScript, images, and uploaded public resources should also be placed here.
+Contains the public entry point of the application (`index.php`). Browser-accessible CSS, JavaScript, images, and uploaded public resources are placed here.
 
 ### `TARHub/routes`
 
-Contains route definitions that map URLs and HTTP methods to controller actions. For example, `/events` may be mapped to `EventController::index()`.
+Contains route definitions that map URLs and HTTP methods to controller actions.
 
 ### `TARHub/storage`
 
@@ -74,36 +83,90 @@ Contains application-generated files such as logs, uploaded documents, exported 
 
 ### `module5-prototype`
 
-Contains the current frontend-only prototype for the society finance module. Its pages and styles can be used as a visual reference when implementing the PHP views, but the prototype currently uses illustrative data rather than a live database.
+Contains the frontend-only prototype for the society finance module. Its pages and styles serve as a visual reference for the PHP views.
 
 ## MVC request flow
 
 ```text
 Browser request
     ↓
-Route definition
+Route definition (public/index.php)
     ↓
 Controller
     ↓
-Model / ORM and Service layer
+Service & Data Mapper ORM / Entity layer
     ↓
-MySQL database
+MySQL / MariaDB database
     ↓
-View returned to the browser
+View or JSON API response returned to the client
 ```
 
 ## Development requirements
 
-- PHP 8.2 or later
-- MySQL
-- Composer for installing PHP dependencies and the selected ORM
+- PHP 8.2 or later (tested on PHP 8.5) with `pdo_mysql`, `openssl`, and `curl` extensions enabled
+- MySQL 8.0+ or MariaDB 10.4+
 - A local PHP server such as XAMPP, Laragon, or PHP's built-in development server
+
+### Local database setup
+
+1. Create a MySQL/MariaDB database named `tarhub` (`utf8mb4_unicode_ci`).
+2. Create a gitignored `TARHub/config/database.local.php` file with your local credentials:
+   ```php
+   <?php
+   return [
+       'host'     => '127.0.0.1',
+       'port'     => 3306,
+       'dbname'   => 'tarhub',
+       'username' => 'root',
+       'password' => '',
+   ];
+   ```
+3. Import the base schema (`TARHub/database/schema.sql`), followed by `TARHub/database/migrations/20261207_module2_event_proposals.sql` and `TARHub/database/migrations/module1_schema.sql`.
 
 ## Project status
 
 - Frontend prototype: available in `module5-prototype`
-- Pure-PHP MVC structure: scaffolded in `TARHub`
-- Database and ORM implementation: under development
+- Pure-PHP MVC structure & Data Mapper ORM: implemented in `TARHub`
+- Module 1 (Authentication, Society & Committee Management): implemented
+- Module 2 (Event Proposal & Approval): implemented
+- Module 5 (Society Treasury & Financial Clearance): implemented
+
+---
+
+## Module 1: Authentication, Society & Committee Management
+
+Module 1 provides centralized authentication, role-scoped session bootstrapping, society registration and annual renewal workflows, member roster approvals, and executive committee role assignments.
+
+### Database & Seeded Accounts
+
+Apply `TARHub/database/migrations/module1_schema.sql` to create the `users`, `societies`, and `society_members` tables (linked to `society_accounts`) and seed default test accounts (default password for all seeded accounts: `password`):
+
+| Role / Context | Email | Student / Staff ID |
+| :--- | :--- | :--- |
+| Society President (`president`) | `sinyung@student.tarc.edu.my` | `24WMR00001` |
+| Society Treasurer (`treasurer`) | `kaisheng@student.tarc.edu.my` | `24WMR00002` |
+| Student Member (`ordinary_member`) | `student@student.tarc.edu.my` | `24WMR00003` |
+| DSA Officer (`dsa_officer`) | `dsa@tarc.edu.my` | `STF1001` |
+
+### Key Routes & Architecture
+
+- **Authentication & Session Handoff (`/login`, `/register`, `/logout`, `/module1/dashboard`, `/module1/switch-society`):**
+  Authenticates users with `password_verify()` and populates `$_SESSION['tarhub_auth']` (`user_id`, `student_id`, `name`, `email`, `account_type`, `role`, `society_id`, and `module1_society_id`) to unlock protected routes across Module 2 and Module 5.
+- **Society Registration & Annual Renewal (`/module1/societies`, `/module1/societies/apply`, `/module1/societies/renew`, `/module1/societies/approve`, `/module1/societies/suspend`):**
+  Implements the **Behavioral State Pattern** (`App\Patterns\SocietyState\SocietyStateContext` with `PendingState`, `ActiveState`, `RenewalPendingState`, and `SuspendedState`) to enforce valid status transitions and membership eligibility rules.
+- **Member Roster & Committee Management (`/module1/members`, `/module1/members/apply`, `/module1/members/approve`, `/module1/members/reject`, `/module1/committee`, `/module1/committee/assign`):**
+  Manages student membership applications and assigns executive roles (`president`, `vice_president`, `secretary`, `treasurer`, `committee`, `ordinary_member`).
+
+### Inter-Module Web Services
+
+- **Exposed REST API (`GET /api/v1/committee/verify`):**
+  Verifies whether a user holds an active committee position in a given society.
+  - **Query Parameters:** `requestID`, `userId`, `societyId`, `timeStamp` (optional: `requiredRole`).
+  - **Response:** JSON payload containing `requestID`, `status` (`"S"` for success, `"E"` for validation/error), `timeStamp`, `isAuthorized`, `committeeRole`, and member/society metadata (returns HTTP 200 on valid checks and HTTP 400 on missing/invalid parameters).
+- **Consumed Web Service (`App\Integrations\ActivityPointsClient`):**
+  Queries Module 4's Activity Points endpoint via cURL (configurable via `TARHUB_ACTIVITY_API_BASE_URL`) to display member soft-skill points and event check-ins on `/module1/members/profile`, with graceful local fallback when the external service is offline.
+
+---
 
 ## Module 2: Event Proposal & Approval
 
