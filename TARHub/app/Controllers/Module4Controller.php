@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Integrations\ActivityPointsClient;
+use App\Services\Module4EmailNotificationService;
 use App\Security\AuthenticatedUser;
 use App\Security\AuthorizationService;
 use Core\BaseController;
@@ -205,7 +206,7 @@ final class Module4Controller extends BaseController
             if (strlen($remarks) > 255) throw new InvalidArgumentException('Refund remarks cannot exceed 255 characters.');
             $this->pdo->beginTransaction();
             try {
-                $q = $this->pdo->prepare('SELECT r.*, e.title FROM event_refunds r JOIN module4_events e ON e.id=r.event_id WHERE r.id=:id FOR UPDATE');
+                $q = $this->pdo->prepare('SELECT r.*, e.title, er.student_email_snapshot FROM event_refunds r JOIN module4_events e ON e.id=r.event_id JOIN event_registrations er ON er.id=r.registration_id WHERE r.id=:id FOR UPDATE');
                 $q->execute(['id'=>$refundId]); $refund = $q->fetch();
                 if (!$refund) throw new RuntimeException('Refund record was not found.');
                 if ($refund['status'] !== 'pending' && $refund['status'] !== 'failed') throw new RuntimeException('This refund has already been finalized.');
@@ -214,6 +215,7 @@ final class Module4Controller extends BaseController
                     $this->pdo->prepare('INSERT INTO module4_notifications (student_id,event_id,notification_type,subject,message,sent_at) VALUES (:student,:event,\'refund_issued\',:subject,:message,NOW())')->execute([
                         'student'=>$refund['student_id'], 'event'=>$refund['event_id'], 'subject'=>'Refund issued: ' . $refund['title'], 'message'=>'Your refund of RM ' . number_format((float)$refund['amount'], 2) . ' has been issued.',
                     ]);
+                    (new Module4EmailNotificationService($this->pdo, $this->security))->deliver((int)$this->pdo->lastInsertId(), (string)$refund['student_email_snapshot'], 'Refund issued: ' . $refund['title'], 'Your refund of RM ' . number_format((float)$refund['amount'], 2) . ' has been issued.');
                 }
                 $this->pdo->commit();
                 $this->json(['status'=>'success','refund_id'=>(int)$refundId,'refund_status'=>$status,'message'=>'Refund status updated.']);
@@ -242,7 +244,7 @@ final class Module4Controller extends BaseController
                 if ($event['status'] === 'cancelled') throw new RuntimeException('This event is already cancelled.');
                 $this->pdo->prepare('UPDATE module4_events SET status=:status WHERE id=:id')->execute(['status'=>$status,'id'=>$eventId]);
 
-                $q = $this->pdo->prepare("SELECT r.id, r.student_id, r.status FROM event_registrations r WHERE r.event_id=:event AND r.status IN ('pending_payment','confirmed','checked_in') FOR UPDATE");
+                $q = $this->pdo->prepare("SELECT r.id, r.student_id, r.student_email_snapshot, r.status FROM event_registrations r WHERE r.event_id=:event AND r.status IN ('pending_payment','confirmed','checked_in') FOR UPDATE");
                 $q->execute(['event'=>$eventId]); $registrations = $q->fetchAll();
                 $notificationType = $status === 'cancelled' ? 'event_cancelled' : 'event_postponed';
                 $subject = $status === 'cancelled' ? 'Event cancelled: ' . $event['title'] : 'Event postponed: ' . $event['title'];
@@ -252,6 +254,7 @@ final class Module4Controller extends BaseController
                 $refund = $this->pdo->prepare("INSERT INTO event_refunds (registration_id,event_id,student_id,amount,status,reason) VALUES (:registration,:event,:student,:amount,:status,:reason) ON DUPLICATE KEY UPDATE reason=VALUES(reason)");
                 foreach ($registrations as $registration) {
                     $notify->execute(['student'=>$registration['student_id'],'event'=>$eventId,'type'=>$notificationType,'subject'=>$subject,'message'=>$message]);
+                    (new Module4EmailNotificationService($this->pdo, $this->security))->deliver((int)$this->pdo->lastInsertId(), (string)$registration['student_email_snapshot'], $subject, $message);
                     if ($status === 'cancelled') {
                         $cancel->execute(['reason'=>$reason,'id'=>$registration['id']]);
                         $refund->execute([
@@ -302,6 +305,9 @@ final class Module4Controller extends BaseController
                 $ticketCode = 'TKT-' . date('Y') . '-' . str_pad((string) $registrationId, 6, '0', STR_PAD_LEFT);
                 $q = $this->pdo->prepare('INSERT INTO event_tickets (registration_id,ticket_code,qr_token_hash,emailed_at) VALUES (:registration,:code,:hash,NOW())');
                 $q->execute(['registration'=>$registrationId,'code'=>$ticketCode,'hash'=>hash('sha256',$rawToken)]);
+                $notification = $this->pdo->prepare("INSERT INTO module4_notifications (student_id,event_id,notification_type,subject,message) VALUES (:student,:event,'ticket_issued',:subject,:message)");
+                $notification->execute(['student'=>$studentId,'event'=>$eventId,'subject'=>'Digital ticket: ' . $event['title'],'message'=>'Your digital ticket is ready. Ticket code: ' . $ticketCode]);
+                (new Module4EmailNotificationService($this->pdo, $this->security))->deliver((int)$this->pdo->lastInsertId(), $email, 'Your TARHub digital ticket', 'Your ticket for ' . $event['title'] . ' is ready. Ticket code: ' . $ticketCode . '.');
                 $this->pdo->commit();
                 $this->json(['status'=>'success','registration_id'=>$registrationId,'registration_status'=>$status,'ticket_code'=>$ticketCode,'qr_payload'=>$rawToken], 201);
             } catch (\Throwable $e) {

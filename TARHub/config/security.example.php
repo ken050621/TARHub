@@ -32,6 +32,13 @@ return [
     'event_api_token'             => 'REPLACE_WITH_SEPARATE_64_HEX_EVENT_READ_TOKEN',
     'activity_points_api_token'   => 'REPLACE_WITH_SEPARATE_64_HEX_ACTIVITY_POINTS_TOKEN',
     'activity_points_api_base_url' => 'https://module4.example.edu/api/v1/module4/activity-points',
+    'module4_mail_mode'           => 'smtp',
+    'module4_mail_from'           => 'no-reply@example.edu',
+    'module4_smtp_host'           => 'smtp.gmail.com',
+    'module4_smtp_port'           => 587,
+    'module4_smtp_encryption'     => 'tls',
+    'module4_smtp_username'       => 'your-gmail-address@gmail.com',
+    'module4_smtp_password'       => 'YOUR_GMAIL_APP_PASSWORD',
     // Module 4 fallback is accepted only in local mode from loopback clients.
     'module4_demo_token'          => 'REPLACE_WITH_LOCAL_ONLY_64_HEX_DEMO_TOKEN',
     'module4_demo_user_id'        => 900001,

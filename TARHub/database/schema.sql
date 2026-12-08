@@ -535,22 +535,19 @@ CREATE TABLE IF NOT EXISTS `event_refunds` (
     CONSTRAINT `chk_event_refunds_amount` CHECK (`amount` >= 0.00)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS `event_refunds` (
+CREATE TABLE IF NOT EXISTS `module4_email_outbox` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    `registration_id` BIGINT UNSIGNED NOT NULL,
-    `event_id` BIGINT UNSIGNED NOT NULL,
-    `student_id` VARCHAR(30) NOT NULL,
-    `amount` DECIMAL(10,2) NOT NULL,
-    `status` ENUM('pending','issued','failed','not_required') NOT NULL DEFAULT 'pending',
-    `reason` VARCHAR(255) NOT NULL,
-    `processed_at` DATETIME NULL,
-    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `notification_id` BIGINT UNSIGNED NULL,
+    `recipient_email` VARCHAR(180) NOT NULL,
+    `subject` VARCHAR(180) NOT NULL,
+    `body` TEXT NOT NULL,
+    `status` ENUM('queued','sent','failed') NOT NULL DEFAULT 'queued',
+    `attempts` SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    `last_error` VARCHAR(255) NULL,
+    `queued_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `sent_at` DATETIME NULL,
     PRIMARY KEY (`id`),
-    UNIQUE KEY `uq_event_refunds_registration` (`registration_id`),
-    KEY `idx_event_refunds_event_status` (`event_id`, `status`),
-    CONSTRAINT `fk_event_refunds_registration` FOREIGN KEY (`registration_id`)
-        REFERENCES `event_registrations` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
-    CONSTRAINT `fk_event_refunds_event` FOREIGN KEY (`event_id`)
-        REFERENCES `module4_events` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
-    CONSTRAINT `chk_event_refunds_amount` CHECK (`amount` >= 0.00)
+    KEY `idx_module4_email_outbox_status` (`status`, `queued_at`),
+    CONSTRAINT `fk_module4_email_outbox_notification` FOREIGN KEY (`notification_id`)
+        REFERENCES `module4_notifications` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
