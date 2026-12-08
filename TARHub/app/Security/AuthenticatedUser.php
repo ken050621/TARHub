@@ -26,6 +26,7 @@ final class AuthenticatedUser
     public const ROLE_STAFF_ADVISOR = 'staff_advisor';
     public const ROLE_COMMITTEE = 'committee';
     public const ROLE_MEMBER = 'member';
+    public const ROLE_STUDENT = 'student';
     public const ROLE_FINANCE_OFFICER = 'finance_officer';
     public const ROLE_STUDENT_AFFAIRS = 'student_affairs';
     public const ROLE_HEP_OFFICER = 'hep_officer';
@@ -36,6 +37,7 @@ final class AuthenticatedUser
         self::ROLE_STAFF_ADVISOR,
         self::ROLE_COMMITTEE,
         self::ROLE_MEMBER,
+        self::ROLE_STUDENT,
         self::ROLE_FINANCE_OFFICER,
         self::ROLE_STUDENT_AFFAIRS,
         self::ROLE_HEP_OFFICER,

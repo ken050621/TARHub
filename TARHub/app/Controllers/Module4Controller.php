@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Integrations\ActivityPointsClient;
 use App\Security\AuthenticatedUser;
 use App\Security\AuthorizationService;
 use Core\BaseController;
@@ -45,6 +46,8 @@ final class Module4Controller extends BaseController
             'pageTitle' => 'Module 4 · Events',
             'events' => $rows,
             'demoEnabled' => strtolower((string) ($this->security['app_env'] ?? 'production')) === 'local',
+            'module1User' => $this->currentUser(),
+            'module1Student' => $this->sessionStudent(),
         ], null);
     }
 
@@ -56,11 +59,30 @@ final class Module4Controller extends BaseController
         ], null);
     }
 
+    public function pointsPage(array $params = []): void
+    {
+        $student = $this->sessionStudent();
+        $engagement = $student === null
+            ? ['status' => 'E', 'totalPoints' => 0, 'eventsAttended' => 0, 'records' => [], 'source' => 'Login required']
+            : (new ActivityPointsClient())->fetchMemberEngagement($student['student_id']);
+
+        $this->render('module4/points', [
+            'pageTitle' => 'Module 4 · Activity Points',
+            'student' => $student,
+            'engagement' => $engagement,
+        ], null);
+    }
+
     public function register(array $params = []): void
     {
         $this->executeProtected(function (): void {
-            $actor = $this->requireActor([AuthenticatedUser::ROLE_MEMBER, AuthenticatedUser::ROLE_COMMITTEE, AuthenticatedUser::ROLE_PRESIDENT, AuthenticatedUser::ROLE_TREASURER]);
+            $actor = $this->requireActor([AuthenticatedUser::ROLE_STUDENT, AuthenticatedUser::ROLE_MEMBER, AuthenticatedUser::ROLE_COMMITTEE, AuthenticatedUser::ROLE_PRESIDENT, AuthenticatedUser::ROLE_TREASURER]);
             $data = $this->getRequestData();
+            if ($actor['source'] === 'module1' && $actor['student_id'] !== '') {
+                $data['student_id'] = $actor['student_id'];
+                $data['student_name'] = $actor['name'];
+                $data['student_email'] = $actor['email'];
+            }
             $eventId = filter_var($data['event_id'] ?? null, FILTER_VALIDATE_INT);
             $studentId = trim((string) ($data['student_id'] ?? ''));
             $name = trim((string) ($data['student_name'] ?? $actor['name']));
@@ -209,7 +231,14 @@ final class Module4Controller extends BaseController
         $user = $auth->getIdentityProvider()->getCurrentUser();
         if ($user !== null) {
             if (!$user->hasRole(...$roles)) throw new \App\Security\AuthorizationException('Your Module 1 role is not allowed to perform this action.');
-            return ['id'=>$user->getUserId(),'name'=>$user->getDisplayName(),'source'=>'module1'];
+            $session = $_SESSION['tarhub_auth'] ?? [];
+            return [
+                'id' => $user->getUserId(),
+                'name' => $user->getDisplayName(),
+                'email' => trim((string) ($session['email'] ?? '')),
+                'student_id' => trim((string) ($session['student_id'] ?? '')),
+                'source' => 'module1',
+            ];
         }
         if (strtolower((string)($this->security['app_env'] ?? 'production')) !== 'local' || !$this->isLoopback() || trim((string)($this->security['module4_demo_token'] ?? '')) === '') {
             throw new \App\Security\AuthenticationException('Module 1 authentication is required. Local demo fallback is disabled.');
@@ -224,6 +253,18 @@ final class Module4Controller extends BaseController
     {
         if (!empty($_SERVER['HTTP_X_FORWARDED_FOR']) || !empty($_SERVER['HTTP_FORWARDED'])) return false;
         return PHP_SAPI === 'cli' || in_array((string)($_SERVER['REMOTE_ADDR'] ?? ''), ['127.0.0.1','::1'], true);
+    }
+
+    private function sessionStudent(): ?array
+    {
+        $this->startSecureSession();
+        $session = $_SESSION['tarhub_auth'] ?? null;
+        if (!is_array($session) || trim((string) ($session['student_id'] ?? '')) === '') return null;
+        return [
+            'student_id' => trim((string) $session['student_id']),
+            'name' => trim((string) ($session['name'] ?? '')),
+            'email' => trim((string) ($session['email'] ?? '')),
+        ];
     }
 
     private function serviceTokenValid(string $configKey): bool

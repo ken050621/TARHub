@@ -130,7 +130,12 @@ $apiBase = $baseUrl . '/api/v1/module4';
   <h1>TARHub Events</h1>
   <div class="muted">Ticketing, attendance and soft-skill points · Module 4</div>
 
-  <?php if ($demoEnabled): ?>
+  <?php if ($module1User !== null): ?>
+    <div class="toolbar" style="background:#ecfdf5;border-color:#a7f3d0">
+      <strong>Module 1 session active</strong>
+      <div class="muted">Logged in as <?php echo $e($module1User->getDisplayName()); ?>. Module 4 will use your authenticated session.</div>
+    </div>
+  <?php elseif ($demoEnabled): ?>
     <div class="toolbar warning">
       <strong>Local development mode</strong>
       <div class="muted">Paste the value of <code>module4_demo_token</code> from <code>config/security.local.php</code>. It is only accepted from this local site.</div>
@@ -156,9 +161,20 @@ $apiBase = $baseUrl . '/api/v1/module4';
         </div>
         <?php if (!$isFull): ?>
           <form data-registration-form data-event-id="<?php echo (int) $event['id']; ?>">
-            <label>Student ID</label><input name="student_id" required placeholder="25WMR00010">
-            <label>Name</label><input name="student_name" required placeholder="Demo Student">
-            <label>Email</label><input name="student_email" type="email" required placeholder="student@example.com">
+            <?php if ($module1Student !== null): ?>
+              <div class="toolbar" style="margin:10px 0;background:#f0fdf4;border-color:#bbf7d0">
+                <strong>Registering as:</strong><br>
+                <?php echo $e($module1Student['name']); ?> · <?php echo $e($module1Student['student_id']); ?><br>
+                <span class="muted"><?php echo $e($module1Student['email']); ?></span>
+              </div>
+              <input type="hidden" name="student_id" value="<?php echo $e($module1Student['student_id']); ?>">
+              <input type="hidden" name="student_name" value="<?php echo $e($module1Student['name']); ?>">
+              <input type="hidden" name="student_email" value="<?php echo $e($module1Student['email']); ?>">
+            <?php else: ?>
+              <label>Student ID</label><input name="student_id" required placeholder="25WMR00010">
+              <label>Name</label><input name="student_name" required placeholder="Demo Student">
+              <label>Email</label><input name="student_email" type="email" required placeholder="student@example.com">
+            <?php endif; ?>
             <button type="submit">Register and generate ticket</button>
           </form>
         <?php else: ?>

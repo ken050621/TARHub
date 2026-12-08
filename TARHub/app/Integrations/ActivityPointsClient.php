@@ -21,22 +21,24 @@ if (!defined('TARHUB_ROOT')) {
 class ActivityPointsClient {
 
     private string $endpointUrl;
+    private string $serviceToken;
 
-    public function __construct(string $endpointUrl = 'http://localhost/TARHub/TARHub/public/api/v1/activity-points') {
-        $this->endpointUrl = $endpointUrl;
+    public function __construct(?string $endpointUrl = null, ?string $serviceToken = null) {
+        $config = [];
+        $configPath = TARHUB_ROOT . '/config/security.php';
+        if (is_file($configPath)) {
+            $loaded = require $configPath;
+            $config = is_array($loaded) ? $loaded : [];
+        }
+        $this->endpointUrl = rtrim($endpointUrl ?? (string) ($config['activity_points_api_base_url'] ?? ''), '/');
+        $this->serviceToken = $serviceToken ?? (string) ($config['activity_points_api_token'] ?? $config['module4_demo_token'] ?? '');
     }
 
     /**
      * @return array{status: string, totalPoints: int, eventsAttended: int, records: array<int, array<string, mixed>>, source: string}
      */
     public function fetchMemberEngagement(string $studentStaffId): array {
-        $payload = [
-            'requestID' => bin2hex(random_bytes(8)),
-            'studentId' => $studentStaffId,
-            'timeStamp' => date('Y-m-d H:i:s'),
-        ];
-
-        $url = $this->endpointUrl . '?' . http_build_query($payload);
+        $url = $this->endpointUrl . '/' . rawurlencode(trim($studentStaffId));
 
         if (function_exists('curl_init')) {
             $ch = curl_init($url);
@@ -44,7 +46,10 @@ class ActivityPointsClient {
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_TIMEOUT => 2,
                 CURLOPT_CONNECTTIMEOUT => 1,
-                CURLOPT_HTTPHEADER => ['Accept: application/json'],
+                CURLOPT_HTTPHEADER => [
+                    'Accept: application/json',
+                    'X-TARHUB-SERVICE-TOKEN: ' . $this->serviceToken,
+                ],
             ]);
             $raw = curl_exec($ch);
             $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -52,29 +57,33 @@ class ActivityPointsClient {
 
             if (is_string($raw) && $httpCode === 200) {
                 $decoded = json_decode($raw, true);
-                if (is_array($decoded) && ($decoded['status'] ?? '') === 'S') {
+                if (is_array($decoded) && ($decoded['status'] ?? '') === 'success') {
+                    $summary = is_array($decoded['summary'] ?? null) ? $decoded['summary'] : [];
+                    $history = is_array($decoded['participation_history'] ?? null) ? $decoded['participation_history'] : [];
                     return [
                         'status' => 'S',
-                        'totalPoints' => (int) ($decoded['totalPoints'] ?? 0),
-                        'eventsAttended' => (int) ($decoded['eventsAttended'] ?? 0),
-                        'records' => is_array($decoded['records'] ?? null) ? $decoded['records'] : [],
+                        'totalPoints' => (int) ($summary['total_points'] ?? 0),
+                        'eventsAttended' => (int) ($summary['attended_events'] ?? 0),
+                        'records' => array_map(static fn (array $row): array => [
+                            'eventTitle' => (string) ($row['title'] ?? ''),
+                            'points' => (int) ($row['points'] ?? 0),
+                            'status' => 'Checked-In',
+                            'venue' => (string) ($row['venue_name'] ?? ''),
+                            'attendedAt' => (string) ($row['awarded_at'] ?? ''),
+                        ], $history),
                         'source' => 'Module 4 Live API',
                     ];
                 }
             }
         }
 
-        // Fallback when Module 4 service is unreachable in standalone testing
+        // Fail closed: never fabricate participation records or points.
         return [
-            'status' => 'S',
-            'totalPoints' => 15,
-            'eventsAttended' => 3,
-            'records' => [
-                ['eventTitle' => 'TAR UMT Tech Innovation Week 2026', 'points' => 5, 'status' => 'Checked-In'],
-                ['eventTitle' => 'Campus Hackathon Orientation', 'points' => 5, 'status' => 'Checked-In'],
-                ['eventTitle' => 'Annual Society AGM', 'points' => 5, 'status' => 'Checked-In'],
-            ],
-            'source' => 'Module 4 Fallback Cache',
+            'status' => 'E',
+            'totalPoints' => 0,
+            'eventsAttended' => 0,
+            'records' => [],
+            'source' => 'Module 4 API unavailable',
         ];
     }
 }
