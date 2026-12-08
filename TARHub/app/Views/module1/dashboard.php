@@ -6,6 +6,7 @@
         </div>
         <div class="d-flex gap-2">
             <a href="/TARHub/TARHub/public/module4/points" class="btn btn-outline-primary btn-sm">My Activity Points</a>
+            <a href="/TARHub/TARHub/public/module4/tickets" class="btn btn-outline-info btn-sm">My Tickets</a>
             <a href="/TARHub/TARHub/public/module4/events" class="btn btn-outline-info btn-sm">Browse Events</a>
             <a href="/TARHub/TARHub/public/" class="btn btn-outline-success btn-sm">Open Module 5 Treasury</a>
             <a href="/TARHub/TARHub/public/logout" class="btn btn-outline-danger btn-sm">Logout</a>
@@ -17,6 +18,7 @@
 
     <div class="row g-3 mb-4">
         <div class="col-md-3"><a href="/TARHub/TARHub/public/module4/points" class="btn btn-success w-100 py-3">My Activity Points</a></div>
+        <div class="col-md-3"><a href="/TARHub/TARHub/public/module4/tickets" class="btn btn-outline-info w-100 py-3">My Tickets</a></div>
         <div class="col-md-3"><a href="/TARHub/TARHub/public/module4/events" class="btn btn-outline-success w-100 py-3">Module 4 Events</a></div>
         <div class="col-md-3"><a href="/TARHub/TARHub/public/module1/societies" class="btn btn-primary w-100 py-3">2.1.1 Society Directory</a></div>
         <div class="col-md-3"><a href="/TARHub/TARHub/public/module1/societies/apply" class="btn btn-outline-primary w-100 py-3">Register New Society</a></div>

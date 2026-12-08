@@ -73,6 +73,94 @@ final class Module4Controller extends BaseController
         ], null);
     }
 
+    public function ticketsPage(array $params = []): void
+    {
+        $student = $this->sessionStudent();
+        $tickets = [];
+        if ($student !== null) {
+            $q = $this->pdo->prepare(
+                "SELECT t.ticket_code, r.status, r.registered_at, e.title, e.description, e.venue_name, e.starts_at, e.ends_at FROM event_tickets t JOIN event_registrations r ON r.id=t.registration_id JOIN module4_events e ON e.id=r.event_id WHERE r.student_id=:student AND r.status <> 'cancelled' ORDER BY e.starts_at DESC"
+            );
+            $q->execute(['student' => $student['student_id']]);
+            $tickets = $q->fetchAll();
+        }
+        $this->render('module4/tickets', [
+            'pageTitle' => 'Module 4 · My Tickets',
+            'student' => $student,
+            'tickets' => $tickets,
+            'apiBase' => rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/') . '/api/v1/module4',
+        ], null);
+    }
+
+    public function refreshTicket(array $params = []): void
+    {
+        $this->executeProtected(function () use ($params): void {
+            $actor = $this->requireActor([AuthenticatedUser::ROLE_STUDENT, AuthenticatedUser::ROLE_MEMBER, AuthenticatedUser::ROLE_COMMITTEE, AuthenticatedUser::ROLE_PRESIDENT, AuthenticatedUser::ROLE_TREASURER]);
+            if ($actor['source'] !== 'module1' || $actor['student_id'] === '') {
+                throw new \App\Security\AuthenticationException('A Module 1 student session is required to view a ticket QR code.');
+            }
+            $ticketCode = trim((string) ($params['ticketCode'] ?? ''));
+            if ($ticketCode === '') throw new InvalidArgumentException('Invalid ticket code.');
+            $this->pdo->beginTransaction();
+            try {
+                $q = $this->pdo->prepare(
+                    "SELECT t.id, r.status FROM event_tickets t JOIN event_registrations r ON r.id=t.registration_id WHERE t.ticket_code=:code AND r.student_id=:student FOR UPDATE"
+                );
+                $q->execute(['code' => $ticketCode, 'student' => $actor['student_id']]);
+                $ticket = $q->fetch();
+                if (!$ticket) throw new RuntimeException('Ticket was not found for the logged-in student.');
+                if ($ticket['status'] === 'cancelled') throw new RuntimeException('Cancelled tickets cannot be displayed.');
+                $rawToken = bin2hex(random_bytes(32));
+                $update = $this->pdo->prepare('UPDATE event_tickets SET qr_token_hash=:hash WHERE id=:id');
+                $update->execute(['hash' => hash('sha256', $rawToken), 'id' => $ticket['id']]);
+                $this->pdo->commit();
+                $this->json(['status' => 'success', 'ticket_code' => $ticketCode, 'qr_payload' => $rawToken]);
+            } catch (\Throwable $e) {
+                if ($this->pdo->inTransaction()) $this->pdo->rollBack();
+                throw $e;
+            }
+        });
+    }
+
+    public function participantsPage(array $params = []): void
+    {
+        $user = $this->currentUser();
+        $allowed = [AuthenticatedUser::ROLE_COMMITTEE, AuthenticatedUser::ROLE_PRESIDENT, AuthenticatedUser::ROLE_TREASURER, AuthenticatedUser::ROLE_STAFF_ADVISOR];
+        $authorized = $user !== null && $user->hasRole(...$allowed);
+        $events = [];
+        $participants = [];
+        $selectedEventId = (int) ($_GET['event_id'] ?? 0);
+        $status = trim((string) ($_GET['status'] ?? ''));
+        $search = trim((string) ($_GET['search'] ?? ''));
+
+        if ($authorized) {
+            $events = $this->pdo->query('SELECT id, title, starts_at, venue_name FROM module4_events ORDER BY starts_at DESC')->fetchAll();
+            if ($selectedEventId > 0) {
+                $sql = "SELECT r.student_id, r.student_name_snapshot, r.student_email_snapshot, r.status, r.registered_at, t.ticket_code, a.checked_in_at FROM event_registrations r JOIN event_tickets t ON t.registration_id=r.id LEFT JOIN attendance_records a ON a.registration_id=r.id WHERE r.event_id=:event";
+                $bind = ['event' => $selectedEventId];
+                if (in_array($status, ['pending_payment', 'confirmed', 'cancelled', 'checked_in'], true)) {
+                    $sql .= ' AND r.status=:status'; $bind['status'] = $status;
+                }
+                if ($search !== '') {
+                    $sql .= ' AND (r.student_id LIKE :search OR r.student_name_snapshot LIKE :search)'; $bind['search'] = '%' . $search . '%';
+                }
+                $sql .= ' ORDER BY r.registered_at DESC';
+                $q = $this->pdo->prepare($sql); $q->execute($bind); $participants = $q->fetchAll();
+            }
+        }
+
+        $this->render('module4/participants', [
+            'pageTitle' => 'Module 4 · Participant Management',
+            'authorized' => $authorized,
+            'user' => $user,
+            'events' => $events,
+            'participants' => $participants,
+            'selectedEventId' => $selectedEventId,
+            'status' => $status,
+            'search' => $search,
+        ], null);
+    }
+
     public function register(array $params = []): void
     {
         $this->executeProtected(function (): void {
