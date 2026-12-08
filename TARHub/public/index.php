@@ -29,6 +29,7 @@ try {
     $receiptController = new App\Controllers\ReceiptController($database);
     $apiController = new App\Controllers\ApiController($database);
     $eventProposalController = new App\Controllers\EventProposalController($database);
+    $module4Controller = new App\Controllers\Module4Controller($database);
 
     // Module 5 Pages & Endpoints
     $router->get('/', [$dashboardController, 'index']);
@@ -74,6 +75,12 @@ try {
     $router->get('/api/v1/clearance-logs', [$apiController, 'clearanceLogs']);
     $router->get('/api/v1/module4/status', [$apiController, 'module4Status']);
     $router->get('/api/v1/events/{requestId}', [$eventProposalController, 'publicStatus']);
+
+    // Module 4 Ticketing, Attendance & Soft-Skill Points
+    $router->get('/api/v1/module4/events', [$module4Controller, 'events']);
+    $router->post('/api/v1/module4/registrations', [$module4Controller, 'register']);
+    $router->post('/api/v1/module4/check-in', [$module4Controller, 'checkIn']);
+    $router->get('/api/v1/module4/points/{studentId}', [$module4Controller, 'points']);
 
     $router->setNotFoundHandler([$homeController, 'notFound']);
 
