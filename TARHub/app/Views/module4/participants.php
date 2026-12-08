@@ -37,11 +37,34 @@ if (!defined('TARHUB_ROOT')) { http_response_code(403); exit('Direct access forb
     </form>
 
     <?php if ($selectedEventId > 0): ?>
+      <div class="card" style="background:#fff7ed;border-color:#fed7aa">
+        <h2>Update event status</h2>
+        <div class="muted">Use this for an approved event that is postponed or cancelled. Registered students will be notified.</div>
+        <label for="eventStatus">New status</label>
+        <select id="eventStatus"><option value="postponed">Postponed</option><option value="cancelled">Cancelled</option></select>
+        <label for="eventReason">Reason</label>
+        <input id="eventReason" placeholder="Enter the reason for students">
+        <button type="button" id="updateEventStatus">Update event</button>
+        <div id="statusResult" class="muted" style="margin-top:8px"></div>
+      </div>
       <div class="card"><strong><?php echo count($participants); ?></strong> participant record(s) found.</div>
       <div class="card table-wrap"><table><thead><tr><th>Student</th><th>Email</th><th>Ticket</th><th>Status</th><th>Registered</th><th>Checked in</th></tr></thead><tbody>
         <?php foreach ($participants as $participant): ?><tr><td><?php echo $e((string) $participant['student_name_snapshot']); ?><br><span class="muted"><?php echo $e((string) $participant['student_id']); ?></span></td><td><?php echo $e((string) $participant['student_email_snapshot']); ?></td><td><?php echo $e((string) $participant['ticket_code']); ?></td><td><span class="badge"><?php echo $e((string) $participant['status']); ?></span></td><td><?php echo $e((string) $participant['registered_at']); ?></td><td><?php echo $e((string) ($participant['checked_in_at'] ?? 'Pending')); ?></td></tr><?php endforeach; ?>
         <?php if (empty($participants)): ?><tr><td colspan="6" class="muted">No participants match the selected filters.</td></tr><?php endif; ?></tbody></table></div>
     <?php endif; ?>
   <?php endif; ?>
+  <?php if ($authorized && $selectedEventId > 0): ?><script>
+    document.getElementById('updateEventStatus').addEventListener('click', async () => {
+      const result = document.getElementById('statusResult');
+      const reason = document.getElementById('eventReason').value.trim();
+      if (!reason) { result.textContent = 'Please enter a reason.'; return; }
+      result.textContent = 'Updating...';
+      try {
+        const response = await fetch(<?php echo json_encode($apiBase, JSON_UNESCAPED_SLASHES); ?> + '/events/<?php echo (int) $selectedEventId; ?>/status', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({status:document.getElementById('eventStatus').value, reason})});
+        const payload = await response.json(); result.textContent = payload.message || JSON.stringify(payload);
+        if (response.ok && payload.status === 'success') setTimeout(() => window.location.reload(), 900);
+      } catch (error) { result.textContent = error.message; }
+    });
+  </script><?php endif; ?>
 </body>
 </html>

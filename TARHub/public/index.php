@@ -83,6 +83,8 @@ try {
     $router->get('/module4/points', [$module4Controller, 'pointsPage']);
     $router->get('/module4/tickets', [$module4Controller, 'ticketsPage']);
     $router->get('/module4/participants', [$module4Controller, 'participantsPage']);
+    $router->get('/module4/notifications', [$module4Controller, 'notificationsPage']);
+    $router->post('/api/v1/module4/events/{id}/status', [$module4Controller, 'updateEventStatus']);
     $router->get('/api/v1/module4/events', [$module4Controller, 'events']);
     $router->post('/api/v1/module4/registrations', [$module4Controller, 'register']);
     $router->post('/api/v1/module4/check-in', [$module4Controller, 'checkIn']);

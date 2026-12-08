@@ -158,7 +158,69 @@ final class Module4Controller extends BaseController
             'selectedEventId' => $selectedEventId,
             'status' => $status,
             'search' => $search,
+            'apiBase' => rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/') . '/api/v1/module4',
         ], null);
+    }
+
+    public function notificationsPage(array $params = []): void
+    {
+        $student = $this->sessionStudent();
+        $notifications = [];
+        if ($student !== null) {
+            $q = $this->pdo->prepare('SELECT n.*, e.title AS event_title FROM module4_notifications n LEFT JOIN module4_events e ON e.id=n.event_id WHERE n.student_id=:student ORDER BY n.created_at DESC');
+            $q->execute(['student' => $student['student_id']]);
+            $notifications = $q->fetchAll();
+        }
+        $this->render('module4/notifications', [
+            'pageTitle' => 'Module 4 · Notifications',
+            'student' => $student,
+            'notifications' => $notifications,
+        ], null);
+    }
+
+    public function updateEventStatus(array $params = []): void
+    {
+        $this->executeProtected(function () use ($params): void {
+            $this->requireActor([AuthenticatedUser::ROLE_COMMITTEE, AuthenticatedUser::ROLE_PRESIDENT, AuthenticatedUser::ROLE_TREASURER, AuthenticatedUser::ROLE_STAFF_ADVISOR]);
+            $eventId = filter_var($params['id'] ?? null, FILTER_VALIDATE_INT);
+            $input = $this->getRequestData();
+            $status = strtolower(trim((string) ($input['status'] ?? '')));
+            $reason = trim((string) ($input['reason'] ?? ''));
+            if (!$eventId || !in_array($status, ['postponed', 'cancelled'], true) || $reason === '') {
+                throw new InvalidArgumentException('A valid event ID, status, and reason are required.');
+            }
+            if (strlen($reason) > 255) throw new InvalidArgumentException('The reason cannot exceed 255 characters.');
+
+            $this->pdo->beginTransaction();
+            try {
+                $q = $this->pdo->prepare('SELECT * FROM module4_events WHERE id=:id FOR UPDATE');
+                $q->execute(['id' => $eventId]); $event = $q->fetch();
+                if (!$event) throw new RuntimeException('Event was not found.');
+                if ($event['status'] === 'cancelled') throw new RuntimeException('This event is already cancelled.');
+                $this->pdo->prepare('UPDATE module4_events SET status=:status WHERE id=:id')->execute(['status'=>$status,'id'=>$eventId]);
+
+                $q = $this->pdo->prepare("SELECT r.id, r.student_id, r.status FROM event_registrations r WHERE r.event_id=:event AND r.status IN ('pending_payment','confirmed','checked_in') FOR UPDATE");
+                $q->execute(['event'=>$eventId]); $registrations = $q->fetchAll();
+                $notificationType = $status === 'cancelled' ? 'event_cancelled' : 'event_postponed';
+                $subject = $status === 'cancelled' ? 'Event cancelled: ' . $event['title'] : 'Event postponed: ' . $event['title'];
+                $message = $reason;
+                $notify = $this->pdo->prepare('INSERT INTO module4_notifications (student_id,event_id,notification_type,subject,message) VALUES (:student,:event,:type,:subject,:message)');
+                $cancel = $this->pdo->prepare("UPDATE event_registrations SET status='cancelled', cancelled_at=NOW(), cancellation_reason=:reason WHERE id=:id");
+                $refund = $this->pdo->prepare("INSERT INTO event_refunds (registration_id,event_id,student_id,amount,status,reason) VALUES (:registration,:event,:student,:amount,:status,:reason) ON DUPLICATE KEY UPDATE reason=VALUES(reason)");
+                foreach ($registrations as $registration) {
+                    $notify->execute(['student'=>$registration['student_id'],'event'=>$eventId,'type'=>$notificationType,'subject'=>$subject,'message'=>$message]);
+                    if ($status === 'cancelled') {
+                        $cancel->execute(['reason'=>$reason,'id'=>$registration['id']]);
+                        $refund->execute([
+                            'registration'=>$registration['id'], 'event'=>$eventId, 'student'=>$registration['student_id'],
+                            'amount'=>(float)$event['ticket_price'], 'status'=>(float)$event['ticket_price'] > 0 ? 'pending' : 'not_required', 'reason'=>$reason,
+                        ]);
+                    }
+                }
+                $this->pdo->commit();
+                $this->json(['status'=>'success','event_id'=>(int)$eventId,'event_status'=>$status,'affected_registrations'=>count($registrations),'message'=>'Event status updated and participants notified.']);
+            } catch (\Throwable $e) { if ($this->pdo->inTransaction()) $this->pdo->rollBack(); throw $e; }
+        });
     }
 
     public function register(array $params = []): void
