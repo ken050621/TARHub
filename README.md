@@ -51,7 +51,7 @@ Contains model classes representing database entities. These classes are respons
 
 ### `TARHub/app/Views`
 
-Contains the PHP/HTML pages displayed to users. Views focus on presentation and do not contain database queries or major business logic.
+Contains the PHP/HTML pages displayed to users. Views focus on presentation and should not contain database queries or major business logic.
 
 ### `TARHub/app/Services`
 
@@ -110,14 +110,20 @@ View or JSON API response returned to the client
 ### Local database setup
 
 1. Create a MySQL/MariaDB database named `tarhub` (`utf8mb4_unicode_ci`).
-2. Create a gitignored `TARHub/config/database.local.php` file with your local credentials:
+2. Copy `TARHub/config/database.example.php` to `TARHub/config/database.local.php` (gitignored) and enter your local MySQL credentials (for example, `'root'` with an empty password on default XAMPP):
    ```php
    <?php
+   /**
+    * Local database configuration for TARHub (gitignored).
+    * Copied from database.example.php with local MySQL credentials.
+    */
    return [
+       'driver'   => 'mysql',
        'host'     => '127.0.0.1',
        'port'     => 3306,
        'dbname'   => 'tarhub',
-       'username' => 'root',
+       'charset'  => 'utf8mb4',
+       'username' => 'root', // or 'tarhub_dev' if created locally
        'password' => '',
    ];
    ```
@@ -131,8 +137,6 @@ View or JSON API response returned to the client
 - Module 2 (Event Proposal & Approval): implemented
 - Module 5 (Society Treasury & Financial Clearance): implemented
 
----
-
 ## Module 1: Authentication, Society & Committee Management
 
 Module 1 provides centralized authentication, role-scoped session bootstrapping, society registration and annual renewal workflows, member roster approvals, and executive committee role assignments.
@@ -142,7 +146,7 @@ Module 1 provides centralized authentication, role-scoped session bootstrapping,
 Apply `TARHub/database/migrations/module1_schema.sql` to create the `users`, `societies`, and `society_members` tables (linked to `society_accounts`) and seed default test accounts (default password for all seeded accounts: `password`):
 
 | Role / Context | Email | Student / Staff ID |
-| :--- | :--- | :--- |
+| --- | --- | --- |
 | Society President (`president`) | `sinyung@student.tarc.edu.my` | `24WMR00001` |
 | Society Treasurer (`treasurer`) | `kaisheng@student.tarc.edu.my` | `24WMR00002` |
 | Student Member (`ordinary_member`) | `student@student.tarc.edu.my` | `24WMR00003` |
@@ -165,8 +169,6 @@ Apply `TARHub/database/migrations/module1_schema.sql` to create the `users`, `so
   - **Response:** JSON payload containing `requestID`, `status` (`"S"` for success, `"E"` for validation/error), `timeStamp`, `isAuthorized`, `committeeRole`, and member/society metadata (returns HTTP 200 on valid checks and HTTP 400 on missing/invalid parameters).
 - **Consumed Web Service (`App\Integrations\ActivityPointsClient`):**
   Queries Module 4's Activity Points endpoint via cURL (configurable via `TARHUB_ACTIVITY_API_BASE_URL`) to display member soft-skill points and event check-ins on `/module1/members/profile`, with graceful local fallback when the external service is offline.
-
----
 
 ## Module 2: Event Proposal & Approval
 
