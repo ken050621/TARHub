@@ -178,6 +178,49 @@ final class Module4Controller extends BaseController
         ], null);
     }
 
+    public function refundsPage(array $params = []): void
+    {
+        $user = $this->currentUser();
+        $allowed = [AuthenticatedUser::ROLE_TREASURER, AuthenticatedUser::ROLE_PRESIDENT, AuthenticatedUser::ROLE_STAFF_ADVISOR];
+        $authorized = $user !== null && $user->hasRole(...$allowed);
+        $refunds = [];
+        if ($authorized) {
+            $refunds = $this->pdo->query(
+                'SELECT r.*, e.title AS event_title FROM event_refunds r JOIN module4_events e ON e.id=r.event_id ORDER BY FIELD(r.status,\'pending\',\'failed\',\'issued\',\'not_required\'), r.created_at DESC'
+            )->fetchAll();
+        }
+        $this->render('module4/refunds', [
+            'pageTitle' => 'Module 4 · Refunds', 'authorized' => $authorized,
+            'refunds' => $refunds, 'apiBase' => rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/') . '/api/v1/module4',
+        ], null);
+    }
+
+    public function updateRefundStatus(array $params = []): void
+    {
+        $this->executeProtected(function () use ($params): void {
+            $this->requireActor([AuthenticatedUser::ROLE_TREASURER, AuthenticatedUser::ROLE_PRESIDENT, AuthenticatedUser::ROLE_STAFF_ADVISOR]);
+            $refundId = filter_var($params['id'] ?? null, FILTER_VALIDATE_INT);
+            $input = $this->getRequestData(); $status = strtolower(trim((string) ($input['status'] ?? ''))); $remarks = trim((string) ($input['remarks'] ?? ''));
+            if (!$refundId || !in_array($status, ['issued', 'failed'], true)) throw new InvalidArgumentException('A valid refund ID and status are required.');
+            if (strlen($remarks) > 255) throw new InvalidArgumentException('Refund remarks cannot exceed 255 characters.');
+            $this->pdo->beginTransaction();
+            try {
+                $q = $this->pdo->prepare('SELECT r.*, e.title FROM event_refunds r JOIN module4_events e ON e.id=r.event_id WHERE r.id=:id FOR UPDATE');
+                $q->execute(['id'=>$refundId]); $refund = $q->fetch();
+                if (!$refund) throw new RuntimeException('Refund record was not found.');
+                if ($refund['status'] !== 'pending' && $refund['status'] !== 'failed') throw new RuntimeException('This refund has already been finalized.');
+                $this->pdo->prepare('UPDATE event_refunds SET status=:status, reason=:reason, processed_at=NOW() WHERE id=:id')->execute(['status'=>$status,'reason'=>$remarks !== '' ? $remarks : $refund['reason'],'id'=>$refundId]);
+                if ($status === 'issued') {
+                    $this->pdo->prepare('INSERT INTO module4_notifications (student_id,event_id,notification_type,subject,message,sent_at) VALUES (:student,:event,\'refund_issued\',:subject,:message,NOW())')->execute([
+                        'student'=>$refund['student_id'], 'event'=>$refund['event_id'], 'subject'=>'Refund issued: ' . $refund['title'], 'message'=>'Your refund of RM ' . number_format((float)$refund['amount'], 2) . ' has been issued.',
+                    ]);
+                }
+                $this->pdo->commit();
+                $this->json(['status'=>'success','refund_id'=>(int)$refundId,'refund_status'=>$status,'message'=>'Refund status updated.']);
+            } catch (\Throwable $e) { if ($this->pdo->inTransaction()) $this->pdo->rollBack(); throw $e; }
+        });
+    }
+
     public function updateEventStatus(array $params = []): void
     {
         $this->executeProtected(function () use ($params): void {
