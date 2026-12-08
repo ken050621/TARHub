@@ -16,6 +16,7 @@ $baseSecurityConfig = [
     'clearance_api_base_url'      => (getenv('TARHUB_CLEARANCE_API_BASE_URL') ?: ''),
     'clearance_api_timeout_seconds' => (getenv('TARHUB_CLEARANCE_API_TIMEOUT_SECONDS') ?: 5),
     'event_api_token'             => (getenv('TARHUB_EVENT_API_TOKEN') ?: ''),
+    'activity_points_api_token'   => (getenv('TARHUB_ACTIVITY_POINTS_API_TOKEN') ?: ''),
     'module4_demo_token'          => (getenv('TARHUB_MODULE4_DEMO_TOKEN') ?: ''),
     'module4_demo_user_id'        => (int) (getenv('TARHUB_MODULE4_DEMO_USER_ID') ?: 900001),
     'keys'                        => [],

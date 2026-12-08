@@ -83,6 +83,7 @@ try {
     $router->post('/api/v1/module4/registrations', [$module4Controller, 'register']);
     $router->post('/api/v1/module4/check-in', [$module4Controller, 'checkIn']);
     $router->get('/api/v1/module4/points/{studentId}', [$module4Controller, 'points']);
+    $router->get('/api/v1/module4/activity-points/{studentId}', [$module4Controller, 'activityPoints']);
 
     $router->setNotFoundHandler([$homeController, 'notFound']);
 

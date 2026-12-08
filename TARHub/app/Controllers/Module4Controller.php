@@ -130,6 +130,46 @@ final class Module4Controller extends BaseController
         $this->json(['status'=>'success','summary'=>$q->fetch() ?: ['student_id'=>$studentId,'total_points'=>0,'attended_events'=>0]]);
     }
 
+    /** Module 1 consumption endpoint for student activity history. */
+    public function activityPoints(array $params = []): void
+    {
+        $this->executeProtected(function () use ($params): void {
+            $expected = trim((string) ($this->security['activity_points_api_token'] ?? ''));
+            $provided = trim((string) ($_SERVER['HTTP_X_TARHUB_SERVICE_TOKEN'] ?? ''));
+            $localFallback = strtolower((string) ($this->security['app_env'] ?? 'production')) === 'local'
+                && $this->isLoopback()
+                && $expected !== ''
+                && $provided !== ''
+                && hash_equals($expected, $provided)
+                && hash_equals($expected, trim((string) ($this->security['module4_demo_token'] ?? '')));
+            if ($expected === '' || (!$localFallback && ($provided === '' || !hash_equals($expected, $provided)))) {
+                $this->json(['status' => 'error', 'message' => 'Missing or invalid Activity Points service token.'], 401);
+                return;
+            }
+
+            $studentId = trim((string) ($params['studentId'] ?? ''));
+            if ($studentId === '' || strlen($studentId) > 30) {
+                $this->json(['status' => 'error', 'message' => 'Invalid student identifier.'], 422);
+                return;
+            }
+
+            $summary = $this->pdo->prepare(
+                'SELECT student_id, COALESCE(SUM(points), 0) AS total_points, COUNT(*) AS attended_events FROM activity_points WHERE student_id=:student GROUP BY student_id'
+            );
+            $summary->execute(['student' => $studentId]);
+            $history = $this->pdo->prepare(
+                'SELECT p.points, p.reason, p.awarded_at, e.external_event_id, e.title, e.venue_name, e.starts_at FROM activity_points p JOIN module4_events e ON e.id=p.event_id WHERE p.student_id=:student ORDER BY p.awarded_at DESC'
+            );
+            $history->execute(['student' => $studentId]);
+            $this->json([
+                'status' => 'success',
+                'student_id' => $studentId,
+                'summary' => $summary->fetch() ?: ['student_id' => $studentId, 'total_points' => 0, 'attended_events' => 0],
+                'participation_history' => $history->fetchAll(),
+            ]);
+        });
+    }
+
     private function requireActor(array $roles): array
     {
         $auth = new AuthorizationService();

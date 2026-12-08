@@ -30,6 +30,7 @@ return [
     'clearance_api_base_url'      => 'https://finance.example.edu',
     'clearance_api_timeout_seconds' => 5,
     'event_api_token'             => 'REPLACE_WITH_SEPARATE_64_HEX_EVENT_READ_TOKEN',
+    'activity_points_api_token'   => 'REPLACE_WITH_SEPARATE_64_HEX_ACTIVITY_POINTS_TOKEN',
     // Module 4 fallback is accepted only in local mode from loopback clients.
     'module4_demo_token'          => 'REPLACE_WITH_LOCAL_ONLY_64_HEX_DEMO_TOKEN',
     'module4_demo_user_id'        => 900001,
