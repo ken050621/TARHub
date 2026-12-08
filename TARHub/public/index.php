@@ -78,6 +78,7 @@ try {
 
     // Module 4 Ticketing, Attendance & Soft-Skill Points
     $router->get('/module4/events', [$module4Controller, 'catalogPage']);
+    $router->get('/module4/check-in', [$module4Controller, 'checkInPage']);
     $router->get('/api/v1/module4/events', [$module4Controller, 'events']);
     $router->post('/api/v1/module4/registrations', [$module4Controller, 'register']);
     $router->post('/api/v1/module4/check-in', [$module4Controller, 'checkIn']);

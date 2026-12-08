@@ -48,6 +48,14 @@ final class Module4Controller extends BaseController
         ], null);
     }
 
+    public function checkInPage(array $params = []): void
+    {
+        $this->render('module4/check-in', [
+            'pageTitle' => 'Module 4 · Attendance Check-in',
+            'demoEnabled' => strtolower((string) ($this->security['app_env'] ?? 'production')) === 'local',
+        ], null);
+    }
+
     public function register(array $params = []): void
     {
         $this->executeProtected(function (): void {

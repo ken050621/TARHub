@@ -110,6 +110,10 @@ $apiBase = $baseUrl . '/api/v1/module4';
       background: #eff6ff;
       display: none;
     }
+    .ticket-result { white-space: normal; background: #ecfdf5; border-color: #a7f3d0; }
+    #qrcode { width: 220px; min-height: 220px; margin: 16px auto; padding: 10px; background: #fff; border-radius: 10px; }
+    #qrcode img { display: block; margin: auto; }
+    .ticket-actions { display: flex; gap: 8px; justify-content: center; }
 
     .warning {
       background: #fff7ed;
@@ -164,9 +168,20 @@ $apiBase = $baseUrl . '/api/v1/module4';
     <?php endforeach; ?>
   </div>
   <div id="result" class="result"></div>
+  <div id="ticket" class="result ticket-result" style="display:none">
+    <h2>Digital ticket ready</h2>
+    <div id="ticketSummary" class="meta"></div>
+    <div id="qrcode" aria-label="Digital ticket QR code"></div>
+    <div class="ticket-actions"><button type="button" id="printTicket">Print ticket</button></div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <script>
     const apiBase = <?php echo json_encode($apiBase, JSON_UNESCAPED_SLASHES); ?>;
     const result = document.getElementById('result');
+    const ticket = document.getElementById('ticket');
+    const ticketSummary = document.getElementById('ticketSummary');
+    const qrCode = document.getElementById('qrcode');
+    document.getElementById('printTicket').addEventListener('click', () => window.print());
     document.querySelectorAll('[data-registration-form]').forEach((form) => {
       form.addEventListener('submit', async (event) => {
         event.preventDefault();
@@ -186,6 +201,13 @@ $apiBase = $baseUrl . '/api/v1/module4';
           });
           const payload = await response.json();
           result.textContent = JSON.stringify(payload, null, 2);
+          if (payload.status === 'success' && payload.qr_payload) {
+            ticket.style.display = 'block';
+            ticketSummary.innerHTML = '<strong>Ticket code:</strong> ' + payload.ticket_code + '<br><strong>Registration ID:</strong> ' + payload.registration_id;
+            qrCode.innerHTML = '';
+            new QRCode(qrCode, {text: payload.qr_payload, width: 200, height: 200, correctLevel: QRCode.CorrectLevel.M});
+            ticket.scrollIntoView({behavior: 'smooth', block: 'center'});
+          }
         } catch (error) {
           result.textContent = 'Request failed: ' + error.message;
         }
