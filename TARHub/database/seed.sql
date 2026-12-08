@@ -161,3 +161,69 @@ INSERT INTO `reconciliation_signoffs` (
     501, 'Tan Mei Ling [SAMPLE]', '2026-12-01 18:00:00',
     '[SAMPLE] Consolidated semester statement draft pending President & Staff Advisor sign-off.'
 );
+
+-- ----------------------------------------------------------------------------
+-- 10. Module 4 Sample Approved Events, Registrations & Attendance
+--     These event IDs represent records returned by Module 2/3 APIs.
+-- ----------------------------------------------------------------------------
+INSERT INTO `module4_events` (
+    `id`, `external_event_id`, `request_id`, `title`, `description`,
+    `venue_id`, `venue_name`, `venue_capacity`, `starts_at`, `ends_at`,
+    `organizer_user_id`, `organizer_name`, `organizer_email`,
+    `registration_open_at`, `registration_close_at`, `ticket_price`,
+    `points_awarded`, `status`
+) VALUES
+(1, 2001, 'EVT-REQ-2026-011', 'TARUMT TechFest 2026 [SAMPLE]',
+ 'A student technology showcase featuring project demonstrations and workshops.',
+ 'VENUE-DTAR-01', 'Dewan Tunku Abdul Rahman (DTAR)', 800,
+ '2026-11-14 09:00:00', '2026-11-14 17:00:00', 502, 'Ahmad Danial [SAMPLE]', 'ahmad@example.test',
+ '2026-10-01 09:00:00', '2026-11-13 23:59:59', 5.00, 10, 'completed'),
+(2, 2002, 'EVT-REQ-2026-014', 'Annual Coding Hackathon [SAMPLE]',
+ 'A 24-hour team coding challenge for TAR UMT students.',
+ 'VENUE-BLOCK-K-AUD', 'Block K Auditorium', 300,
+ '2026-11-28 09:00:00', '2026-11-29 17:00:00', 503, 'Chong Wei Xuan [SAMPLE]', 'chong@example.test',
+ '2026-10-15 09:00:00', '2026-11-27 23:59:59', 0.00, 15, 'completed'),
+(3, 2003, 'EVT-REQ-2026-019', 'AI & FinTech Career Night [SAMPLE]',
+ 'An alumni panel and networking session covering careers in AI and financial technology.',
+ 'VENUE-TTS-THEATRE', 'Bangunan Tun Tan Siew Sin', 450,
+ '2026-12-05 18:30:00', '2026-12-05 21:30:00', 504, 'Priya Darshini [SAMPLE]', 'priya@example.test',
+ '2026-11-01 09:00:00', '2026-12-04 23:59:59', 8.00, 8, 'completed');
+
+INSERT INTO `event_registrations` (
+    `id`, `event_id`, `student_id`, `student_name_snapshot`, `student_email_snapshot`,
+    `status`, `registered_at`, `cancelled_at`, `cancellation_reason`
+) VALUES
+(1, 1, '25WMR00001', 'Nur Aisyah [SAMPLE]', 'aisyah@example.test', 'checked_in', '2026-10-20 10:15:00', NULL, NULL),
+(2, 1, '25WMR00002', 'Daniel Tan [SAMPLE]', 'daniel@example.test', 'confirmed', '2026-10-21 12:30:00', NULL, NULL),
+(3, 2, '24WMR00003', 'Kumar Raj [SAMPLE]', 'kumar@example.test', 'checked_in', '2026-10-25 09:45:00', NULL, NULL),
+(4, 2, '25WMR00004', 'Mei Ling [SAMPLE]', 'meiling@example.test', 'cancelled', '2026-10-26 14:10:00', '2026-11-10 16:20:00', 'Unable to attend [SAMPLE]'),
+(5, 3, '24WMR00005', 'Sofia Lim [SAMPLE]', 'sofia@example.test', 'checked_in', '2026-11-05 11:00:00', NULL, NULL);
+
+INSERT INTO `event_tickets` (
+    `id`, `registration_id`, `ticket_code`, `qr_token_hash`, `issued_at`, `emailed_at`
+) VALUES
+(1, 1, 'TKT-2026-000001', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '2026-10-20 10:15:02', '2026-10-20 10:15:05'),
+(2, 2, 'TKT-2026-000002', 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', '2026-10-21 12:30:02', '2026-10-21 12:30:05'),
+(3, 3, 'TKT-2026-000003', 'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc', '2026-10-25 09:45:02', '2026-10-25 09:45:05'),
+(4, 4, 'TKT-2026-000004', 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', '2026-10-26 14:10:02', '2026-10-26 14:10:05'),
+(5, 5, 'TKT-2026-000005', 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee', '2026-11-05 11:00:02', '2026-11-05 11:00:05');
+
+INSERT INTO `attendance_records` (
+    `registration_id`, `checked_in_by_user_id`, `check_in_method`, `checked_in_at`
+) VALUES
+(1, 502, 'qr_scan', '2026-11-14 08:52:11'),
+(3, 503, 'qr_scan', '2026-11-28 08:47:03'),
+(5, 504, 'qr_scan', '2026-12-05 18:12:45');
+
+INSERT INTO `activity_points` (
+    `student_id`, `registration_id`, `event_id`, `points`, `reason`, `awarded_at`
+) VALUES
+('25WMR00001', 1, 1, 10, 'Attended TARUMT TechFest 2026 [SAMPLE]', '2026-11-14 08:52:11'),
+('24WMR00003', 3, 2, 15, 'Attended Annual Coding Hackathon [SAMPLE]', '2026-11-28 08:47:03'),
+('24WMR00005', 5, 3, 8, 'Attended AI & FinTech Career Night [SAMPLE]', '2026-12-05 18:12:45');
+
+INSERT INTO `module4_notifications` (
+    `student_id`, `event_id`, `notification_type`, `subject`, `message`, `sent_at`
+) VALUES
+('25WMR00001', 1, 'ticket_issued', 'Your TechFest ticket [SAMPLE]', 'Your digital ticket is ready. Present the QR code at entry.', '2026-10-20 10:15:05'),
+('24WMR00003', 2, 'ticket_issued', 'Your Hackathon ticket [SAMPLE]', 'Your digital ticket is ready. Present the QR code at entry.', '2026-10-25 09:45:05');

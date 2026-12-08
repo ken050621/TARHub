@@ -30,6 +30,7 @@ try {
     $receiptController = new App\Controllers\ReceiptController($database);
     $apiController = new App\Controllers\ApiController($database);
     $eventProposalController = new App\Controllers\EventProposalController($database);
+    $module4Controller = new App\Controllers\Module4Controller($database);
 
     // Module 5 Pages & Endpoints
     $router->get('/', [$dashboardController, 'index']);

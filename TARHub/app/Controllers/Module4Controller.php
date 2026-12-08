@@ -1,0 +1,240 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Security\AuthenticatedUser;
+use App\Security\AuthorizationService;
+use Core\BaseController;
+use Core\Database;
+use InvalidArgumentException;
+use PDO;
+use RuntimeException;
+
+if (!defined('TARHUB_ROOT')) { http_response_code(403); exit('Direct access forbidden.'); }
+
+/** Module 4 API. Module 1 session is preferred; local demo auth is fail-closed. */
+final class Module4Controller extends BaseController
+{
+    private PDO $pdo;
+    private array $security;
+
+    public function __construct(Database $db)
+    {
+        $this->pdo = $db->getConnection();
+        $loaded = require TARHUB_ROOT . '/config/security.php';
+        $this->security = is_array($loaded) ? $loaded : [];
+    }
+
+    public function events(array $params = []): void
+    {
+        $rows = $this->pdo->query(
+            "SELECT e.*, (SELECT COUNT(*) FROM event_registrations r WHERE r.event_id=e.id AND r.status IN ('pending_payment','confirmed','checked_in')) AS registered_count FROM module4_events e WHERE e.status='approved' ORDER BY e.starts_at"
+        )->fetchAll();
+        $this->json(['status' => 'success', 'events' => $rows]);
+    }
+
+    public function catalogPage(array $params = []): void
+    {
+        $rows = $this->pdo->query(
+            "SELECT e.*, (SELECT COUNT(*) FROM event_registrations r WHERE r.event_id=e.id AND r.status IN ('pending_payment','confirmed','checked_in')) AS registered_count FROM module4_events e WHERE e.status='approved' ORDER BY e.starts_at"
+        )->fetchAll();
+
+        $this->render('module4/events', [
+            'pageTitle' => 'Module 4 · Events',
+            'events' => $rows,
+            'demoEnabled' => strtolower((string) ($this->security['app_env'] ?? 'production')) === 'local',
+        ], null);
+    }
+
+    public function checkInPage(array $params = []): void
+    {
+        $this->render('module4/check-in', [
+            'pageTitle' => 'Module 4 · Attendance Check-in',
+            'demoEnabled' => strtolower((string) ($this->security['app_env'] ?? 'production')) === 'local',
+        ], null);
+    }
+
+    public function register(array $params = []): void
+    {
+        $this->executeProtected(function (): void {
+            $actor = $this->requireActor([AuthenticatedUser::ROLE_MEMBER, AuthenticatedUser::ROLE_COMMITTEE, AuthenticatedUser::ROLE_PRESIDENT, AuthenticatedUser::ROLE_TREASURER]);
+            $data = $this->getRequestData();
+            $eventId = filter_var($data['event_id'] ?? null, FILTER_VALIDATE_INT);
+            $studentId = trim((string) ($data['student_id'] ?? ''));
+            $name = trim((string) ($data['student_name'] ?? $actor['name']));
+            $email = trim((string) ($data['student_email'] ?? ''));
+            if (!$eventId || $studentId === '' || $name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                throw new InvalidArgumentException('event_id, student_id, student_name and valid student_email are required.');
+            }
+
+            $this->pdo->beginTransaction();
+            try {
+                $q = $this->pdo->prepare("SELECT * FROM module4_events WHERE id=:id AND status='approved' FOR UPDATE");
+                $q->execute(['id' => $eventId]); $event = $q->fetch();
+                if (!$event) throw new RuntimeException('Approved event was not found.');
+                $now = new \DateTimeImmutable();
+                if ($now < new \DateTimeImmutable($event['registration_open_at']) || $now > new \DateTimeImmutable($event['registration_close_at'])) throw new RuntimeException('Registration is closed.');
+                $q = $this->pdo->prepare("SELECT COUNT(*) FROM event_registrations WHERE event_id=:id AND status IN ('pending_payment','confirmed','checked_in')");
+                $q->execute(['id' => $eventId]);
+                if ((int) $q->fetchColumn() >= (int) $event['venue_capacity']) throw new RuntimeException('Event capacity has been reached.');
+                $status = (float) $event['ticket_price'] > 0 ? 'pending_payment' : 'confirmed';
+                $q = $this->pdo->prepare('INSERT INTO event_registrations (event_id,student_id,student_name_snapshot,student_email_snapshot,status) VALUES (:event,:student,:name,:email,:status)');
+                $q->execute(['event'=>$eventId,'student'=>$studentId,'name'=>$name,'email'=>$email,'status'=>$status]);
+                $registrationId = (int) $this->pdo->lastInsertId();
+                $rawToken = bin2hex(random_bytes(32));
+                $ticketCode = 'TKT-' . date('Y') . '-' . str_pad((string) $registrationId, 6, '0', STR_PAD_LEFT);
+                $q = $this->pdo->prepare('INSERT INTO event_tickets (registration_id,ticket_code,qr_token_hash,emailed_at) VALUES (:registration,:code,:hash,NOW())');
+                $q->execute(['registration'=>$registrationId,'code'=>$ticketCode,'hash'=>hash('sha256',$rawToken)]);
+                $this->pdo->commit();
+                $this->json(['status'=>'success','registration_id'=>$registrationId,'registration_status'=>$status,'ticket_code'=>$ticketCode,'qr_payload'=>$rawToken], 201);
+            } catch (\Throwable $e) {
+                if ($this->pdo->inTransaction()) $this->pdo->rollBack();
+                if ($e instanceof \PDOException && (string)$e->getCode() === '23000') throw new RuntimeException('This student is already registered for the event.');
+                throw $e;
+            }
+        });
+    }
+
+    public function checkIn(array $params = []): void
+    {
+        $this->executeProtected(function (): void {
+            $actor = $this->requireActor([AuthenticatedUser::ROLE_COMMITTEE, AuthenticatedUser::ROLE_PRESIDENT, AuthenticatedUser::ROLE_TREASURER]);
+            $data = $this->getRequestData(); $token = trim((string) ($data['qr_payload'] ?? ''));
+            if ($token === '') throw new InvalidArgumentException('qr_payload is required.');
+            $this->pdo->beginTransaction();
+            try {
+                $q = $this->pdo->prepare("SELECT t.*,r.student_id,r.status,r.event_id,e.points_awarded FROM event_tickets t JOIN event_registrations r ON r.id=t.registration_id JOIN module4_events e ON e.id=r.event_id WHERE t.qr_token_hash=:hash FOR UPDATE");
+                $q->execute(['hash'=>hash('sha256',$token)]); $row = $q->fetch();
+                if (!$row) throw new RuntimeException('Invalid ticket QR code.');
+                if ($row['status'] === 'checked_in') throw new RuntimeException('This ticket has already been checked in.');
+                if ($row['status'] !== 'confirmed') throw new RuntimeException('Only confirmed tickets can be checked in.');
+                $q = $this->pdo->prepare("INSERT INTO attendance_records (registration_id,checked_in_by_user_id,check_in_method) VALUES (:registration,:actor,'qr_scan')");
+                $q->execute(['registration'=>$row['registration_id'],'actor'=>$actor['id']]);
+                $this->pdo->prepare("UPDATE event_registrations SET status='checked_in' WHERE id=:id")->execute(['id'=>$row['registration_id']]);
+                $q = $this->pdo->prepare("INSERT INTO activity_points (student_id,registration_id,event_id,points,reason) VALUES (:student,:registration,:event,:points,:reason)");
+                $q->execute(['student'=>$row['student_id'],'registration'=>$row['registration_id'],'event'=>$row['event_id'],'points'=>$row['points_awarded'],'reason'=>'Attended event #' . $row['event_id']]);
+                $this->pdo->commit();
+                $this->json(['status'=>'success','message'=>'Attendance recorded.','registration_id'=>(int)$row['registration_id'],'points'=>(int)$row['points_awarded']]);
+            } catch (\Throwable $e) { if ($this->pdo->inTransaction()) $this->pdo->rollBack(); throw $e; }
+        });
+    }
+
+    public function points(array $params = []): void
+    {
+        $studentId = trim((string) ($params['studentId'] ?? $_GET['student_id'] ?? ''));
+        if ($studentId === '') { $this->json(['status'=>'error','message'=>'student_id is required.'], 422); return; }
+        $q = $this->pdo->prepare('SELECT student_id,COALESCE(SUM(points),0) total_points,COUNT(*) attended_events FROM activity_points WHERE student_id=:student GROUP BY student_id');
+        $q->execute(['student'=>$studentId]);
+        $this->json(['status'=>'success','summary'=>$q->fetch() ?: ['student_id'=>$studentId,'total_points'=>0,'attended_events'=>0]]);
+    }
+
+    /** Module 1 consumption endpoint for student activity history. */
+    public function activityPoints(array $params = []): void
+    {
+        $this->executeProtected(function () use ($params): void {
+            $expected = trim((string) ($this->security['activity_points_api_token'] ?? ''));
+            $provided = trim((string) ($_SERVER['HTTP_X_TARHUB_SERVICE_TOKEN'] ?? ''));
+            $localFallback = strtolower((string) ($this->security['app_env'] ?? 'production')) === 'local'
+                && $this->isLoopback()
+                && $expected !== ''
+                && $provided !== ''
+                && hash_equals($expected, $provided)
+                && hash_equals($expected, trim((string) ($this->security['module4_demo_token'] ?? '')));
+            if ($expected === '' || (!$localFallback && ($provided === '' || !hash_equals($expected, $provided)))) {
+                $this->json(['status' => 'error', 'message' => 'Missing or invalid Activity Points service token.'], 401);
+                return;
+            }
+
+            $studentId = trim((string) ($params['studentId'] ?? ''));
+            if ($studentId === '' || strlen($studentId) > 30) {
+                $this->json(['status' => 'error', 'message' => 'Invalid student identifier.'], 422);
+                return;
+            }
+
+            $summary = $this->pdo->prepare(
+                'SELECT student_id, COALESCE(SUM(points), 0) AS total_points, COUNT(*) AS attended_events FROM activity_points WHERE student_id=:student GROUP BY student_id'
+            );
+            $summary->execute(['student' => $studentId]);
+            $history = $this->pdo->prepare(
+                'SELECT p.points, p.reason, p.awarded_at, e.external_event_id, e.title, e.venue_name, e.starts_at FROM activity_points p JOIN module4_events e ON e.id=p.event_id WHERE p.student_id=:student ORDER BY p.awarded_at DESC'
+            );
+            $history->execute(['student' => $studentId]);
+            $this->json([
+                'status' => 'success',
+                'student_id' => $studentId,
+                'summary' => $summary->fetch() ?: ['student_id' => $studentId, 'total_points' => 0, 'attended_events' => 0],
+                'participation_history' => $history->fetchAll(),
+            ]);
+        });
+    }
+
+    /** Local adapter for Module 2's Approved Event API during same-app development. */
+    public function syncApprovedEvents(array $params = []): void
+    {
+        $this->executeProtected(function (): void {
+            if (!$this->serviceTokenValid('event_api_token')) {
+                $this->json(['status' => 'error', 'message' => 'Missing or invalid event service token.'], 401);
+                return;
+            }
+
+            $proposals = $this->pdo->query(
+                "SELECT id, request_id, proposer_user_id, proposer_name, title, description, event_date, venue, expected_attendance FROM event_proposals WHERE status='approved' ORDER BY id"
+            )->fetchAll();
+            $upsert = $this->pdo->prepare(
+                "INSERT INTO module4_events (external_event_id, request_id, title, description, venue_name, venue_capacity, starts_at, ends_at, organizer_user_id, organizer_name, registration_open_at, registration_close_at, ticket_price, points_awarded, status) VALUES (:external_id,:request_id,:title,:description,:venue,:capacity,:starts_at,:ends_at,:organizer_id,:organizer_name,:open_at,:close_at,0,5,'approved') ON DUPLICATE KEY UPDATE request_id=VALUES(request_id), title=VALUES(title), description=VALUES(description), venue_name=VALUES(venue_name), venue_capacity=VALUES(venue_capacity), starts_at=VALUES(starts_at), ends_at=VALUES(ends_at), organizer_user_id=VALUES(organizer_user_id), organizer_name=VALUES(organizer_name), registration_open_at=VALUES(registration_open_at), registration_close_at=VALUES(registration_close_at), status='approved'"
+            );
+            $synced = [];
+            foreach ($proposals as $proposal) {
+                $eventDate = (string) $proposal['event_date'];
+                $upsert->execute([
+                    'external_id' => (int) $proposal['id'], 'request_id' => $proposal['request_id'],
+                    'title' => $proposal['title'], 'description' => $proposal['description'],
+                    'venue' => $proposal['venue'], 'capacity' => (int) $proposal['expected_attendance'],
+                    'starts_at' => $eventDate . ' 09:00:00', 'ends_at' => $eventDate . ' 17:00:00',
+                    'organizer_id' => (int) $proposal['proposer_user_id'], 'organizer_name' => $proposal['proposer_name'],
+                    'open_at' => date('Y-m-d H:i:s', strtotime($eventDate . ' -30 days 09:00:00')),
+                    'close_at' => date('Y-m-d H:i:s', strtotime($eventDate . ' -1 day 23:59:59')),
+                ]);
+                $synced[] = ['external_event_id' => (int) $proposal['id'], 'request_id' => $proposal['request_id'], 'title' => $proposal['title']];
+            }
+            $this->json(['status' => 'success', 'synced_count' => count($synced), 'events' => $synced]);
+        });
+    }
+
+    private function requireActor(array $roles): array
+    {
+        $auth = new AuthorizationService();
+        $user = $auth->getIdentityProvider()->getCurrentUser();
+        if ($user !== null) {
+            if (!$user->hasRole(...$roles)) throw new \App\Security\AuthorizationException('Your Module 1 role is not allowed to perform this action.');
+            return ['id'=>$user->getUserId(),'name'=>$user->getDisplayName(),'source'=>'module1'];
+        }
+        if (strtolower((string)($this->security['app_env'] ?? 'production')) !== 'local' || !$this->isLoopback() || trim((string)($this->security['module4_demo_token'] ?? '')) === '') {
+            throw new \App\Security\AuthenticationException('Module 1 authentication is required. Local demo fallback is disabled.');
+        }
+        // Keep the token in a header so reading JSON request bodies remains safe.
+        $provided = trim((string)($_SERVER['HTTP_X_TARHUB_MODULE4_DEMO_TOKEN'] ?? ''));
+        if (!hash_equals((string)$this->security['module4_demo_token'], $provided)) throw new \App\Security\AuthenticationException('Missing or invalid local Module 4 demo token.');
+        return ['id'=>(int)($this->security['module4_demo_user_id'] ?? 900001),'name'=>'Local Module 4 Demo User','source'=>'demo'];
+    }
+
+    private function isLoopback(): bool
+    {
+        if (!empty($_SERVER['HTTP_X_FORWARDED_FOR']) || !empty($_SERVER['HTTP_FORWARDED'])) return false;
+        return PHP_SAPI === 'cli' || in_array((string)($_SERVER['REMOTE_ADDR'] ?? ''), ['127.0.0.1','::1'], true);
+    }
+
+    private function serviceTokenValid(string $configKey): bool
+    {
+        $expected = trim((string) ($this->security[$configKey] ?? ''));
+        $provided = trim((string) ($_SERVER['HTTP_X_TARHUB_SERVICE_TOKEN'] ?? ''));
+        if ($expected !== '' && $provided !== '' && hash_equals($expected, $provided)) return true;
+        return strtolower((string) ($this->security['app_env'] ?? 'production')) === 'local'
+            && $this->isLoopback()
+            && $provided !== ''
+            && trim((string) ($this->security['module4_demo_token'] ?? '')) !== ''
+            && hash_equals((string) $this->security['module4_demo_token'], $provided);
+    }
+}
