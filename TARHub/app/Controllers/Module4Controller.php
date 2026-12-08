@@ -170,6 +170,39 @@ final class Module4Controller extends BaseController
         });
     }
 
+    /** Local adapter for Module 2's Approved Event API during same-app development. */
+    public function syncApprovedEvents(array $params = []): void
+    {
+        $this->executeProtected(function (): void {
+            if (!$this->serviceTokenValid('event_api_token')) {
+                $this->json(['status' => 'error', 'message' => 'Missing or invalid event service token.'], 401);
+                return;
+            }
+
+            $proposals = $this->pdo->query(
+                "SELECT id, request_id, proposer_user_id, proposer_name, title, description, event_date, venue, expected_attendance FROM event_proposals WHERE status='approved' ORDER BY id"
+            )->fetchAll();
+            $upsert = $this->pdo->prepare(
+                "INSERT INTO module4_events (external_event_id, request_id, title, description, venue_name, venue_capacity, starts_at, ends_at, organizer_user_id, organizer_name, registration_open_at, registration_close_at, ticket_price, points_awarded, status) VALUES (:external_id,:request_id,:title,:description,:venue,:capacity,:starts_at,:ends_at,:organizer_id,:organizer_name,:open_at,:close_at,0,5,'approved') ON DUPLICATE KEY UPDATE request_id=VALUES(request_id), title=VALUES(title), description=VALUES(description), venue_name=VALUES(venue_name), venue_capacity=VALUES(venue_capacity), starts_at=VALUES(starts_at), ends_at=VALUES(ends_at), organizer_user_id=VALUES(organizer_user_id), organizer_name=VALUES(organizer_name), registration_open_at=VALUES(registration_open_at), registration_close_at=VALUES(registration_close_at), status='approved'"
+            );
+            $synced = [];
+            foreach ($proposals as $proposal) {
+                $eventDate = (string) $proposal['event_date'];
+                $upsert->execute([
+                    'external_id' => (int) $proposal['id'], 'request_id' => $proposal['request_id'],
+                    'title' => $proposal['title'], 'description' => $proposal['description'],
+                    'venue' => $proposal['venue'], 'capacity' => (int) $proposal['expected_attendance'],
+                    'starts_at' => $eventDate . ' 09:00:00', 'ends_at' => $eventDate . ' 17:00:00',
+                    'organizer_id' => (int) $proposal['proposer_user_id'], 'organizer_name' => $proposal['proposer_name'],
+                    'open_at' => date('Y-m-d H:i:s', strtotime($eventDate . ' -30 days 09:00:00')),
+                    'close_at' => date('Y-m-d H:i:s', strtotime($eventDate . ' -1 day 23:59:59')),
+                ]);
+                $synced[] = ['external_event_id' => (int) $proposal['id'], 'request_id' => $proposal['request_id'], 'title' => $proposal['title']];
+            }
+            $this->json(['status' => 'success', 'synced_count' => count($synced), 'events' => $synced]);
+        });
+    }
+
     private function requireActor(array $roles): array
     {
         $auth = new AuthorizationService();
@@ -191,5 +224,17 @@ final class Module4Controller extends BaseController
     {
         if (!empty($_SERVER['HTTP_X_FORWARDED_FOR']) || !empty($_SERVER['HTTP_FORWARDED'])) return false;
         return PHP_SAPI === 'cli' || in_array((string)($_SERVER['REMOTE_ADDR'] ?? ''), ['127.0.0.1','::1'], true);
+    }
+
+    private function serviceTokenValid(string $configKey): bool
+    {
+        $expected = trim((string) ($this->security[$configKey] ?? ''));
+        $provided = trim((string) ($_SERVER['HTTP_X_TARHUB_SERVICE_TOKEN'] ?? ''));
+        if ($expected !== '' && $provided !== '' && hash_equals($expected, $provided)) return true;
+        return strtolower((string) ($this->security['app_env'] ?? 'production')) === 'local'
+            && $this->isLoopback()
+            && $provided !== ''
+            && trim((string) ($this->security['module4_demo_token'] ?? '')) !== ''
+            && hash_equals((string) $this->security['module4_demo_token'], $provided);
     }
 }
