@@ -11,7 +11,7 @@ namespace app\Controllers;
 /**
  * Description of AuthController
  *
- * @author Acer
+ * @author Loh Sin Yung
  */
 
 use App\Services\AuthService;

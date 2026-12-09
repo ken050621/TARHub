@@ -8,7 +8,7 @@
 /**
  * Description of MemberController
  *
- * @author Acer
+ * @author Loh Sin Yung
  */
 declare(strict_types=1);
 
