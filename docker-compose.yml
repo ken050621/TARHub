@@ -5,7 +5,7 @@ services:
       dockerfile: Dockerfile
     container_name: tarhub-app
     ports:
-      - "8000:80"
+      - "${TARHUB_APP_PORT:-8000}:80"
     environment:
       TARHUB_APP_ENV: local
       TARHUB_APP_URL: http://127.0.0.1
@@ -45,7 +45,7 @@ services:
     image: phpmyadmin:latest
     container_name: tarhub-phpmyadmin
     ports:
-      - "8080:80"
+      - "${TARHUB_PMA_PORT:-8081}:80"
     environment:
       PMA_HOST: db
       PMA_USER: tarhub
