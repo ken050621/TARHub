@@ -72,7 +72,7 @@ flowchart TD
 ```
 
 ### Workflow Rules
-1. **Idempotent Financial Clearance & Auto-Budget Allocation:** Admin configures each approved society's term `SocietyAccount` (`semester_pool_cap` & `opening_balance`). Before Module 3 publishes an event, it calls Module 5's `POST /api/v1/financial-clearance` (idempotent via `ClearanceApiLog`). Upon successful publish with `requested_budget > 0`, `ProposalService::publishEvent()` automatically creates the event's `EventBudget` ceiling under InnoDB pessimistic row locking (`SELECT ... FOR UPDATE`), so members can immediately submit claims.
+1. **Idempotent Financial Clearance & Auto-Budget Allocation:** Admin configures each approved society's term `SocietyAccount` (`semester_pool_cap` & `opening_balance`). Before publication, Module 3 calls Module 5's `POST /api/v1/financial-clearance` to check the uncommitted semester pool (idempotent per request ID via `ClearanceApiLog`). For `requested_budget > 0`, publication and the `EventBudget` allocation commit together after rechecking the cap under InnoDB row locks. A failed publication leaves the event in draft. Cancellation releases only the uncommitted amount. Approved and reimbursed claims still count against the semester cap.
 2. **Event Budget & Line-Item Invariants:** Society Owners/Co-Organizers manage ceilings and category splits (`Category Split / Edit` modal) under InnoDB row locking, enforcing 4 invariants:
    - Total active event ceilings ≤ `SocietyAccount.semesterPoolCap`.
    - Reduced ceiling ≥ committed spend (approved + reimbursed claims).
@@ -102,7 +102,7 @@ flowchart TD
   - **FR-M1-02 (Profile & Attendance History):** Edit bio, contact details, and interest tags (`/profile`); view verified event attendance history (via Module 4 API).
   - **FR-M1-03 (5-Step Society Creation Wizard & Proposal Tracker):** Any logged-in `User` creates societies via `/societies/create` (5-step Meetup-style wizard: Name, Category, Location, Description, Review & Save Draft/Submit) and tracks them in `/societies/proposals` (Edit Draft, Submit for Review, Unsubmit back to Draft, Delete Draft). **Admin Draft Privacy Guard:** Admin only views/controls submitted (`pending_approval`) or reviewed proposals. Drafts remain private to the creator. Creators can edit and resubmit rejected proposals for review. On rejection, the proposer receives an in-app notification containing the admin comment when one was supplied.
   - **FR-M1-04 (Roster Approval, Co-Organizer Delegation & Manage Portal):** Users apply to join approved societies (`pending`); Owners/Co-Organizers approve (`active`) or reject (`rejected`) in `/manage/{societyId}` (unified portal with persistent left sidebar & multi-society switcher). Society Owners appoint or revoke **Co-Organizers**.
-  - **FR-M1-05 (Admin Governance Console):** Admin (`/admin`) suspends/reactivates user accounts, approves, requests revision of, or rejects submitted society proposals, can add a rejection comment, configures society semester budget pool caps, and manages global categories & campus venues.
+  - **FR-M1-05 (Admin Governance Console):** Admin (`/admin`) suspends/reactivates student accounts, approves, requests revision of, or rejects submitted society proposals, can add an optional review comment, configures society semester budget pool caps, and manages global categories & campus venues. Suspended accounts lose access on their next request. A revision request sets `revision_requested` and notifies the proposer, who can edit and resubmit. Deactivated venues stay on historical records and cannot be used to publish new on-campus events.
 - **ORM Entity Classes (Object References):** `User`, `Society` (`owner: User`), `SocietyMembership` (`user: User`, `society: Society`), `SocietyApprovalLog` (`society: Society`, `actor: User`).
 - **Unique Design Pattern — Factory Method:** `AccountContextFactory` instantiates `GuestContext`, `MemberContext`, `SocietyOwnerContext`, or `AdminContext` to dynamically provide role-scoped navigation capabilities.
 - **Software Security (2 Unique Mitigations):**
@@ -141,9 +141,9 @@ flowchart TD
 
 - **Implemented Functions:**
   - **FR-M3-01 (Society-Scoped Event Creation Modal):** Owners and Co-Organizers of an Admin-approved society create draft or immediately-published events via the **`+ Create Event` modal** accessible from anywhere in the Manage Society Portal left sidebar (`/manage/{societyId}/events`).
-  - **FR-M3-02 (Audience Access Policy & Pricing):** Configure each event as `Public (All TAR UMT Students)` or `Members Only (Approved Society Members Only)`, `On-Campus` or `Online`, and `Free` or `Paid`.
-  - **FR-M3-03 (Campus Venue Registry & Clash Detection):** Admin maintains the TAR UMT Campus Venue Registry; `VenueClashHandler` performs real-time overlap detection to block double-booking on-campus venues.
-  - **FR-M3-04 (Financial Clearance, Auto-Budget & Cancellation Release):** Publishing validates uncommitted funds via Module 5's idempotent `POST /api/v1/financial-clearance` and auto-allocates the event's `EventBudget`; cancelling an event notifies attendees (Module 2) and releases uncommitted budget (`POST /api/v1/treasury/events/{eventId}/release-budget`).
+  - **FR-M3-02 (Audience Access Policy & Pricing):** Configure each event as `Public (All TAR UMT Students)` or `Members Only (Approved Society Members Only)`, `On-Campus` or `Online`, and `Free` or `Paid`. Online events can publish without a campus venue.
+  - **FR-M3-03 (Campus Venue Registry & Clash Detection):** Admin maintains the TAR UMT Campus Venue Registry. An on-campus event needs an active venue with sufficient capacity. `VenueClashHandler` rechecks overlaps under a venue row lock before publication. Online events do not reserve a venue slot.
+  - **FR-M3-04 (Financial Clearance, Auto-Budget & Cancellation Release):** Publishing validates uncommitted funds via Module 5's idempotent `POST /api/v1/financial-clearance` and commits the `EventBudget` with the publication. Cancelling a published event records the cancellation, notifies attendees (Module 2), and releases the uncommitted budget (`POST /api/v1/treasury/events/{eventId}/release-budget`) in one transaction. Repeating a successful publish or cancel leaves the original result intact.
   - **FR-M3-05 (Event Audit Trail):** Every draft creation, publication (with clearance status), and cancellation writes an immutable `EventAuditLog`.
 - **ORM Entity Classes (Object References):** `Event` (`society: Society`, `venue: Venue`, `category: Category`, `createdBy: User`), `Venue`, `EventAuditLog` (`event: Event`, `actor: User`).
 - **Unique Design Pattern — Chain of Responsibility:** Routes every publish request sequentially through `SocietyOwnershipHandler` → `VenueClashHandler` → `FinancialClearanceHandler` → `EventPublishHandler`.
@@ -207,7 +207,7 @@ flowchart TD
 | **NFR-04** | **Security & Privacy** | At least two distinct threat-mitigation pairs per team member, with unique credited mitigations in addition to baseline DTO validation and Doctrine parameterized queries. Secrets stay in gitignored `config/encryption.key` and `*.local.php`. |
 | **NFR-05** | **UI/UX & Zero-Refresh Craft** | Built with **Impeccable** design craft (`DESIGN.md`, unified TARHub Rose `#F64060` / Charcoal `#111318` / Campus Indigo `#335C9E` OKLCH tokens in `tokens.css`, WCAG AA contrast), Meetup-inspired responsive layouts, custom icons/illustrations, and zero-refresh AJAX navigation (`ajax.js`). |
 | **NFR-06** | **Financial Precision & Integrity** | All monetary computations use **BCMath** (`MoneyMath`, scale 2) and InnoDB ACID transactions with row-level locking (`PESSIMISTIC_WRITE`). |
-| **NFR-07** | **Performance & Concurrency** | Pages render in < 300ms locally on XAMPP PHP 8.4 + MySQL; PHP `cli-server` deadlocks are avoided via in-process IFA routing (`InternalApiClient`) while Apache/XAMPP uses live cURL HTTP. |
+| **NFR-07** | **Performance & Concurrency** | Pages render in < 300ms locally on XAMPP PHP 8.4 + MySQL. The PHP `cli-server` uses in-process IFA routing (`InternalApiClient`). Apache/XAMPP normally uses cURL HTTP. Module 3 cancellation dispatches the budget release and notification IFA calls through the local router so they share the cancellation transaction. |
 | **NFR-08** | **Academic & Verification Readiness** | Complete seed/sync scripts (`scripts/seed.php`, `scripts/sync_categories.php`), PHPUnit test suite (`tests/TarhubCoreTest.php`), and clear per-module file ownership for 5 team members. |
 
 ---
@@ -259,6 +259,8 @@ All paths below are relative to the `TARHub/` application root.
 
 ### 8.2 Module 1 — Identity, Access Control & Society Governance
 
+Existing v2 databases must apply `database/migrations/20261211_society_location.sql` before deploying the updated wizard. Existing societies keep their records and receive the default TAR UMT Setapak location. New databases created from Doctrine metadata already include the column.
+
 | Layer | File Path | Responsibility / Function |
 | :--- | :--- | :--- |
 | Web Controllers | `src/Controller/Web/AuthController.php` | Login, Register, Logout, Profile (`GET /auth/check-email` live uniqueness API) |
@@ -290,12 +292,15 @@ All paths below are relative to the `TARHub/` application root.
 
 ### 8.4 Module 3 — Society Portal Event Management & Campus Venue Scheduling
 
+Existing v2 databases must apply `database/migrations/20261211_online_event_venue.sql` before deploying online event creation. It makes the campus venue optional for online events and retains existing venue links. Fresh Doctrine schemas already support the nullable column.
+
 | Layer | File Path | Responsibility / Function |
 | :--- | :--- | :--- |
 | Web Controller | `src/Controller/Web/ProposalController.php` | `/manage/{societyId}/events`, create event (`POST`), publish draft, cancel & release budget |
 | API Controller | `src/Controller/Api/EventApiController.php` | `GET /api/v1/events/published`, `GET /api/v1/events/{eventId}/policy` |
 | DTOs | `src/DTO/Request/CreateEventRequestDTO.php`; `src/DTO/Response/EventSummaryResponseDTO.php` | Validated event creation payload & IFA event summary DTO |
 | Service | `src/Service/Proposal/ProposalService.php` | Event creation, Chain of Responsibility publish pipeline, auto-allocation of `EventBudget`, cancellation + budget release |
+| Service | `src/Service/Proposal/VenueService.php` | Campus venue creation and activation controls used by the Admin Console |
 | Design Pattern (Chain) | `src/Pattern/Chain/AbstractProposalHandler.php`, `ProposalContext.php`, `SocietyOwnershipHandler.php`, `VenueClashHandler.php`, `FinancialClearanceHandler.php`, `EventPublishHandler.php` | Sequential validation pipeline before publishing |
 | Security | `src/Security/CsrfGuard.php` | Synchronizer anti-CSRF token generation, verification, and rotation (paired with IDOR ownership guard) |
 | Repository | `src/Repository/EventRepository.php` | Published event listing, society event listing, real-time venue time-slot clash detection |
