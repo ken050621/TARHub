@@ -60,8 +60,8 @@ final readonly class SocietyService
         if ($society === null || (int) $society->getOwner()->getId() !== $userId) {
             throw WebException::forbidden('Only the society creator can submit this draft.');
         }
-        if (!in_array($society->getStatus(), ['draft', 'rejected'], true)) {
-            throw WebException::conflict('Only draft or rejected societies can be submitted.');
+        if (!$society->canEditProposal()) {
+            throw WebException::conflict('Only editable proposals can be submitted for review.');
         }
 
         $society->setStatus('pending_approval');
@@ -92,7 +92,7 @@ final readonly class SocietyService
         if ($society === null || (int) $society->getOwner()->getId() !== $userId) {
             throw WebException::forbidden('Only the society creator can edit this draft.');
         }
-        if (!in_array($society->getStatus(), ['draft', 'rejected'], true)) {
+        if (!$society->canEditProposal()) {
             throw WebException::conflict('Unsubmit this proposal back to Draft before editing.');
         }
 
@@ -120,7 +120,7 @@ final readonly class SocietyService
         if ($society === null || (int) $society->getOwner()->getId() !== $userId) {
             throw WebException::forbidden('Only the society creator can delete this draft.');
         }
-        if (!in_array($society->getStatus(), ['draft', 'rejected'], true)) {
+        if (!$society->canEditProposal()) {
             throw WebException::conflict('Unsubmit this proposal back to Draft before deleting.');
         }
 
@@ -130,7 +130,7 @@ final readonly class SocietyService
 
     public function adminReviewSociety(int $adminId, int $societyId, string $decision, string $remarks = ''): Society
     {
-        if (!in_array($decision, ['approved', 'rejected', 'deactivated'], true)) {
+        if (!in_array($decision, ['approved', 'rejected', 'revision_requested', 'deactivated'], true)) {
             throw WebException::unprocessable('Invalid admin review decision.');
         }
         /** @var User|null $admin */
@@ -140,8 +140,29 @@ final readonly class SocietyService
         if ($admin === null || !$admin->isAdmin() || $society === null) {
             throw WebException::forbidden('Admin privileges and valid society required.');
         }
-        if ($society->getStatus() === 'draft') {
-            throw WebException::conflict('Draft societies have not been submitted for Admin review.');
+        $allowed = match ($society->getStatus()) {
+            'pending_approval' => ['approved', 'rejected', 'revision_requested'],
+            'approved' => ['deactivated'],
+            'deactivated' => ['approved'],
+            default => [],
+        };
+        if (!in_array($decision, $allowed, true)) {
+            throw WebException::conflict('This proposal is no longer awaiting that decision.');
+        }
+
+        $remarks = trim($remarks);
+        $message = "Your society '{$society->getName()}' was marked '{$decision}' by TAR UMT Admin.";
+        $title = 'Society Application ' . ucfirst($decision);
+        if ($decision === 'rejected' || $decision === 'revision_requested') {
+            if (!mb_check_encoding($remarks, 'UTF-8') || mb_strlen($remarks, 'UTF-8') > 1000) {
+                throw WebException::unprocessable('Enter a valid review comment of 1,000 characters or fewer.');
+            }
+            $title = $decision === 'rejected' ? 'Society Application Rejected' : 'Society Application Revision Requested';
+            $outcome = $decision === 'rejected' ? 'was rejected' : 'needs revision';
+            $message = "Your society proposal '{$society->getName()}' {$outcome}. You can edit and resubmit it.";
+            if ($remarks !== '') {
+                $message .= ' Admin comment: ' . $remarks;
+            }
         }
 
         $society->setStatus($decision);
@@ -160,8 +181,8 @@ final readonly class SocietyService
         $this->apiClient?->post('/api/v1/notifications/dispatch', [
             'targetType' => 'USERS',
             'userIds'    => [(int) $society->getOwner()->getId()],
-            'title'      => 'Society Application ' . ucfirst($decision),
-            'message'    => "Your society '{$society->getName()}' was marked '{$decision}' by TAR UMT Admin.",
+            'title'      => $title,
+            'message'    => $message,
         ]);
 
         return $society;
@@ -188,18 +209,21 @@ final readonly class SocietyService
         return $membership;
     }
 
-    public function reviewMembership(int $actorId, int $membershipId, string $decision): SocietyMembership
+    public function reviewMembership(int $actorId, int $membershipId, string $decision, ?int $societyId = null): SocietyMembership
     {
         if (!in_array($decision, ['active', 'rejected'], true)) {
             throw WebException::unprocessable('Decision must be active or rejected.');
         }
         /** @var SocietyMembership|null $membership */
         $membership = $this->em->find(SocietyMembership::class, $membershipId);
-        if ($membership === null) {
+        if ($membership === null || ($societyId !== null && $membership->getSociety()->getId() !== $societyId)) {
             throw WebException::notFound('Membership application not found.');
         }
 
         $this->assertOrganizer($actorId, (int) $membership->getSociety()->getId());
+        if ($membership->getStatus() !== 'pending') {
+            throw WebException::conflict('Only pending membership applications can be reviewed.');
+        }
         $membership->setStatus($decision);
         $this->em->flush();
 
@@ -213,11 +237,12 @@ final readonly class SocietyService
         return $membership;
     }
 
-    public function setCoOrganizer(int $ownerId, int $membershipId, bool $grant): SocietyMembership
+    public function setCoOrganizer(int $ownerId, int $membershipId, bool $grant, ?int $societyId = null): SocietyMembership
     {
         /** @var SocietyMembership|null $membership */
         $membership = $this->em->find(SocietyMembership::class, $membershipId);
-        if ($membership === null || $membership->getStatus() !== 'active') {
+        if ($membership === null || $membership->getStatus() !== 'active'
+            || ($societyId !== null && $membership->getSociety()->getId() !== $societyId)) {
             throw WebException::notFound('Active society member not found.');
         }
         if ($membership->getMemberRole() === 'owner') {
@@ -238,7 +263,7 @@ final readonly class SocietyService
             'society' => $societyId,
             'status'  => 'active',
         ]);
-        if ($m === null || !$m->isOrganizer()) {
+        if ($m === null || !$m->isOrganizer() || $m->getSociety()->getStatus() !== 'approved') {
             throw WebException::forbidden('Society Owner or Co-Organizer access required.');
         }
         return $m;
@@ -252,7 +277,7 @@ final readonly class SocietyService
             'society' => $societyId,
             'status'  => 'active',
         ]);
-        if ($m === null || !$m->isOwner()) {
+        if ($m === null || !$m->isOwner() || $m->getSociety()->getStatus() !== 'approved') {
             throw WebException::forbidden('Strict Society Owner access required.');
         }
         return $m;

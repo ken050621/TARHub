@@ -57,12 +57,13 @@ final readonly class AdminController extends Controller
     public function reviewSociety(string $id): null
     {
         $admin = $this->requireUser();
+        $decision = $this->postString('decision');
         try {
             (new SocietyService($this->em, $this->apiClient))->adminReviewSociety(
                 $admin['id'],
                 (int) $id,
-                $this->postString('decision'),
-                $this->postString('remarks')
+                $decision,
+                in_array($decision, ['rejected', 'revision_requested'], true) ? $this->postString('remarks') : ''
             );
             SessionManager::flash('success', 'Society registration status updated.');
         } catch (WebException $e) {

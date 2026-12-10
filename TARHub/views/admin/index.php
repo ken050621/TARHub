@@ -1,4 +1,5 @@
 <?php
+/** Author: TARHub Team (Module 1 & 3) */
 /** @var callable(mixed): string $e */
 /** @var callable(): string $csrf */
 /** @var list<\App\Entity\Auth\User> $users */
@@ -37,12 +38,15 @@
                             <form action="/admin/societies/<?= $e($s->getId()) ?>/review" method="POST" style="display:flex;gap:4px;flex-wrap:wrap;">
                                 <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
                                 <?php if ($st === 'pending_approval'): ?>
+                                    <label for="rejection-comment-<?= $e($s->getId()) ?>">Comment for revision or rejection (optional)</label>
+                                    <textarea id="rejection-comment-<?= $e($s->getId()) ?>" name="remarks" class="form-control" rows="2" maxlength="1000"></textarea>
                                     <button name="decision" value="approved" class="btn btn-teal btn-sm">Approve</button>
+                                    <button name="decision" value="revision_requested" class="btn btn-outline btn-sm">Request Revision</button>
                                     <button name="decision" value="rejected" class="btn btn-outline btn-sm">Reject</button>
                                 <?php elseif ($st === 'approved'): ?>
                                     <button name="decision" value="deactivated" class="btn btn-danger btn-sm">Deactivate</button>
-                                <?php else: ?>
-                                    <button name="decision" value="approved" class="btn btn-outline btn-sm">Approve</button>
+                                <?php elseif ($st === 'deactivated'): ?>
+                                    <button name="decision" value="approved" class="btn btn-outline btn-sm">Reactivate</button>
                                 <?php endif; ?>
                             </form>
                         </td>
