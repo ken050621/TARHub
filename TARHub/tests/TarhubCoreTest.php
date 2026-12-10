@@ -37,6 +37,7 @@ use App\Pattern\Strategy\TicketPricingResolver;
 use App\Security\AesGcmCipher;
 use App\Security\Argon2Hasher;
 use App\Security\FileUploadGuard;
+use App\Security\LocalRedirect;
 use App\Security\QrHmacSigner;
 use App\Service\Discovery\DiscoveryService;
 use App\Utils\DataMasker;
@@ -196,6 +197,17 @@ final class TarhubCoreTest extends TestCase
             'password'         => 'StrongPass1!',
             'confirm_password' => 'DifferentPass1!',
         ]);
+    }
+
+    public function testLoginRedirectAllowsOnlySafeLocalPaths(): void
+    {
+        $this->assertSame('/events?q=music', LocalRedirect::sanitize('/events?q=music'));
+        $this->assertSame('/home', LocalRedirect::sanitize('//attacker.example'));
+        $this->assertSame('/home', LocalRedirect::sanitize('/\\attacker.example'));
+        $this->assertSame('/home', LocalRedirect::sanitize('/%2f%2fattacker.example'));
+        $this->assertSame('/home', LocalRedirect::sanitize('/%5c%5cattacker.example'));
+        $this->assertSame('/home', LocalRedirect::sanitize('https://attacker.example'));
+        $this->assertSame('/home', LocalRedirect::sanitize('/'));
     }
 
     public function testStrictAndSearchFiltersBothQueryAndLocation(): void

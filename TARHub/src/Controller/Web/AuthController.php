@@ -14,6 +14,7 @@ use App\Entity\Auth\User;
 use App\Exception\WebException;
 use App\Repository\UserRepository;
 use App\Router\Route;
+use App\Security\LocalRedirect;
 use App\Security\SessionManager;
 use App\Service\Auth\AuthService;
 
@@ -36,10 +37,7 @@ final readonly class AuthController extends Controller
     #[Route('POST', '/login', csrf: true)]
     public function login(): null
     {
-        $redirect = $this->postString('redirect', '/home');
-        if (!str_starts_with($redirect, '/') || str_starts_with($redirect, '//') || $redirect === '/') {
-            $redirect = '/home';
-        }
+        $redirect = LocalRedirect::sanitize($this->postString('redirect', '/home'));
 
         try {
             (new AuthService($this->em))->login(
