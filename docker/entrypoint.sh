@@ -13,13 +13,14 @@ fi
 mkdir -p "${APP_DIR}/storage/receipts" "${APP_DIR}/storage/uploads" "${APP_DIR}/storage/proxies"
 chown -R www-data:www-data "${APP_DIR}/storage"
 
-# 3. Auto-generate base64-encoded 32-byte AES-256-GCM encryption key if missing or invalid
+# 3. Auto-generate 'base64:<32-byte-key>' AES-256-GCM encryption key if missing or invalid
 php -r '
 $f = $argv[1];
-$valid = is_file($f) && ($raw = base64_decode(trim((string) file_get_contents($f)), true)) !== false && strlen($raw) === 32;
+$txt = is_file($f) ? trim((string) file_get_contents($f)) : "";
+$valid = str_starts_with($txt, "base64:") && ($raw = base64_decode(substr($txt, 7), true)) !== false && strlen($raw) === 32;
 if (!$valid) {
-    echo "[TARHub] Generating base64-encoded 32-byte AES-256-GCM encryption key...\n";
-    file_put_contents($f, base64_encode(random_bytes(32)) . "\n");
+    echo "[TARHub] Generating base64:-prefixed 32-byte AES-256-GCM encryption key...\n";
+    file_put_contents($f, "base64:" . base64_encode(random_bytes(32)));
 }
 ' "${APP_DIR}/config/encryption.key"
 chmod 640 "${APP_DIR}/config/encryption.key"
