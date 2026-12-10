@@ -1,0 +1,14 @@
+.git
+.gitignore
+TARHub/vendor
+TARHub/config/*.local.php
+TARHub/config/encryption.key
+TARHub/storage/receipts/*
+!TARHub/storage/receipts/.htaccess
+!TARHub/storage/receipts/.gitkeep
+TARHub/storage/uploads/*
+!TARHub/storage/uploads/.htaccess
+!TARHub/storage/uploads/.gitkeep
+TARHub/storage/proxies/*.php
+TARHub/.phpunit.result.cache
+*.log
