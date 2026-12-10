@@ -1,0 +1,61 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Author: TARHub Team (Module 4)
+ */
+
+namespace App\Entity\Ticketing;
+
+use App\Entity\Proposal\Event;
+use DateTimeImmutable;
+use Doctrine\ORM\Mapping as ORM;
+
+#[ORM\Entity]
+#[ORM\Table(name: 'promo_codes')]
+#[ORM\UniqueConstraint(name: 'uniq_event_promo', columns: ['event_id', 'code'])]
+class PromoCode
+{
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column(type: 'integer')]
+    private ?int $id = null;
+
+    #[ORM\ManyToOne(targetEntity: Event::class)]
+    #[ORM\JoinColumn(name: 'event_id', nullable: false, onDelete: 'CASCADE')]
+    private Event $event;
+
+    #[ORM\Column(type: 'string', length: 40)]
+    private string $code;
+
+    #[ORM\Column(name: 'discount_percent', type: 'integer')]
+    private int $discountPercent;
+
+    #[ORM\Column(name: 'max_uses', type: 'integer')]
+    private int $maxUses;
+
+    #[ORM\Column(name: 'used_count', type: 'integer')]
+    private int $usedCount = 0;
+
+    #[ORM\Column(name: 'expires_at', type: 'datetime_immutable')]
+    private DateTimeImmutable $expiresAt;
+
+    public function __construct(Event $event, string $code, int $discountPercent, int $maxUses, DateTimeImmutable $expiresAt)
+    {
+        $this->event = $event;
+        $this->code = strtoupper(trim($code));
+        $this->discountPercent = max(1, min(90, $discountPercent));
+        $this->maxUses = max(1, $maxUses);
+        $this->expiresAt = $expiresAt;
+    }
+
+    public function getId(): ?int { return $this->id; }
+    public function getEvent(): Event { return $this->event; }
+    public function getCode(): string { return $this->code; }
+    public function getDiscountPercent(): int { return $this->discountPercent; }
+    public function getMaxUses(): int { return $this->maxUses; }
+    public function getUsedCount(): int { return $this->usedCount; }
+    public function incrementUse(): void { $this->usedCount++; }
+    public function getExpiresAt(): DateTimeImmutable { return $this->expiresAt; }
+}
