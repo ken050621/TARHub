@@ -1,0 +1,132 @@
+@baseUrl = http://127.0.0.1:8000
+@apiKey = tarhub-dev-internal-key-change-me
+@ts = 2026-12-09%2023:30:00
+@tsRaw = 2026-12-09 23:30:00
+
+### MODULE 1 — Account & Society Context APIs
+
+# Get user role, capabilities, interest tags, and managed societies
+GET {{baseUrl}}/api/v1/users/1/context?requestID=M1-CTX-001&timeStamp={{ts}}
+X-TARHUB-API-KEY: {{apiKey}}
+
+# Check if a user is an active member, co-organizer, or owner of a society
+GET {{baseUrl}}/api/v1/societies/1/membership-check?userId=2&requestID=M1-MEM-001&timeStamp={{ts}}
+X-TARHUB-API-KEY: {{apiKey}}
+
+
+### MODULE 2 — Discovery & Notification Dispatch API
+
+# Dispatch notifications to specific users via Observer pattern
+POST {{baseUrl}}/api/v1/notifications/dispatch
+X-TARHUB-API-KEY: {{apiKey}}
+Content-Type: application/json
+
+{
+  "requestID": "M2-NOTIF-001",
+  "timeStamp": "{{tsRaw}}",
+  "targetType": "USERS",
+  "userIds": [1, 2],
+  "title": "API Smoke Test Notification",
+  "message": "Dispatched from test.http via Module 2 Observer API."
+}
+
+# Dispatch notifications to all active members of a society
+POST {{baseUrl}}/api/v1/notifications/dispatch
+X-TARHUB-API-KEY: {{apiKey}}
+Content-Type: application/json
+
+{
+  "requestID": "M2-NOTIF-002",
+  "timeStamp": "{{tsRaw}}",
+  "targetType": "SOCIETY_MEMBERS",
+  "societyId": 1,
+  "title": "Society Announcement",
+  "message": "Reminder: Weekly club meetup starts at 7 PM."
+}
+
+### MODULE 3 — Event Proposal & Policy APIs
+
+# List all published campus events
+GET {{baseUrl}}/api/v1/events/published?requestID=M3-PUB-001&timeStamp={{ts}}
+X-TARHUB-API-KEY: {{apiKey}}
+
+# Get access policy, pricing, venue, and budget details for one event
+GET {{baseUrl}}/api/v1/events/1/policy?requestID=M3-POL-001&timeStamp={{ts}}
+X-TARHUB-API-KEY: {{apiKey}}
+
+### MODULE 4 — Ticketing, Earnings & Attendance APIs
+
+# Calculate gross ticket revenue and paid count for a single event
+GET {{baseUrl}}/api/v1/tickets/revenue/1?requestID=M4-REV-001&timeStamp={{ts}}
+X-TARHUB-API-KEY: {{apiKey}}
+
+# Aggregate total paid ticket earnings across all events of a society
+GET {{baseUrl}}/api/v1/tickets/society-earnings/1?requestID=M4-EARN-001&timeStamp={{ts}}
+X-TARHUB-API-KEY: {{apiKey}}
+
+# Verify whether a user checked in at an event (gates verified reviews)
+GET {{baseUrl}}/api/v1/attendance/verify?userId=2&eventId=1&requestID=M4-ATT-001&timeStamp={{ts}}
+X-TARHUB-API-KEY: {{apiKey}}
+
+# Get a user's verified event check-in participation history
+GET {{baseUrl}}/api/v1/users/2/event-history?requestID=M4-HIST-001&timeStamp={{ts}}
+X-TARHUB-API-KEY: {{apiKey}}
+
+# List confirmed attendee user IDs for an event
+GET {{baseUrl}}/api/v1/events/1/attendees?requestID=M4-LIST-001&timeStamp={{ts}}
+X-TARHUB-API-KEY: {{apiKey}}
+
+### MODULE 5 — Treasury & Financial Clearance APIs
+
+# Request idempotent financial clearance before publishing an event (1st call: replay=false)
+POST {{baseUrl}}/api/v1/financial-clearance
+X-TARHUB-API-KEY: {{apiKey}}
+Content-Type: application/json
+
+{
+  "requestID": "M5-CLR-TEST-001",
+  "timeStamp": "{{tsRaw}}",
+  "request_id": "M5-CLR-TEST-001",
+  "external_society_id": 1,
+  "external_event_id": 1,
+  "requested_amount": "50.00"
+}
+
+# Replay same request_id to verify idempotency (2nd call: replay=true)
+POST {{baseUrl}}/api/v1/financial-clearance
+X-TARHUB-API-KEY: {{apiKey}}
+Content-Type: application/json
+
+{
+  "requestID": "M5-CLR-TEST-001",
+  "timeStamp": "{{tsRaw}}",
+  "request_id": "M5-CLR-TEST-001",
+  "external_society_id": 1,
+  "external_event_id": 1,
+  "requested_amount": "50.00"
+}
+
+###
+
+# Retrieve recent financial clearance audit logs
+GET {{baseUrl}}/api/v1/clearance-logs?requestID=M5-LOGS-001&timeStamp={{ts}}
+X-TARHUB-API-KEY: {{apiKey}}
+
+# Release uncommitted budget funds when an event is cancelled
+POST {{baseUrl}}/api/v1/treasury/events/999/release-budget
+X-TARHUB-API-KEY: {{apiKey}}
+Content-Type: application/json
+
+{
+  "requestID": "M5-REL-001",
+  "timeStamp": "{{tsRaw}}"
+}
+
+### SECURITY & IFA COMPLIANCE NEGATIVE CHECKS
+
+# Reject request with missing API key (expected: 401)
+GET {{baseUrl}}/api/v1/events/published?requestID=SEC-001&timeStamp={{ts}}
+
+# Reject request missing IFA requestID/timeStamp (expected: 400)
+GET {{baseUrl}}/api/v1/events/published
+X-TARHUB-API-KEY: {{apiKey}}
