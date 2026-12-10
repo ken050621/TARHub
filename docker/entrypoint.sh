@@ -13,13 +13,17 @@ fi
 mkdir -p "${APP_DIR}/storage/receipts" "${APP_DIR}/storage/uploads" "${APP_DIR}/storage/proxies"
 chown -R www-data:www-data "${APP_DIR}/storage"
 
-# 3. Auto-generate AES-256-GCM encryption key if missing
-if [ ! -f "${APP_DIR}/config/encryption.key" ]; then
-    echo "[TARHub] Generating AES-256-GCM encryption key..."
-    php -r 'file_put_contents($argv[1], random_bytes(32));' "${APP_DIR}/config/encryption.key"
-    chmod 640 "${APP_DIR}/config/encryption.key"
-    chown root:www-data "${APP_DIR}/config/encryption.key"
-fi
+# 3. Auto-generate base64-encoded 32-byte AES-256-GCM encryption key if missing or invalid
+php -r '
+$f = $argv[1];
+$valid = is_file($f) && ($raw = base64_decode(trim((string) file_get_contents($f)), true)) !== false && strlen($raw) === 32;
+if (!$valid) {
+    echo "[TARHub] Generating base64-encoded 32-byte AES-256-GCM encryption key...\n";
+    file_put_contents($f, base64_encode(random_bytes(32)) . "\n");
+}
+' "${APP_DIR}/config/encryption.key"
+chmod 640 "${APP_DIR}/config/encryption.key"
+chown root:www-data "${APP_DIR}/config/encryption.key"
 
 # 4. Wait for MySQL to accept connections
 echo "[TARHub] Waiting for MySQL (${TARHUB_DB_HOST:-db}:${TARHUB_DB_PORT:-3306})..."
