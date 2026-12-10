@@ -6,10 +6,17 @@ TARHub/config/database.local.php
 TARHub/config/security.local.php
 TARHub/config/encryption.key
 
-# Uploaded Receipt & Invoice Storage (Outside webroot)
+# Composer & Doctrine Proxies
+TARHub/vendor/
+TARHub/storage/proxies/*.php
+
+# Uploaded Receipt & Event Photo Storage
 TARHub/storage/receipts/*
 !TARHub/storage/receipts/.gitkeep
 !TARHub/storage/receipts/.htaccess
+TARHub/storage/uploads/*
+!TARHub/storage/uploads/.gitkeep
+!TARHub/storage/uploads/.htaccess
 
 # NetBeans IDE Local Private Metadata
 TARHub/nbproject/private/
@@ -18,3 +25,4 @@ TARHub/nbproject/private/
 .DS_Store
 Thumbs.db
 *.log
+TARHub/.phpunit.result.cache
