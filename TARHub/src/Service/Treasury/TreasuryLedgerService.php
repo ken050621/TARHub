@@ -122,7 +122,7 @@ final readonly class TreasuryLedgerService
                 'eventId'     => (string) $eid,
                 'eventTitle'  => $b->getEvent()->getTitle(),
                 'startDate'   => $b->getEvent()->getStartTime()->format('Y-m-d'),
-                'venueName'   => $b->getEvent()->getVenue()->getName(),
+                'venueName'   => $b->getEvent()->getVenueName(),
                 'ceiling'     => $b->getCeilingAmount(),
                 'ticketRev'   => $ticketRev,
                 'settledOut'  => $reimbursed,

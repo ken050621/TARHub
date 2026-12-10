@@ -27,7 +27,14 @@ final readonly class FinancialClearanceRequestDTO
         $reqId = trim((string) ($body['request_id'] ?? $fallbackRequestId));
         $societyId = (int) ($body['external_society_id'] ?? 0);
         $eventId = isset($body['external_event_id']) ? (int) $body['external_event_id'] : null;
-        $amount = MoneyMath::normalize($body['requested_amount'] ?? '0.00');
+        $rawAmount = $body['requested_amount'] ?? '';
+        if ($reqId === '' || strlen($reqId) > 64 || ($eventId !== null && $eventId <= 0)) {
+            throw WebException::unprocessable('Enter a request ID of up to 64 characters and a valid event ID if supplied.');
+        }
+        if (!is_scalar($rawAmount) || !preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', (string) $rawAmount)) {
+            throw WebException::unprocessable('Enter a valid requested amount with up to two decimal places.');
+        }
+        $amount = MoneyMath::normalize($rawAmount);
 
         if ($societyId <= 0) {
             throw WebException::unprocessable('external_society_id must be a positive integer.');

@@ -30,7 +30,7 @@ final class FinancialClearanceHandler extends AbstractProposalHandler
         }
 
         $resp = $this->apiClient->post('/api/v1/financial-clearance', [
-            'request_id'          => 'M3-EVT-' . ($event->getId() ?? 'NEW') . '-' . substr(hash('sha256', $event->getTitle() . $event->getRequestedBudget()), 0, 8),
+            'requestID'           => 'M3-EVT-' . $event->getId() . '-' . bin2hex(random_bytes(8)),
             'external_society_id' => (int) $event->getSociety()->getId(),
             'external_event_id'   => $event->getId(),
             'requested_amount'    => $event->getRequestedBudget(),

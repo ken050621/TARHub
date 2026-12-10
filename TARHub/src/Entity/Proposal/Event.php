@@ -30,8 +30,8 @@ class Event
     private Society $society;
 
     #[ORM\ManyToOne(targetEntity: Venue::class)]
-    #[ORM\JoinColumn(name: 'venue_id', nullable: false)]
-    private Venue $venue;
+    #[ORM\JoinColumn(name: 'venue_id', nullable: true)]
+    private ?Venue $venue;
 
     #[ORM\ManyToOne(targetEntity: Category::class)]
     #[ORM\JoinColumn(name: 'category_id', nullable: false)]
@@ -88,7 +88,7 @@ class Event
 
     public function __construct(
         Society $society,
-        Venue $venue,
+        ?Venue $venue,
         Category $category,
         User $createdBy,
         string $title,
@@ -119,7 +119,8 @@ class Event
 
     public function getId(): ?int { return $this->id; }
     public function getSociety(): Society { return $this->society; }
-    public function getVenue(): Venue { return $this->venue; }
+    public function getVenue(): ?Venue { return $this->venue; }
+    public function getVenueName(): string { return $this->mode === 'online' ? 'Online' : ($this->venue?->getName() ?? ''); }
     public function getCategory(): Category { return $this->category; }
     public function getCreatedBy(): User { return $this->createdBy; }
     public function getTitle(): string { return $this->title; }

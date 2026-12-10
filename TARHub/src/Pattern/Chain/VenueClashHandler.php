@@ -28,10 +28,17 @@ final class VenueClashHandler extends AbstractProposalHandler
         if ($event->getMode() === 'online') {
             return;
         }
+        $venue = $event->getVenue();
+        if ($venue === null || !$venue->isActive()) {
+            throw WebException::conflict('Choose an active campus venue before publishing.');
+        }
+        if ($event->getCapacity() > $venue->getCapacity()) {
+            throw WebException::conflict('The event capacity exceeds the venue limit.');
+        }
 
         /** @var EventRepository $eventRepo */
         $eventRepo = $this->em->getRepository(Event::class);
-        if ($eventRepo->hasVenueClash($event->getVenue(), $event->getStartTime(), $event->getEndTime(), $event->getId())) {
+        if ($eventRepo->hasVenueClash($venue, $event->getStartTime(), $event->getEndTime(), $event->getId())) {
             throw WebException::conflict('Venue clash detected: another published event is booked at this venue and time.');
         }
     }

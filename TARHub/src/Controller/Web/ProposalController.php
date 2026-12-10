@@ -66,7 +66,7 @@ final readonly class ProposalController extends Controller
     {
         $user = $this->requireUser();
         try {
-            (new ProposalService($this->em, $this->apiClient))->publishEvent((int) $eventId, $user['id']);
+            (new ProposalService($this->em, $this->apiClient))->publishEvent((int) $eventId, $user['id'], (int) $societyId);
             SessionManager::flash('success', 'Event published!');
         } catch (WebException $e) {
             SessionManager::flash('error', $e->getMessage());
@@ -82,6 +82,7 @@ final readonly class ProposalController extends Controller
             (new ProposalService($this->em, $this->apiClient))->cancelEvent(
                 (int) $eventId,
                 $user['id'],
+                (int) $societyId,
                 $this->postString('reason', 'Cancelled by society organizer')
             );
             SessionManager::flash('info', 'Event cancelled. Attendees notified and uncommitted budget released.');

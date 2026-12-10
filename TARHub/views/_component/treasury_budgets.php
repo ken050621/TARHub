@@ -69,7 +69,7 @@ $remainingEventBudget = max(0.0, $allocatedTotal - $totalCommitted);
             </div>
             <h3 style="margin:0 0 2px;font-size:1.02rem;"><?= $e($ev->getTitle()) ?></h3>
             <div class="muted" style="font-size:0.79rem;margin-bottom:12px;">
-                <?= $e($ev->getVenue()->getName()) ?> · M4 Ticket Rev: <strong class="mono">RM <?= $e($m4Rev) ?></strong>
+                <?= $e($ev->getVenueName()) ?> · M4 Ticket Rev: <strong class="mono">RM <?= $e($m4Rev) ?></strong>
             </div>
 
             <div class="grid-3" style="gap:8px;margin-bottom:10px;">
@@ -111,7 +111,7 @@ $remainingEventBudget = max(0.0, $allocatedTotal - $totalCommitted);
                     <div>
                         <div class="portal-eyebrow">BUD-<?= $bid ?> · <?= $e($ev->getStartTime()->format('Y-m-d')) ?></div>
                         <h3 style="margin:2px 0 0;font-size:1.14rem;"><?= $e($ev->getTitle()) ?></h3>
-                        <div class="muted" style="font-size:0.78rem;"><?= $e($ev->getVenue()->getName()) ?></div>
+                        <div class="muted" style="font-size:0.78rem;"><?= $e($ev->getVenueName()) ?></div>
                     </div>
                     <button type="button" class="p-modal-close" data-p-close aria-label="Close">×</button>
                 </div>

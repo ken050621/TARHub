@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+/** Author: TARHub Team */
+
 namespace App\Core;
 
 use App\Router\Router;
@@ -49,12 +51,15 @@ final class InternalApiClient
      * @param array<string, mixed> $payload
      * @return array<string, mixed>
      */
-    public function post(string $path, array $payload = []): array
+    public function post(string $path, array $payload = [], bool $shareTransaction = false): array
     {
         $payload['requestID'] ??= $this->generateRequestId();
         $payload['timeStamp'] ??= Clock::ifaTimestamp();
 
-        if ($this->shouldUseInProcess()) {
+        if ($shareTransaction && $this->inProcessRouter === null) {
+            throw new \LogicException('A shared transaction requires the local IFA router.');
+        }
+        if ($shareTransaction || $this->shouldUseInProcess()) {
             return $this->dispatchInProcess('POST', $path, [], $payload);
         }
 

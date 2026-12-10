@@ -25,7 +25,8 @@ use App\Pattern\Chain\VenueClashHandler;
 use App\Service\Auth\SocietyService;
 use App\Service\Treasury\BudgetAllocationService;
 use App\Utils\MoneyMath;
-use DateTimeImmutable;
+use Doctrine\DBAL\LockMode;
+use Doctrine\DBAL\TransactionIsolationLevel;
 use Doctrine\ORM\EntityManagerInterface;
 
 final readonly class ProposalService
@@ -43,11 +44,11 @@ final readonly class ProposalService
         /** @var Society|null $society */
         $society = $this->em->find(Society::class, $dto->societyId);
         /** @var Venue|null $venue */
-        $venue = $this->em->find(Venue::class, $dto->venueId);
+        $venue = $dto->mode === 'on-campus' && $dto->venueId !== null ? $this->em->find(Venue::class, $dto->venueId) : null;
         /** @var Category|null $category */
         $category = $this->em->find(Category::class, $dto->categoryId);
 
-        if ($actor === null || $society === null || $venue === null || $category === null) {
+        if ($actor === null || $society === null || $category === null || ($dto->mode === 'on-campus' && $venue === null)) {
             throw WebException::notFound('Society, campus venue, or category not found.');
         }
         if ($society->getStatus() !== 'approved') {
@@ -55,8 +56,8 @@ final readonly class ProposalService
         }
         (new SocietyService($this->em))->assertOrganizer($dto->actorId, $dto->societyId);
 
-        if ($dto->capacity > $venue->getCapacity()) {
-            throw WebException::unprocessable("Capacity exceeds venue limit ({$venue->getCapacity()}).");
+        if ($venue !== null && (!$venue->isActive() || $dto->capacity > $venue->getCapacity())) {
+            throw WebException::unprocessable("Choose an active venue with room for {$dto->capacity} attendees.");
         }
 
         $event = new Event(
@@ -76,76 +77,143 @@ final readonly class ProposalService
         );
 
         $this->em->persist($event);
+        $this->em->persist(new EventAuditLog($event, $actor, 'draft_created', 'Event draft saved in Society Portal.'));
         $this->em->flush();
 
         if ($dto->publishNow) {
-            $this->publishEvent((int) $event->getId(), $dto->actorId);
-        } else {
-            $this->em->persist(new EventAuditLog($event, $actor, 'draft_created', 'Event draft saved in Society Portal.'));
-            $this->em->flush();
+            try {
+                $this->publishEvent((int) $event->getId(), $dto->actorId, $dto->societyId);
+            } catch (WebException $e) {
+                throw WebException::conflict('Event saved as a draft. ' . $e->getMessage());
+            }
         }
 
         return $event;
     }
 
-    public function publishEvent(int $eventId, int $actorId): Event
+    public function publishEvent(int $eventId, int $actorId, int $societyId): Event
     {
-        /** @var Event|null $event */
-        $event = $this->em->find(Event::class, $eventId);
-        /** @var User|null $actor */
-        $actor = $this->em->find(User::class, $actorId);
-        if ($event === null || $actor === null) {
-            throw WebException::notFound('Event not found.');
+        [$event, $actor] = $this->findAuthorizedEvent($eventId, $actorId, $societyId);
+        if ($event->getStatus() === 'published') {
+            return $event;
+        }
+        $this->assertDraft($event);
+
+        $membership = $this->apiClient->get("/api/v1/societies/{$societyId}/membership-check", ['userId' => $actorId]);
+        if (($membership['status'] ?? null) !== 'S') {
+            throw WebException::conflict('Society membership verification is unavailable. Try again.');
+        }
+        if (empty($membership['data']['societyApproved']) || empty($membership['data']['isOrganizer'])) {
+            throw WebException::forbidden('An approved society organizer must publish the event.');
         }
 
         $chain = new SocietyOwnershipHandler($this->em);
         $chain
             ->setNext(new VenueClashHandler($this->em))
-            ->setNext(new FinancialClearanceHandler($this->apiClient))
-            ->setNext(new EventPublishHandler());
+            ->setNext(new FinancialClearanceHandler($this->apiClient));
 
         $ctx = new ProposalContext($event, $actorId, 'publish');
         $chain->handle($ctx);
 
-        $this->em->persist(new EventAuditLog($event, $actor, 'published', "Published (Clearance: {$ctx->clearanceStatus})."));
-        $this->em->flush();
+        return $this->withCurrentReads(function () use ($event, $actor, $actorId, $societyId, $ctx): Event {
+            $this->em->refresh($event, LockMode::PESSIMISTIC_WRITE);
+            $this->em->refresh($event->getSociety());
+            (new SocietyService($this->em))->assertOrganizer($actorId, $societyId);
+            if ($event->getStatus() === 'published') {
+                return $event;
+            }
+            $this->assertDraft($event);
 
-        if (MoneyMath::cmp($event->getRequestedBudget(), '0.00') > 0) {
-            (new BudgetAllocationService($this->em))->allocateOrUpdateCeiling(
-                (int) $event->getSociety()->getId(),
-                (int) $event->getId(),
-                $event->getRequestedBudget()
-            );
-        }
+            // Serialize bookings for the same venue, then check again under the lock.
+            $venue = $event->getVenue();
+            if ($event->getMode() === 'on-campus' && $venue !== null) {
+                $this->em->refresh($venue, LockMode::PESSIMISTIC_WRITE);
+            }
+            $venueCheck = new VenueClashHandler($this->em);
+            $venueCheck->setNext(new EventPublishHandler());
+            $venueCheck->handle($ctx);
 
-        return $event;
+            if (MoneyMath::cmp($event->getRequestedBudget(), '0.00') > 0) {
+                (new BudgetAllocationService($this->em))->allocateOrUpdateCeiling(
+                    $societyId,
+                    (int) $event->getId(),
+                    $event->getRequestedBudget(),
+                );
+            }
+            $this->em->persist(new EventAuditLog($event, $actor, 'published', "Published (Clearance: {$ctx->clearanceStatus})."));
+            return $event;
+        });
     }
 
-    public function cancelEvent(int $eventId, int $actorId, string $reason): Event
+    private function assertDraft(Event $event): void
     {
-        /** @var Event|null $event */
+        if ($event->getStatus() !== 'draft') {
+            throw WebException::conflict('Only draft events can be published.');
+        }
+    }
+
+    public function cancelEvent(int $eventId, int $actorId, int $societyId, string $reason): Event
+    {
+        [$event, $actor] = $this->findAuthorizedEvent($eventId, $actorId, $societyId);
+        $reason = trim($reason);
+        $reason = $reason === '' ? 'Cancelled by society organizer.' : $reason;
+        if (mb_strlen($reason, 'UTF-8') > 1000) {
+            throw WebException::unprocessable('Enter a cancellation reason of 1,000 characters or fewer.');
+        }
+
+        return $this->withCurrentReads(function () use ($event, $actor, $actorId, $societyId, $eventId, $reason): Event {
+            $this->em->refresh($event, LockMode::PESSIMISTIC_WRITE);
+            $this->em->refresh($event->getSociety());
+            (new SocietyService($this->em))->assertOrganizer($actorId, $societyId);
+            if ($event->getStatus() === 'cancelled') {
+                return $event;
+            }
+            if ($event->getStatus() !== 'published') {
+                throw WebException::conflict('Only published events can be cancelled.');
+            }
+
+            $event->setStatus('cancelled');
+            $this->em->persist(new EventAuditLog($event, $actor, 'cancelled', $reason));
+            $release = $this->apiClient->post("/api/v1/treasury/events/{$eventId}/release-budget", ['reason' => $reason], shareTransaction: true);
+            if (($release['status'] ?? null) !== 'S') {
+                throw WebException::conflict('Budget release failed. The event is still published.');
+            }
+
+            $notice = $this->apiClient->post('/api/v1/notifications/dispatch', [
+                'targetType' => 'EVENT_ATTENDEES',
+                'eventId'    => $eventId,
+                'title'      => 'Event Cancelled: ' . mb_substr($event->getTitle(), 0, 143, 'UTF-8'),
+                'message'    => "This event has been cancelled. Reason: {$reason}",
+            ], shareTransaction: true);
+            if (($notice['status'] ?? null) !== 'S') {
+                throw WebException::conflict('Attendee notification failed. The event is still published.');
+            }
+            return $event;
+        });
+    }
+
+    /** @return array{Event, User} */
+    private function findAuthorizedEvent(int $eventId, int $actorId, int $societyId): array
+    {
         $event = $this->em->find(Event::class, $eventId);
-        /** @var User|null $actor */
         $actor = $this->em->find(User::class, $actorId);
-        if ($event === null || $actor === null) {
+        if ($event === null || $actor === null || $event->getSociety()->getId() !== $societyId) {
             throw WebException::notFound('Event not found.');
         }
-        if (!$actor->isAdmin()) {
-            (new SocietyService($this->em))->assertOrganizer($actorId, (int) $event->getSociety()->getId());
+        (new SocietyService($this->em))->assertOrganizer($actorId, $societyId);
+        return [$event, $actor];
+    }
+
+    /** @param callable(): Event $operation */
+    private function withCurrentReads(callable $operation): Event
+    {
+        $db = $this->em->getConnection();
+        $previous = $db->getTransactionIsolation();
+        $db->setTransactionIsolation(TransactionIsolationLevel::READ_COMMITTED);
+        try {
+            return $this->em->wrapInTransaction($operation);
+        } finally {
+            $db->setTransactionIsolation($previous);
         }
-
-        $event->setStatus('cancelled');
-        $this->em->persist(new EventAuditLog($event, $actor, 'cancelled', $reason));
-        $this->em->flush();
-
-        $this->apiClient->post('/api/v1/notifications/dispatch', [
-            'targetType' => 'EVENT_ATTENDEES',
-            'eventId'    => $eventId,
-            'title'      => 'Event Cancelled: ' . $event->getTitle(),
-            'message'    => "This event has been cancelled. Reason: {$reason}",
-        ]);
-        $this->apiClient->post("/api/v1/treasury/events/{$eventId}/release-budget", ['reason' => $reason]);
-
-        return $event;
     }
 }

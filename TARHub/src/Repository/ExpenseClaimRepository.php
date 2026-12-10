@@ -55,14 +55,13 @@ final class ExpenseClaimRepository extends EntityRepository
 
     public function sumCommittedForBudget(EventBudget $budget): string
     {
-        /** @var list<ExpenseClaim> $rows */
-        $rows = $this->findBy(['eventBudget' => $budget]);
-        $total = '0.00';
-        foreach ($rows as $c) {
-            if (in_array($c->getStatus(), ['approved', 'reimbursed'], true)) {
-                $total = MoneyMath::add($total, $c->getAmount());
-            }
-        }
-        return $total;
+        $total = $this->createQueryBuilder('c')
+            ->select('COALESCE(SUM(c.amount), 0)')
+            ->where('c.eventBudget = :budget')
+            ->andWhere('c.status IN (:statuses)')
+            ->setParameter('budget', $budget)
+            ->setParameter('statuses', ['approved', 'reimbursed'])
+            ->getQuery()->getSingleScalarResult();
+        return MoneyMath::normalize($total);
     }
 }

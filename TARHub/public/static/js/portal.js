@@ -1,4 +1,4 @@
-/* TARHub Manage Society & Treasury Portal Interactivity */
+/* Author: TARHub Team. Manage Society and Treasury Portal interactivity. */
 (() => {
     const bindPortal = () => {
         // 1. Portal Modals (Create Event, Budget Category Split, Sponsorship Vault, Submit Claim)
@@ -35,6 +35,20 @@
             });
             document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModals(); });
             document.addEventListener('submit', (e) => { if (e.target.closest('.p-modal-backdrop')) closeModals(); });
+        }
+
+        const mode = document.querySelector('#modal-create-event [name="mode"]');
+        const venue = document.querySelector('#event-campus-venue');
+        if (mode && venue && !mode.dataset.venueBound) {
+            mode.dataset.venueBound = '1';
+            const updateVenue = () => {
+                const online = mode.value === 'online';
+                venue.disabled = online;
+                venue.required = !online;
+                venue.closest('[data-event-venue-row]').hidden = online;
+            };
+            mode.addEventListener('change', updateVenue);
+            updateVenue();
         }
 
         // 2. Society Switcher Dropdown in Sidebar

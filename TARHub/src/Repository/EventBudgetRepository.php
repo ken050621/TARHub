@@ -53,17 +53,17 @@ final class EventBudgetRepository extends EntityRepository
         return $rows;
     }
 
-    public function sumActiveCeilings(SocietyAccount $account, ?int $excludeBudgetId = null): string
+    public function sumReservedCeilings(SocietyAccount $account, ?int $excludeBudgetId = null): string
     {
-        /** @var list<EventBudget> $rows */
-        $rows = $this->findBy(['societyAccount' => $account, 'status' => 'active']);
-        $total = '0.00';
-        foreach ($rows as $b) {
-            if ($excludeBudgetId !== null && $b->getId() === $excludeBudgetId) {
-                continue;
-            }
-            $total = MoneyMath::add($total, $b->getCeilingAmount());
+        $qb = $this->createQueryBuilder('b')
+            ->select('COALESCE(SUM(b.ceilingAmount), 0)')
+            ->where('b.societyAccount = :account')
+            ->andWhere('b.status IN (:statuses)')
+            ->setParameter('account', $account)
+            ->setParameter('statuses', ['active', 'released']);
+        if ($excludeBudgetId !== null) {
+            $qb->andWhere('b.id != :excluded')->setParameter('excluded', $excludeBudgetId);
         }
-        return $total;
+        return MoneyMath::normalize($qb->getQuery()->getSingleScalarResult());
     }
 }

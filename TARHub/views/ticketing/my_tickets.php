@@ -25,7 +25,7 @@
                 <div>
                     <h2 style="font-size:1.15rem;"><?= $e($ev?->getTitle() ?? 'Event #' . $reg->getEventId()) ?></h2>
                     <p class="muted mono" style="font-size:0.82rem;margin:0;">
-                        <?= $e($ev?->getStartTime()->format('D, d M Y · H:i') ?? '') ?> · <?= $e($ev?->getVenue()->getName() ?? '') ?>
+                        <?= $e($ev?->getStartTime()->format('D, d M Y · H:i') ?? '') ?> · <?= $e($ev?->getVenueName() ?? '') ?>
                     </p>
                 </div>
                 <span class="badge <?= $reg->getStatus() === 'confirmed' ? 'badge-success' : 'badge-warning' ?>"><?= $e($reg->getStatus()) ?></span>

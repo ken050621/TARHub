@@ -68,7 +68,7 @@ $draftCount = count(array_filter($events, static fn ($ev): bool => $ev->getStatu
                                 <strong><?= $e($ev->getTitle()) ?></strong>
                                 <div class="muted mono" style="font-size:0.76rem;"><?= $e($ev->getStartTime()->format('d M Y · H:i')) ?></div>
                             </td>
-                            <td style="font-size:0.84rem;"><?= $e($ev->getVenue()->getName()) ?></td>
+                            <td style="font-size:0.84rem;"><?= $e($ev->getVenueName()) ?></td>
                             <td>
                                 <span class="badge"><?= $ev->isMembersOnly() ? 'Members Only' : 'Public' ?></span>
                                 <div class="mono" style="font-size:0.78rem;margin-top:2px;">RM <?= $e($ev->getTicketPrice()) ?></div>

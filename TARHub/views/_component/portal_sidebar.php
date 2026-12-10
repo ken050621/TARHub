@@ -1,6 +1,7 @@
 <?php
 /**
  * Shared Manage Society Portal Left Sidebar + Create Event Modal.
+ * Author: TARHub Team
  * @var callable(mixed): string $e
  * @var \App\Entity\Auth\Society $society
  * @var array<string, mixed> $portalCtx
@@ -135,7 +136,7 @@ $csrf = $csrfToken ?? \App\Security\CsrfGuard::token();
             <div class="p-modal-body">
                 <div class="form-row">
                     <label>Event Title</label>
-                    <input class="input" type="text" name="title" required placeholder="e.g. TAR UMT Cloud & AI Hackathon 2026">
+                    <input class="input" type="text" name="title" maxlength="180" required placeholder="e.g. TAR UMT Cloud & AI Hackathon 2026">
                 </div>
                 <div class="form-row">
                     <label>Description</label>
@@ -166,15 +167,17 @@ $csrf = $csrfToken ?? \App\Security\CsrfGuard::token();
                             <option value="online">Online</option>
                         </select>
                     </div>
-                    <div class="form-row">
-                        <label>Campus Venue</label>
-                        <select class="select" name="venue_id" required>
+                    <div class="form-row" data-event-venue-row>
+                        <label for="event-campus-venue">Campus Venue</label>
+                        <select id="event-campus-venue" class="select" name="venue_id" required>
+                            <option value="">Choose a venue</option>
                             <?php foreach ($venues as $v): ?>
                                 <option value="<?= (int) $v->getId() ?>"><?= $e($v->getName()) ?> (Cap <?= $v->getCapacity() ?>)</option>
                             <?php endforeach; ?>
                         </select>
                     </div>
                 </div>
+                <p class="muted">Dates and times use Malaysia time.</p>
                 <div class="grid-2">
                     <div class="form-row"><label>Start Date &amp; Time</label><input class="input" type="datetime-local" name="start_time" required></div>
                     <div class="form-row"><label>End Date &amp; Time</label><input class="input" type="datetime-local" name="end_time" required></div>

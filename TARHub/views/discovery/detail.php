@@ -108,8 +108,8 @@ $cover = tarhub_event_cover($event->getCategory()->getName(), $event->getMode())
             <div style="display:flex;gap:10px;align-items:flex-start;">
                 <span style="color:var(--brand-teal);margin-top:2px;"><?= tarhub_icon('map-pin') ?></span>
                 <div>
-                    <strong><?= $e($event->getVenue()->getName()) ?></strong><br>
-                    <span class="muted" style="font-size:0.85rem;"><?= $e($event->getVenue()->getBuilding()) ?> · <?= $e(ucfirst($event->getMode())) ?></span>
+                    <strong><?= $e($event->getVenueName()) ?></strong><br>
+                    <span class="muted" style="font-size:0.85rem;"><?= $e($event->getMode() === 'online' ? 'Online event' : ($event->getVenue()?->getBuilding() ?? '')) ?></span>
                 </div>
             </div>
             <div style="display:flex;gap:10px;align-items:center;">

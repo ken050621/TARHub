@@ -31,11 +31,11 @@ final readonly class TreasuryApiController extends ApiController
 
         try {
             $dto = FinancialClearanceRequestDTO::fromJson($body, $reqId);
+            $result = (new BudgetAllocationService($this->em))->evaluateFinancialClearance($dto);
         } catch (WebException $e) {
             return $this->fail($e->getMessage(), [], $reqId);
         }
 
-        $result = (new BudgetAllocationService($this->em))->evaluateFinancialClearance($dto);
         if ($result->decisionStatus !== 'approved') {
             return $this->fail($result->remarks, $result->toArray(), $reqId);
         }

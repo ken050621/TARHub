@@ -221,7 +221,19 @@ final readonly class SponsorshipClaimService
             throw WebException::unauthorized();
         }
 
-        $claim = $this->em->wrapInTransaction(function () use ($claimId, $targetStatus, $actor, $actorId, $remarks): ExpenseClaim {
+        $claim = $this->em->find(ExpenseClaim::class, $claimId);
+        if ($claim === null) {
+            throw WebException::notFound('Expense claim not found.');
+        }
+
+        $claim = $this->em->wrapInTransaction(function () use ($claimId, $claim, $targetStatus, $actor, $actorId, $remarks): ExpenseClaim {
+            if ($targetStatus === 'approved') {
+                $budget = $claim->getEventBudget();
+                $this->em->refresh($budget, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
+                if ($budget->getStatus() === 'released') {
+                    throw WebException::conflict('Claims cannot be approved after the event budget has been released.');
+                }
+            }
             /** @var ExpenseClaimRepository $claimRepo */
             $claimRepo = $this->em->getRepository(ExpenseClaim::class);
             $locked = $claimRepo->findForUpdate($claimId);

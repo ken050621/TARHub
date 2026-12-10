@@ -10,6 +10,7 @@ namespace App\Controller\Api;
 
 use App\DTO\Response\IfaResponseDTO;
 use App\Entity\Auth\SocietyMembership;
+use App\Exception\WebException;
 use App\Router\Route;
 use App\Service\Discovery\DiscoveryService;
 
@@ -32,7 +33,11 @@ final readonly class NotificationApiController extends ApiController
             return $this->fail('Title and message are required.', [], $reqId);
         }
 
-        $userIds = $this->resolveRecipients($targetType, $body);
+        try {
+            $userIds = $this->resolveRecipients($targetType, $body);
+        } catch (WebException $e) {
+            return $this->fail($e->getMessage(), [], $reqId);
+        }
         if ($userIds === null) {
             return $this->fail('targetType must be USERS, EVENT_ATTENDEES, or SOCIETY_MEMBERS.', [], $reqId);
         }
@@ -57,6 +62,9 @@ final readonly class NotificationApiController extends ApiController
         if ($targetType === 'EVENT_ATTENDEES') {
             $eventId = (int) ($body['eventId'] ?? 0);
             $resp = $this->apiClient->get("/api/v1/events/{$eventId}/attendees");
+            if (($resp['status'] ?? null) !== 'S' || !is_array($resp['data']['userIds'] ?? null)) {
+                throw WebException::conflict('Event attendees could not be verified.');
+            }
             return array_map('intval', (array) ($resp['data']['userIds'] ?? []));
         }
         if ($targetType === 'SOCIETY_MEMBERS') {

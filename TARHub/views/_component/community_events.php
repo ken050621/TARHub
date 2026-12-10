@@ -40,7 +40,7 @@
                 <p class="muted" style="font-size:0.84rem;margin:0 0 14px;line-height:1.5;"><?= $e($ev->getDescription()) ?></p>
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:12px;border-top:1px solid var(--border-subtle);margin-top:auto;">
                     <div style="font-size:0.8rem;">
-                        <div style="font-weight:600;color:var(--ink);"><?= $e($ev->getVenue()->getName()) ?></div>
+                        <div style="font-weight:600;color:var(--ink);"><?= $e($ev->getVenueName()) ?></div>
                         <div class="mono muted"><?= $isFree ? 'Free Entry' : 'RM ' . $e(number_format((float) $ev->getTicketPrice(), 2)) ?> · Cap <?= $ev->getCapacity() ?></div>
                     </div>
                     <a href="/events/<?= (int) $ev->getId() ?>" class="btn btn-dark btn-sm btn-pill">View &amp; RSVP →</a>
