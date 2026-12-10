@@ -1,4 +1,5 @@
 <?php
+/** Author: TARHub Team (Module 1) */
 /** @var callable(mixed): string $e */
 /** @var callable(): string $csrf */
 /** @var list<\App\Entity\Discovery\Category> $categories */
@@ -10,6 +11,7 @@ $formAction = $editing !== null ? '/societies/' . (int) $editing->getId() . '/ed
 $initCat = $editing !== null ? $editing->getCategory() : 'Technology';
 $initName = $editing !== null ? $editing->getName() : '';
 $initDesc = $editing !== null ? $editing->getDescription() : '';
+$initLocation = $editing?->getLocation() ?? \App\Entity\Auth\Society::DEFAULT_LOCATION;
 
 $skipAliases = ['career', 'cultural', 'sports', 'design'];
 $topicList = [];
@@ -29,26 +31,20 @@ if (!in_array($initCat, $topicList, true)) {
     <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
     <input type="hidden" name="category" value="<?= $e($initCat) ?>" data-wiz-category-input>
 
-    <!-- STEP 1: Campus / Location -->
+    <!-- STEP 1: Name Your Society -->
     <section class="wizard-step" data-wiz-step="1">
         <div>
-            <h1 class="wizard-title">First, set your campus or location</h1>
-            <p class="wizard-sub">Your society meets on campus or online. Setting a base location helps TAR UMT students nearby discover you.</p>
+            <h1 class="wizard-title">Name your society</h1>
+            <p class="wizard-sub">Choose a clear, memorable name that tells TAR UMT students what your society does.</p>
             <div class="wizard-input-box">
-                <span style="color:var(--brand-primary);display:inline-flex;"><?= tarhub_icon('map-pin', 'icon icon-sm') ?></span>
-                <input type="text" value="TARUMT, Setapak, Kuala Lumpur" placeholder="e.g. TARUMT, Setapak, Kuala Lumpur" data-wiz-location>
+                <input type="text" name="name" required value="<?= $e($initName) ?>" placeholder="e.g. TAR UMT Robotics & AI Society" data-wiz-name>
             </div>
-            <div class="wizard-topics" style="margin-top:12px;">
-                <button type="button" class="topic-pill selected" data-wiz-loc-pick="TARUMT, Setapak, Kuala Lumpur">TARUMT Setapak</button>
-                <button type="button" class="topic-pill" data-wiz-loc-pick="TARUMT Penang Branch">Penang Branch</button>
-                <button type="button" class="topic-pill" data-wiz-loc-pick="TARUMT Perak Branch">Perak Branch</button>
-                <button type="button" class="topic-pill" data-wiz-loc-pick="Online / Hybrid">Online / Hybrid</button>
-            </div>
+            <div class="auth-field-hint auth-hint-err" data-wiz-name-err></div>
             <button type="button" class="btn btn-dark btn-pill wizard-next-btn" data-wiz-next>Next</button>
         </div>
         <aside class="wizard-tip-card">
             <div class="wizard-tip-title">Tip</div>
-            <p>TARHub societies connect students locally on campus or virtually. You can host events at any campus venue or online once approved.</p>
+            <p>Choose a suitable official name now, as your society proposal will be reviewed by TAR UMT Admin before going live.</p>
         </aside>
     </section>
 
@@ -82,21 +78,28 @@ if (!in_array($initCat, $topicList, true)) {
         </aside>
     </section>
 
-    <!-- STEP 3: Name Your Society -->
+    <!-- STEP 3: Campus / Location -->
     <section class="wizard-step" data-wiz-step="3" hidden>
         <div>
             <button type="button" class="wizard-back" data-wiz-prev>← Back</button>
-            <h1 class="wizard-title">Name your society</h1>
-            <p class="wizard-sub">Choose a clear, memorable name that tells TAR UMT students what your society does.</p>
+            <h1 class="wizard-title">Set your campus or location</h1>
+            <p class="wizard-sub">Your society meets on campus or online. Setting a base location helps TAR UMT students nearby discover you.</p>
             <div class="wizard-input-box">
-                <input type="text" name="name" required value="<?= $e($initName) ?>" placeholder="e.g. TAR UMT Robotics & AI Society" data-wiz-name>
+                <span style="color:var(--brand-primary);display:inline-flex;"><?= tarhub_icon('map-pin', 'icon icon-sm') ?></span>
+                <input type="text" name="location" aria-label="Base campus or location" required maxlength="180" value="<?= $e($initLocation) ?>" placeholder="e.g. TARUMT, Setapak, Kuala Lumpur" data-wiz-location>
             </div>
-            <div class="auth-field-hint auth-hint-err" data-wiz-name-err></div>
+            <div class="auth-field-hint auth-hint-err" data-wiz-location-err></div>
+            <div class="wizard-topics" style="margin-top:12px;">
+                <button type="button" class="topic-pill" data-wiz-loc-pick="TARUMT, Setapak, Kuala Lumpur">TARUMT Setapak</button>
+                <button type="button" class="topic-pill" data-wiz-loc-pick="TARUMT Penang Branch">Penang Branch</button>
+                <button type="button" class="topic-pill" data-wiz-loc-pick="TARUMT Perak Branch">Perak Branch</button>
+                <button type="button" class="topic-pill" data-wiz-loc-pick="Online / Hybrid">Online / Hybrid</button>
+            </div>
             <button type="button" class="btn btn-dark btn-pill wizard-next-btn" data-wiz-next>Next</button>
         </div>
         <aside class="wizard-tip-card">
             <div class="wizard-tip-title">Tip</div>
-            <p>Choose a suitable official name now, as your society proposal will be reviewed by TAR UMT Admin before going live.</p>
+            <p>TARHub societies connect students locally on campus or virtually. You can host events at any campus venue or online once approved.</p>
         </aside>
     </section>
 

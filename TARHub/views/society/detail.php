@@ -1,4 +1,5 @@
 <?php
+/** Author: TARHub Team (Module 1) */
 /** @var callable(mixed): string $e */
 /** @var callable(): string $csrf */
 /** @var \App\Entity\Auth\Society $society */
@@ -20,6 +21,8 @@ $cover = tarhub_event_cover($society->getCategory());
             <h1 style="margin:0 0 6px;font-size:1.9rem;"><?= $e($society->getName()) ?></h1>
             <p class="muted" style="margin:0 0 8px;max-width:64ch;"><?= $e($society->getDescription()) ?></p>
             <div class="muted mono" style="font-size:0.82rem;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                <span><?= $e($society->getLocation()) ?></span>
+                <span>·</span>
                 <span><?= count($members) ?> approved member(s)</span>
                 <span>·</span>
                 <span>Organized by <strong style="color:var(--ink);"><?= $e($society->getOwner()->getName()) ?></strong></span>
@@ -71,8 +74,7 @@ $cover = tarhub_event_cover($society->getCategory());
                 <div style="display:flex;align-items:center;gap:10px;">
                     <span class="avatar-circle" style="width:34px;height:34px;font-size:0.82rem;"><?= $e(strtoupper(substr($m->getUser()->getName(), 0, 1))) ?></span>
                     <div>
-                        <strong style="font-size:0.92rem;"><?= $e($m->getUser()->getName()) ?></strong><br>
-                        <span class="muted mono" style="font-size:0.75rem;">Joined <?= $e($m->getJoinedAt()->format('M Y')) ?></span>
+                        <strong style="font-size:0.92rem;"><?= $e($m->getUser()->getName()) ?></strong>
                     </div>
                 </div>
                 <span class="badge <?= $m->isOrganizer() ? 'badge-coral' : 'badge-teal' ?>"><?= $e($m->getMemberRole()) ?></span>

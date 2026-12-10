@@ -39,12 +39,30 @@ final class EventRepository extends EntityRepository
         return $rows;
     }
 
+    /** @return list<Event> */
+    public function findUpcomingVisibleBySociety(Society $society, DateTimeImmutable $now, bool $includeMembersOnly): array
+    {
+        $query = $this->createQueryBuilder('e')
+            ->where('e.society = :society')
+            ->andWhere('e.status = :published')
+            ->andWhere('e.startTime >= :now')
+            ->setParameter('society', $society)
+            ->setParameter('published', 'published')
+            ->setParameter('now', $now)
+            ->orderBy('e.startTime', 'ASC');
+        if (!$includeMembersOnly) {
+            $query->andWhere('e.accessPolicy = :access')->setParameter('access', 'public');
+        }
+        return $query->getQuery()->getResult();
+    }
+
     public function hasVenueClash(Venue $venue, DateTimeImmutable $start, DateTimeImmutable $end, ?int $excludeEventId = null): bool
     {
         $qb = $this->createQueryBuilder('e')
             ->select('COUNT(e.id)')
             ->where('e.venue = :venue')
             ->andWhere('e.status = :published')
+            ->andWhere("e.mode = 'on-campus'")
             ->andWhere('e.startTime < :endTime')
             ->andWhere('e.endTime > :startTime')
             ->setParameter('venue', $venue)

@@ -2,11 +2,14 @@
 
 declare(strict_types=1);
 
+/** Author: TARHub Team */
+
 namespace App\Router;
 
 use App\Core\InternalApiClient;
 use App\Core\View;
 use App\DTO\Response\IfaResponseDTO;
+use App\Entity\Auth\User;
 use App\Exception\WebException;
 use App\Security\CsrfGuard;
 use App\Security\SessionManager;
@@ -72,6 +75,13 @@ final class Router
             throw WebException::notFound("Route not found: {$method} {$path}");
         }
 
+        $user = SessionManager::user();
+        if ($user !== null) {
+            $account = $this->em->find(User::class, $user['id']);
+            if (!$account instanceof User || $account->getStatus() !== 'active') {
+                SessionManager::logout();
+            }
+        }
         $this->enforceGuards($match['meta'], $isApi);
 
         $controller = new ($match['controller'])($this->em, $this->view, $this->apiClient, $this->securityConfig);

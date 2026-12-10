@@ -205,10 +205,16 @@ const tarhubBindPage = () => {
 
         wiz.querySelectorAll('[data-wiz-next]').forEach((btn) => {
             btn.addEventListener('click', () => {
-                if (current === 3 && (!nameInput || nameInput.value.trim() === '')) {
+                if (current === 1 && (!nameInput || nameInput.value.trim() === '')) {
                     const err = wiz.querySelector('[data-wiz-name-err]');
                     if (err) err.textContent = 'Please enter a society name before continuing.';
                     nameInput?.focus();
+                    return;
+                }
+                if (current === 3 && !locInput?.value.trim()) {
+                    const err = wiz.querySelector('[data-wiz-location-err]');
+                    if (err) err.textContent = 'Enter the base campus or location.';
+                    locInput?.focus();
                     return;
                 }
                 if (current === 4 && (!descInput || descInput.value.trim().length < 15)) {
@@ -221,6 +227,8 @@ const tarhubBindPage = () => {
                 const de = wiz.querySelector('[data-wiz-desc-err]');
                 if (ne) ne.textContent = '';
                 if (de) de.textContent = '';
+                const le = wiz.querySelector('[data-wiz-location-err]');
+                if (le) le.textContent = '';
                 goTo(current + 1);
             });
         });

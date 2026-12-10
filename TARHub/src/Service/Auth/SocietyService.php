@@ -45,6 +45,7 @@ final readonly class SocietyService
 
         $status = $dto->submitNow ? 'pending_approval' : 'draft';
         $society = new Society($owner, $dto->name, $slug, $dto->description, $dto->category, $status);
+        $society->setLocation($dto->location);
         $ownerMembership = new SocietyMembership($owner, $society, 'owner', 'active');
 
         $this->em->persist($society);
@@ -107,6 +108,7 @@ final readonly class SocietyService
         $society->setName($dto->name);
         $society->setSlug($slug);
         $society->setCategory($dto->category);
+        $society->setLocation($dto->location);
         $society->setDescription($dto->description);
         $society->setStatus($dto->submitNow ? 'pending_approval' : 'draft');
         $this->em->flush();

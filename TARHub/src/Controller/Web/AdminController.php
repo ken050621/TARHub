@@ -20,6 +20,7 @@ use App\Router\Route;
 use App\Security\SessionManager;
 use App\Service\Auth\AuthService;
 use App\Service\Auth\SocietyService;
+use App\Service\Proposal\VenueService;
 use App\Utils\MoneyMath;
 
 final readonly class AdminController extends Controller
@@ -48,8 +49,12 @@ final readonly class AdminController extends Controller
     #[Route('POST', '/admin/users/{id}/status', auth: true, roles: ['admin'], csrf: true)]
     public function userStatus(string $id): null
     {
-        (new AuthService($this->em))->setAccountStatus((int) $id, $this->postString('status'));
-        SessionManager::flash('success', 'User account status updated.');
+        try {
+            (new AuthService($this->em))->setAccountStatus((int) $id, $this->postString('status'));
+            SessionManager::flash('success', 'User account status updated.');
+        } catch (WebException $e) {
+            SessionManager::flash('error', $e->getMessage());
+        }
         return $this->redirect('/admin');
     }
 
@@ -101,11 +106,28 @@ final readonly class AdminController extends Controller
     #[Route('POST', '/admin/venues', auth: true, roles: ['admin'], csrf: true)]
     public function addVenue(): null
     {
-        $name = $this->postString('name');
-        if ($name !== '' && $this->em->getRepository(Venue::class)->findOneBy(['name' => $name]) === null) {
-            $this->em->persist(new Venue($name, $this->postString('building', 'Main Campus'), max(10, $this->postInt('capacity', 100))));
-            $this->em->flush();
+        try {
+            (new VenueService($this->em))->add(
+                $this->postString('name'),
+                $this->postString('building'),
+                $this->postString('location', Society::DEFAULT_LOCATION),
+                $this->postInt('capacity'),
+            );
             SessionManager::flash('success', 'Campus venue added.');
+        } catch (WebException $e) {
+            SessionManager::flash('error', $e->getMessage());
+        }
+        return $this->redirect('/admin');
+    }
+
+    #[Route('POST', '/admin/venues/{id}/status', auth: true, roles: ['admin'], csrf: true)]
+    public function venueStatus(string $id): null
+    {
+        try {
+            (new VenueService($this->em))->setStatus((int) $id, $this->postString('status'));
+            SessionManager::flash('success', 'Campus venue status updated.');
+        } catch (WebException $e) {
+            SessionManager::flash('error', $e->getMessage());
         }
         return $this->redirect('/admin');
     }

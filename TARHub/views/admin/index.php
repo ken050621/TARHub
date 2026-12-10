@@ -32,7 +32,15 @@
                     };
                 ?>
                     <tr>
-                        <td><strong><?= $e($s->getName()) ?></strong><br><span class="muted" style="font-size:0.78rem;">by <?= $e($s->getOwner()->getName()) ?></span></td>
+                        <td>
+                            <strong><?= $e($s->getName()) ?></strong><br>
+                            <span class="muted" style="font-size:0.78rem;">by <?= $e($s->getOwner()->getName()) ?> · <?= $e($s->getLocation()) ?></span>
+                            <details>
+                                <summary>View proposal</summary>
+                                <p><?= $e($s->getCategory()) ?></p>
+                                <p><?= $e($s->getDescription()) ?></p>
+                            </details>
+                        </td>
                         <td><span class="badge <?= $badge ?>"><?= $e(str_replace('_', ' ', ucfirst($st))) ?></span></td>
                         <td>
                             <form action="/admin/societies/<?= $e($s->getId()) ?>/review" method="POST" style="display:flex;gap:4px;flex-wrap:wrap;">
@@ -64,6 +72,7 @@
                 <thead><tr><th>User</th><th>Account</th><th>Action</th></tr></thead>
                 <tbody>
                 <?php foreach ($users as $u): ?>
+                    <?php if ($u->isAdmin()) { continue; } ?>
                     <tr>
                         <td><strong><?= $e($u->getName()) ?></strong><br><span class="muted mono" style="font-size:0.78rem;"><?= $e($u->getEmail()) ?></span></td>
                         <td><span class="badge"><?= $e($u->getAccountRole()) ?></span></td>
@@ -118,10 +127,33 @@
         </form>
         <form action="/admin/venues" method="POST" class="grid-3" style="gap:6px;">
             <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
-            <input name="name" class="form-control" placeholder="Venue name" required>
-            <input name="building" class="form-control" placeholder="Building" required>
-            <input name="capacity" type="number" class="form-control mono" value="120" required>
+            <label>Venue name<input name="name" class="form-control" maxlength="120" required></label>
+            <label>Building<input name="building" class="form-control" maxlength="120" required></label>
+            <label>Capacity<input name="capacity" type="number" class="form-control mono" min="1" value="120" required></label>
+            <label style="grid-column:span 3;">Campus location<input name="location" class="form-control" value="<?= $e(\App\Entity\Auth\Society::DEFAULT_LOCATION) ?>" maxlength="140" required></label>
             <button class="btn btn-outline btn-sm" style="grid-column:span 3;">Add Campus Venue</button>
         </form>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Venue</th><th>Capacity</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody>
+                <?php foreach ($venues as $venue): ?>
+                    <tr>
+                        <td><?= $e($venue->getName()) ?><br><small><?= $e($venue->getBuilding()) ?> · <?= $e($venue->getLocation()) ?></small></td>
+                        <td><?= $e($venue->getCapacity()) ?></td>
+                        <td><?= $venue->isActive() ? 'Active' : 'Inactive' ?></td>
+                        <td>
+                            <form action="/admin/venues/<?= $e($venue->getId()) ?>/status" method="POST">
+                                <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
+                                <button name="status" value="<?= $venue->isActive() ? 'inactive' : 'active' ?>" class="btn btn-outline btn-sm">
+                                    <?= $venue->isActive() ? 'Deactivate' : 'Reactivate' ?>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>

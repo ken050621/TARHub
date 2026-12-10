@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace App\Controller\Web;
 
 use App\Controller\Controller;
+use App\Core\Clock;
 use App\DTO\Request\CreateSocietyRequestDTO;
 use App\Entity\Auth\Society;
 use App\Entity\Auth\SocietyApprovalLog;
@@ -134,7 +135,7 @@ final readonly class SocietyController extends Controller
         if ($society === null || (int) $society->getOwner()->getId() !== $user['id']) {
             throw WebException::forbidden('Only the society creator can edit this draft.');
         }
-        if (!in_array($society->getStatus(), ['draft', 'rejected'], true)) {
+        if (!$society->canEditProposal()) {
             throw WebException::conflict('Unsubmit this proposal back to Draft before editing.');
         }
 
@@ -192,12 +193,13 @@ final readonly class SocietyController extends Controller
         $members = $memRepo->findActiveBySociety($society);
         /** @var EventRepository $eventRepo */
         $eventRepo = $this->em->getRepository(Event::class);
-        $events = $eventRepo->findBySociety($society, 'published');
 
         $authUser = SessionManager::user();
         $myMembership = $authUser !== null
             ? $memRepo->findForUserAndSociety($authUser['id'], (int) $society->getId())
             : null;
+        $canSeeMembersOnly = $myMembership?->getStatus() === 'active' || ($authUser['account_role'] ?? '') === 'admin';
+        $events = $eventRepo->findUpcomingVisibleBySociety($society, Clock::now(), $canSeeMembersOnly);
 
         return $this->render('society/detail', [
             'pageTitle'    => $society->getName() . ' — TARHub',
@@ -267,7 +269,7 @@ final readonly class SocietyController extends Controller
     {
         $user = $this->requireUser();
         try {
-            (new SocietyService($this->em, $this->apiClient))->reviewMembership($user['id'], (int) $memberId, $this->postString('decision'));
+            (new SocietyService($this->em, $this->apiClient))->reviewMembership($user['id'], (int) $memberId, $this->postString('decision'), (int) $societyId);
             SessionManager::flash('success', 'Member application updated.');
         } catch (WebException $e) {
             SessionManager::flash('error', $e->getMessage());
@@ -281,7 +283,7 @@ final readonly class SocietyController extends Controller
         $user = $this->requireUser();
         try {
             $grant = $this->postString('grant') === '1';
-            (new SocietyService($this->em))->setCoOrganizer($user['id'], (int) $memberId, $grant);
+            (new SocietyService($this->em))->setCoOrganizer($user['id'], (int) $memberId, $grant, (int) $societyId);
             SessionManager::flash('success', $grant ? 'Appointed as Co-Organizer.' : 'Co-Organizer role revoked.');
         } catch (WebException $e) {
             SessionManager::flash('error', $e->getMessage());

@@ -38,7 +38,12 @@ class Society
     #[ORM\Column(type: 'string', length: 60)]
     private string $category;
 
-    /** draft | pending_approval | approved | rejected | deactivated */
+    public const DEFAULT_LOCATION = 'TARUMT, Setapak, Kuala Lumpur';
+
+    #[ORM\Column(type: 'string', length: 180, options: ['default' => self::DEFAULT_LOCATION])]
+    private string $location = self::DEFAULT_LOCATION;
+
+    /** draft | pending_approval | approved | revision_requested | rejected | deactivated */
     #[ORM\Column(type: 'string', length: 30)]
     private string $status = 'draft';
 
@@ -66,7 +71,14 @@ class Society
     public function setDescription(string $description): void { $this->description = $description; }
     public function getCategory(): string { return $this->category; }
     public function setCategory(string $category): void { $this->category = $category; }
+    public function getLocation(): string { return $this->location; }
+    public function setLocation(string $location): void { $this->location = $location; }
     public function getStatus(): string { return $this->status; }
     public function setStatus(string $status): void { $this->status = $status; }
+    public function canEditProposal(): bool
+    {
+        return in_array($this->status, ['draft', 'rejected', 'revision_requested'], true);
+    }
+
     public function getCreatedAt(): DateTimeImmutable { return $this->createdAt; }
 }

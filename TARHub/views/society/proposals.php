@@ -1,4 +1,5 @@
 <?php
+/** Author: TARHub Team (Module 1) */
 /** @var callable(mixed): string $e */
 /** @var callable(): string $csrf */
 /** @var list<\App\Entity\Auth\Society> $proposals */
@@ -7,7 +8,7 @@
 require_once dirname(__DIR__) . '/_component/icons.php';
 require_once dirname(__DIR__) . '/_component/illustrations.php';
 
-$counts = ['draft' => 0, 'pending_approval' => 0, 'approved' => 0, 'rejected' => 0];
+$counts = ['draft' => 0, 'pending_approval' => 0, 'approved' => 0, 'rejected' => 0, 'revision_requested' => 0];
 foreach ($proposals as $p) {
     if (isset($counts[$p->getStatus()])) {
         $counts[$p->getStatus()]++;
@@ -43,7 +44,7 @@ $filtered = $statusFilter === 'all' ? $proposals : array_values(array_filter(
 </div>
 
 <div class="category-strip" style="margin-bottom:20px;">
-    <?php foreach (['all' => 'All', 'draft' => 'Draft', 'pending_approval' => 'Under Review', 'approved' => 'Approved', 'rejected' => 'Rejected'] as $key => $label): ?>
+    <?php foreach (['all' => 'All', 'draft' => 'Draft', 'pending_approval' => 'Under Review', 'approved' => 'Approved', 'rejected' => 'Rejected', 'revision_requested' => 'Revision Requested'] as $key => $label): ?>
         <a class="pill <?= $statusFilter === $key ? 'active' : '' ?>" href="/societies/proposals?status=<?= $e($key) ?>"><?= $e($label) ?></a>
     <?php endforeach; ?>
 </div>
@@ -64,6 +65,8 @@ $filtered = $statusFilter === 'all' ? $proposals : array_values(array_filter(
                 'approved'         => ['label' => 'Approved',     'badge' => 'badge-success', 'pct' => 100, 'bar' => 'is-ok',   'note' => 'Approved by Admin! Your society is live on TARHub.'],
                 'pending_approval' => ['label' => 'Under Review', 'badge' => 'badge-warning', 'pct' => 66,  'bar' => 'is-wait', 'note' => 'Submitted to TAR UMT Admin. Waiting for approval.'],
                 'rejected'         => ['label' => 'Rejected',     'badge' => 'badge-danger',  'pct' => 33,  'bar' => 'is-err',  'note' => 'Needs revision. Edit your draft and submit again.'],
+                'revision_requested' => ['label' => 'Revision Requested', 'badge' => 'badge-warning', 'pct' => 33, 'bar' => 'is-wait', 'note' => 'TAR UMT Admin requested changes. Edit and resubmit your proposal.'],
+                'deactivated'      => ['label' => 'Deactivated',  'badge' => 'badge-danger',  'pct' => 100, 'bar' => 'is-err', 'note' => 'TAR UMT Admin deactivated this society.'],
                 default            => ['label' => 'Draft',        'badge' => '',              'pct' => 33,  'bar' => '',        'note' => 'Saved as draft. Edit anytime before submitting to Admin.'],
             };
         ?>
@@ -95,9 +98,9 @@ $filtered = $statusFilter === 'all' ? $proposals : array_values(array_filter(
                                 <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
                                 <button type="submit" class="btn btn-outline btn-sm btn-pill">Unsubmit</button>
                             </form>
-                        <?php elseif ($st === 'rejected'): ?>
+                        <?php elseif ($s->canEditProposal()): ?>
                             <a href="/societies/<?= $e($s->getId()) ?>/edit" class="btn btn-primary btn-sm btn-pill">Edit &amp; Resubmit</a>
-                            <form action="/societies/<?= $e($s->getId()) ?>/delete" method="POST" data-confirm="Delete this rejected proposal permanently?">
+                            <form action="/societies/<?= $e($s->getId()) ?>/delete" method="POST" data-confirm="Delete this proposal permanently?">
                                 <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
                                 <button type="submit" class="btn btn-outline btn-sm btn-pill" style="color:var(--sem-danger);border-color:oklch(53% 0.20 25 / 0.28);">Delete</button>
                             </form>

@@ -114,6 +114,9 @@ final readonly class AuthService
         if ($user === null) {
             throw WebException::notFound('User not found.');
         }
+        if ($user->isAdmin()) {
+            throw WebException::forbidden('Only student accounts can be suspended or reactivated here.');
+        }
         $user->setStatus($status);
         $this->em->flush();
     }
