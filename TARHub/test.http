@@ -112,7 +112,7 @@ Content-Type: application/json
 GET {{baseUrl}}/api/v1/clearance-logs?requestID=M5-LOGS-001&timeStamp={{ts}}
 X-TARHUB-API-KEY: {{apiKey}}
 
-# Release uncommitted budget funds when an event is cancelled
+# Unknown event cannot release a budget (expected: failure)
 POST {{baseUrl}}/api/v1/treasury/events/999/release-budget
 X-TARHUB-API-KEY: {{apiKey}}
 Content-Type: application/json
