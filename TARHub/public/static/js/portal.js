@@ -1,0 +1,192 @@
+/* Author: TARHub Team. Manage Society and Treasury Portal interactivity. */
+(() => {
+    const bindPortal = () => {
+        // 1. Portal Modals (Create Event, Budget Category Split, Sponsorship Vault, Submit Claim)
+        if (!document.body.dataset.pModalBound) {
+            document.body.dataset.pModalBound = '1';
+            const closeModals = () => {
+                document.querySelectorAll('.p-modal-backdrop:not([hidden])').forEach((m) => {
+                    m.hidden = true;
+                    m.setAttribute('aria-hidden', 'true');
+                    m.querySelectorAll('[data-vault-output]').forEach((el) => {
+                        el.innerHTML = '';
+                        el.classList.remove('visible');
+                    });
+                });
+                document.body.style.overflow = '';
+            };
+
+            document.addEventListener('click', (e) => {
+                const openBtn = e.target.closest('[data-p-open]');
+                if (openBtn) {
+                    e.preventDefault();
+                    const modal = document.getElementById(openBtn.getAttribute('data-p-open') || '');
+                    if (modal) {
+                        closeModals();
+                        modal.hidden = false;
+                        modal.setAttribute('aria-hidden', 'false');
+                        document.body.style.overflow = 'hidden';
+                    }
+                    return;
+                }
+                if (e.target.closest('[data-p-close]') || e.target.classList.contains('p-modal-backdrop')) {
+                    closeModals();
+                }
+            });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModals(); });
+            document.addEventListener('submit', (e) => { if (e.target.closest('.p-modal-backdrop')) closeModals(); });
+        }
+
+        const mode = document.querySelector('#modal-create-event [name="mode"]');
+        const venue = document.querySelector('#event-campus-venue');
+        if (mode && venue && !mode.dataset.venueBound) {
+            mode.dataset.venueBound = '1';
+            const updateVenue = () => {
+                const online = mode.value === 'online';
+                venue.disabled = online;
+                venue.required = !online;
+                venue.closest('[data-event-venue-row]').hidden = online;
+            };
+            mode.addEventListener('change', updateVenue);
+            updateVenue();
+        }
+
+        // 2. Society Switcher Dropdown in Sidebar
+        document.querySelectorAll('[data-portal-switch]').forEach((sel) => {
+            if (sel.dataset.bound) return;
+            sel.dataset.bound = '1';
+            sel.addEventListener('change', () => {
+                if (!sel.value) return;
+                if (window.tarhubAjaxNavigate) window.tarhubAjaxNavigate(sel.value);
+                else window.location.href = sel.value;
+            });
+        });
+
+        // 3. In-Memory AJAX Decryption inside Sponsorship / Claim Vaults
+        document.querySelectorAll('[data-vault-decrypt]').forEach((btn) => {
+            if (btn.dataset.bound) return;
+            btn.dataset.bound = '1';
+            btn.addEventListener('click', async () => {
+                const url = btn.getAttribute('data-vault-decrypt') || '';
+                const csrf = btn.getAttribute('data-vault-csrf') || '';
+                const targetId = btn.getAttribute('data-vault-target') || '';
+                const out = targetId ? document.getElementById(targetId) : btn.parentElement?.querySelector('[data-vault-output]');
+                if (!url || !out) return;
+                btn.disabled = true;
+                try {
+                    const body = new FormData();
+                    body.append('_csrf', csrf);
+                    const res = await fetch(url, {
+                        method: 'POST',
+                        body,
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        credentials: 'same-origin',
+                    });
+                    const data = await res.json();
+                    out.innerHTML = '';
+                    out.classList.add('visible');
+                    if (data.ok) {
+                        const rows = [];
+                        if (data.bankAccount) rows.push(`Bank Account: ${data.bankAccount}`);
+                        if (data.email) rows.push(`Liaison Email: ${data.email}`);
+                        if (data.payoutBank) rows.push(`Claimant Payout Bank: ${data.payoutBank}`);
+                        rows.forEach((line) => {
+                            const d = document.createElement('div');
+                            d.className = 'mono';
+                            d.style.fontWeight = '600';
+                            d.textContent = line;
+                            out.appendChild(d);
+                        });
+                    } else {
+                        out.textContent = data.error || 'Society Owner privileges required.';
+                        out.style.color = 'var(--brand-primary)';
+                    }
+                } catch (_) {
+                    out.classList.add('visible');
+                    out.textContent = 'Decryption request failed.';
+                } finally {
+                    btn.disabled = false;
+                }
+            });
+        });
+
+        // 4. 2-Pane Expense Claims Master-Detail Switcher & Live Filter
+        const claimsRoot = document.querySelector('[data-claims-workspace]');
+        if (claimsRoot && !claimsRoot.dataset.bound) {
+            claimsRoot.dataset.bound = '1';
+            const rows = Array.from(claimsRoot.querySelectorAll('[data-claim-row]'));
+            const panes = Array.from(claimsRoot.querySelectorAll('[data-claim-detail]'));
+            const searchEl = claimsRoot.querySelector('[data-claim-search]');
+            const filterBtns = Array.from(claimsRoot.querySelectorAll('[data-claim-filter]'));
+            let activeFilter = 'all';
+
+            const selectClaim = (id) => {
+                rows.forEach((r) => r.classList.toggle('active', r.getAttribute('data-claim-row') === id));
+                panes.forEach((p) => { p.style.display = p.getAttribute('data-claim-detail') === id ? '' : 'none'; });
+            };
+
+            const matchesFilter = (st) => {
+                if (activeFilter === 'all') return true;
+                if (activeFilter === 'pending') return st === 'submitted' || st === 'amendment_requested';
+                return st === activeFilter;
+            };
+
+            const applyFilter = () => {
+                const q = (searchEl?.value || '').trim().toLowerCase();
+                let firstVisible = null;
+                rows.forEach((r) => {
+                    const st = r.getAttribute('data-claim-status') || '';
+                    const txt = r.getAttribute('data-claim-text') || r.textContent.toLowerCase();
+                    const ok = matchesFilter(st) && (q === '' || txt.includes(q));
+                    r.hidden = !ok;
+                    if (ok && !firstVisible) firstVisible = r;
+                });
+                const cur = rows.find((r) => r.classList.contains('active') && !r.hidden);
+                if (!cur && firstVisible) selectClaim(firstVisible.getAttribute('data-claim-row'));
+            };
+
+            rows.forEach((r) => r.addEventListener('click', () => selectClaim(r.getAttribute('data-claim-row'))));
+            filterBtns.forEach((b) => b.addEventListener('click', () => {
+                activeFilter = b.getAttribute('data-claim-filter') || 'all';
+                filterBtns.forEach((x) => x.classList.toggle('active', x === b));
+                applyFilter();
+            }));
+            searchEl?.addEventListener('input', applyFilter);
+        }
+
+        // 5. Receipt Preview Zoom Toggle
+        document.querySelectorAll('[data-zoom-toggle]').forEach((btn) => {
+            if (btn.dataset.bound) return;
+            btn.dataset.bound = '1';
+            btn.addEventListener('click', () => {
+                const box = document.getElementById(btn.getAttribute('data-zoom-toggle') || '');
+                if (!box) return;
+                const z = box.classList.toggle('zoomed');
+                btn.textContent = z ? 'Reset Zoom' : 'Zoom 125%';
+            });
+        });
+
+        // 6. Print / Save PDF
+        document.querySelectorAll('[data-portal-print]').forEach((btn) => {
+            if (btn.dataset.bound) return;
+            btn.dataset.bound = '1';
+            btn.addEventListener('click', () => window.print());
+        });
+
+        // 7. Community Members Directory Live Search
+        document.querySelectorAll('[data-member-search]').forEach((input) => {
+            if (input.dataset.bound) return;
+            input.dataset.bound = '1';
+            input.addEventListener('input', () => {
+                const q = input.value.trim().toLowerCase();
+                document.querySelectorAll('[data-member-item]').forEach((card) => {
+                    const txt = card.getAttribute('data-member-item') || '';
+                    card.hidden = q !== '' && !txt.includes(q);
+                });
+            });
+        });
+    };
+
+    window.tarhubBindPortal = bindPortal;
+    document.addEventListener('DOMContentLoaded', bindPortal);
+})();

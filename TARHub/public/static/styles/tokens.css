@@ -1,0 +1,66 @@
+/* TARHub Unified Impeccable 60-30-10 OKLCH Color System
+ * 60% Crisp Cool-Neutral Surfaces (hue 260)
+ * 30% Deep Charcoal Ink Hierarchy (hue 260)
+ * 10% TARHub Rose Primary (#F64060, hue 11) + Campus Indigo-Slate Supporting Accent (hue 255)
+ */
+:root {
+    /* 60% Neutral Surfaces (unified hue 260) */
+    --bg-canvas: oklch(98.5% 0.002 260);
+    --bg-card: oklch(100% 0 0);
+    --bg-subtle: oklch(96.2% 0.004 260);
+    --bg-hover: oklch(93.8% 0.006 260);
+    --bg-footer: oklch(16.5% 0.010 260);
+
+    /* 30% Ink & Borders (unified hue 260) */
+    --ink: oklch(17.0% 0.010 260);
+    --ink-secondary: oklch(34.0% 0.010 260);
+    --ink-muted: oklch(50.0% 0.010 260);
+    --ink-faint: oklch(64.0% 0.008 260);
+    --ink-on-dark: oklch(95.0% 0.003 260);
+    --ink-on-dark-muted: oklch(72.0% 0.008 260);
+
+    --border-rule: oklch(17% 0.010 260 / 0.09);
+    --border-strong: oklch(17% 0.010 260 / 0.18);
+
+    /* 10% Signature Brand Accent — TARHub Rose (#F64060) */
+    --brand-primary: oklch(62.5% 0.225 11);
+    --brand-primary-hover: oklch(55.5% 0.225 11);
+    --brand-primary-soft: oklch(96.0% 0.025 11);
+
+    /* Supporting Academic Accent — Refined Campus Indigo-Slate */
+    --brand-accent: oklch(44.0% 0.095 255);
+    --brand-accent-hover: oklch(37.0% 0.095 255);
+    --brand-accent-soft: oklch(95.5% 0.018 255);
+
+    /* Backward-compatible token aliases */
+    --brand-coral: var(--brand-primary);
+    --brand-coral-hover: var(--brand-primary-hover);
+    --brand-coral-soft: var(--brand-primary-soft);
+    --brand-teal: var(--brand-accent);
+    --brand-teal-hover: var(--brand-accent-hover);
+    --brand-teal-soft: var(--brand-accent-soft);
+
+    /* Semantic Status Colors (strictly for status & financial indicators) */
+    --sem-success: oklch(47.0% 0.13 155);
+    --sem-success-soft: oklch(95.0% 0.032 155);
+    --sem-warning: oklch(58.0% 0.14 70);
+    --sem-warning-soft: oklch(96.0% 0.042 74);
+    --sem-danger: oklch(53.0% 0.20 25);
+    --sem-danger-soft: oklch(96.0% 0.035 25);
+
+    --font-display: "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-sans: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-xl: 18px;
+    --radius-pill: 999px;
+
+    --shadow-sm: 0 1px 2px oklch(17% 0.010 260 / 0.05), 0 1px 1px oklch(17% 0.010 260 / 0.03);
+    --shadow-md: 0 8px 24px -4px oklch(17% 0.010 260 / 0.09), 0 2px 6px oklch(17% 0.010 260 / 0.04);
+    --shadow-lg: 0 16px 40px -8px oklch(17% 0.010 260 / 0.14);
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --max-width: 1240px;
+}

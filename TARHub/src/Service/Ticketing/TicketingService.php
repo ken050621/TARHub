@@ -1,0 +1,202 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Author: TARHub Team (Module 4)
+ */
+
+namespace App\Service\Ticketing;
+
+use App\Core\Clock;
+use App\Core\InternalApiClient;
+use App\Entity\Auth\User;
+use App\Entity\Proposal\Event;
+use App\Entity\Ticketing\AttendanceLog;
+use App\Entity\Ticketing\PromoCode;
+use App\Entity\Ticketing\Registration;
+use App\Entity\Ticketing\Ticket;
+use App\Exception\WebException;
+use App\Pattern\Strategy\TicketPricingResolver;
+use App\Repository\RegistrationRepository;
+use App\Security\QrHmacSigner;
+use chillerlan\QRCode\QRCode;
+use chillerlan\QRCode\QROptions;
+use Doctrine\DBAL\LockMode;
+use Doctrine\ORM\EntityManagerInterface;
+
+final readonly class TicketingService
+{
+    public function __construct(
+        private EntityManagerInterface $em,
+        private InternalApiClient $apiClient,
+        private QrHmacSigner $qrSigner,
+    ) {
+    }
+
+    public function rsvpOrBuy(int $eventId, int $userId, string $promoCodeInput = ''): Registration
+    {
+        /** @var Event|null $event */
+        $event = $this->em->find(Event::class, $eventId);
+        /** @var User|null $user */
+        $user = $this->em->find(User::class, $userId);
+        if ($event === null || $user === null || $event->getStatus() !== 'published') {
+            throw WebException::notFound('Published event not found.');
+        }
+
+        // Enforce Members-Only Event Gate via Module 1 REST API
+        if ($event->isMembersOnly()) {
+            $sid = (int) $event->getSociety()->getId();
+            $check = $this->apiClient->get("/api/v1/societies/{$sid}/membership-check", ['userId' => $userId]);
+            if (($check['data']['isActiveMember'] ?? false) !== true) {
+                throw WebException::forbidden('This event is restricted to approved society members. Please join the society first.');
+            }
+        }
+
+        $existing = $this->em->getRepository(Registration::class)->findOneBy(['event' => $event, 'user' => $user]);
+        if ($existing instanceof Registration && in_array($existing->getStatus(), ['confirmed', 'waitlisted', 'pending_payment'], true)) {
+            throw WebException::conflict('You already hold an active registration for this event.');
+        }
+
+        /** @var RegistrationRepository $regRepo */
+        $regRepo = $this->em->getRepository(Registration::class);
+        $confirmedCount = $regRepo->countConfirmedForEvent($event);
+        if ($confirmedCount >= $event->getCapacity()) {
+            $reg = new Registration($event, $user, 'waitlisted', '0.00', 'waitlist');
+            $this->em->persist($reg);
+            $this->em->flush();
+            return $reg;
+        }
+
+        $promo = $this->findValidPromo($event, $promoCodeInput);
+        $strategy = TicketPricingResolver::resolve($event, $promo);
+        $total = $strategy->calculate($event, $promo);
+        if ($promo !== null && $strategy->getName() === 'promo_code') {
+            $promo->incrementUse();
+        }
+
+        $reg = new Registration($event, $user, 'confirmed', $total, $strategy->getName());
+        $this->em->persist($reg);
+        $this->em->flush();
+
+        $this->issueSignedTicket($reg);
+        return $reg;
+    }
+
+    public function cancelOrForfeit(int $registrationId, int $userId): void
+    {
+        /** @var Registration|null $reg */
+        $reg = $this->em->find(Registration::class, $registrationId);
+        if ($reg === null || (int) $reg->getUser()->getId() !== $userId) {
+            throw WebException::notFound('Registration not found.');
+        }
+
+        $event = $reg->getEvent();
+        $reg->setStatus($event->isPaid() ? 'forfeited' : 'cancelled');
+        /** @var Ticket|null $ticket */
+        $ticket = $this->em->getRepository(Ticket::class)->findOneBy(['registration' => $reg]);
+        $ticket?->invalidate();
+        $this->em->flush();
+
+        $this->promoteNextWaitlisted($event);
+    }
+
+    public function scanQrCheckIn(int $eventId, string $signedPayload, int $scannerUserId): AttendanceLog
+    {
+        $claims = $this->qrSigner->verify(trim($signedPayload));
+        if ($claims === null || $claims['event_id'] !== $eventId) {
+            throw WebException::forbidden('Invalid or tampered QR ticket signature.');
+        }
+
+        /** @var User|null $scanner */
+        $scanner = $this->em->find(User::class, $scannerUserId);
+        if ($scanner === null) {
+            throw WebException::unauthorized();
+        }
+
+        return $this->em->wrapInTransaction(function () use ($claims, $scanner): AttendanceLog {
+            /** @var Ticket|null $ticket */
+            $ticket = $this->em->find(Ticket::class, $claims['ticket_id'], LockMode::PESSIMISTIC_WRITE);
+            if ($ticket === null || !$ticket->isValid() || !hash_equals($ticket->getNonce(), $claims['nonce'])) {
+                throw WebException::forbidden('Ticket is invalid or revoked.');
+            }
+            if ($ticket->isCheckedIn()) {
+                throw WebException::conflict('Replay blocked: this QR ticket was already checked in.');
+            }
+
+            $ticket->markCheckedIn();
+            $log = new AttendanceLog($ticket, $scanner);
+            $this->em->persist($log);
+            $this->em->flush();
+            return $log;
+        });
+    }
+
+    public function renderQrSvg(string $signedPayload): string
+    {
+        $options = new QROptions([
+            'outputType'   => QRCode::OUTPUT_MARKUP_SVG,
+            'eccLevel'     => QRCode::ECC_M,
+            'addQuietzone' => true,
+        ]);
+        return (new QRCode($options))->render($signedPayload);
+    }
+
+    private function issueSignedTicket(Registration $reg): Ticket
+    {
+        $nonce = bin2hex(random_bytes(16));
+        $ticket = new Ticket($reg, $nonce);
+        $this->em->persist($ticket);
+        $this->em->flush();
+
+        $payload = $this->qrSigner->sign(
+            (int) $ticket->getId(),
+            (int) $reg->getEvent()->getId(),
+            (int) $reg->getUser()->getId(),
+            $nonce
+        );
+        $ticket->setSignedPayload($payload);
+        $this->em->flush();
+        return $ticket;
+    }
+
+    private function promoteNextWaitlisted(Event $event): void
+    {
+        /** @var RegistrationRepository $regRepo */
+        $regRepo = $this->em->getRepository(Registration::class);
+        $next = $regRepo->findNextWaitlisted($event);
+        if ($next === null) {
+            return;
+        }
+
+        if ($event->isPaid()) {
+            $next->setStatus('pending_payment');
+            $next->setPaymentDueAt(Clock::now()->modify('+24 hours'));
+            $this->em->flush();
+            $msg = "A spot opened for {$event->getTitle()}! Complete checkout within 24 hours (no auto-charge).";
+        } else {
+            $next->setStatus('confirmed');
+            $this->em->flush();
+            $this->issueSignedTicket($next);
+            $msg = "Promoted from waitlist to Confirmed for {$event->getTitle()}! Your QR ticket is ready.";
+        }
+
+        $this->apiClient->post('/api/v1/notifications/dispatch', [
+            'targetType' => 'USERS',
+            'userIds'    => [(int) $next->getUser()->getId()],
+            'title'      => 'Waitlist Promotion: ' . $event->getTitle(),
+            'message'    => $msg,
+        ]);
+    }
+
+    private function findValidPromo(Event $event, string $code): ?PromoCode
+    {
+        $clean = strtoupper(trim($code));
+        if ($clean === '') {
+            return null;
+        }
+        /** @var PromoCode|null $promo */
+        $promo = $this->em->getRepository(PromoCode::class)->findOneBy(['event' => $event, 'code' => $clean]);
+        return $promo;
+    }
+}

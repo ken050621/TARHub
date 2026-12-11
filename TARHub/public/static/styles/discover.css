@@ -1,0 +1,154 @@
+/* Meetup-Style Discover Header, Filter Pills & Horizontal Category Icon Rail */
+.discover-mode-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 18px;
+}
+.discover-mode-tab {
+    display: inline-flex;
+    align-items: center;
+    padding: 7px 16px;
+    border-radius: var(--radius-pill);
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--ink-secondary);
+    background: var(--bg-subtle);
+    border: 1px solid transparent;
+    text-decoration: none;
+    transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.discover-mode-tab:hover { background: var(--bg-hover); color: var(--ink); text-decoration: none; }
+.discover-mode-tab.active {
+    background: var(--bg-card);
+    color: var(--ink);
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-sm);
+}
+
+.discover-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+.discover-head-row h1 {
+    font-size: clamp(1.55rem, 2.5vw, 2rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    margin: 0;
+}
+
+.discover-filters {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.filter-select-pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 12px;
+    height: 36px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-card);
+    color: var(--ink);
+    font-size: 0.82rem;
+    font-weight: 600;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+.filter-select-pill:hover { background: var(--bg-subtle); border-color: oklch(17% 0.010 260 / 0.30); }
+.filter-select-pill select {
+    border: 0;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    outline: none;
+    cursor: pointer;
+    padding-right: 4px;
+}
+
+/* Horizontal Category Icon Strip (Meetup-Style) */
+.cat-rail-wrap {
+    position: relative;
+    border-bottom: 1px solid var(--border-rule);
+    margin-bottom: 24px;
+    padding: 0 4px;
+}
+.cat-rail {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    padding: 4px 2px 0;
+}
+.cat-rail::-webkit-scrollbar { display: none; }
+
+.cat-rail-item {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 7px;
+    min-width: 86px;
+    max-width: 122px;
+    padding: 8px 10px 12px;
+    border-bottom: 2.5px solid transparent;
+    color: var(--ink-muted);
+    font-size: 0.76rem;
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.25;
+    text-decoration: none;
+    transition: color 0.14s ease, border-color 0.14s ease, transform 0.14s var(--ease-out);
+}
+.cat-rail-item:hover { color: var(--ink); text-decoration: none; }
+.cat-rail-item:hover .cat-rail-icon { transform: translateY(-2px); }
+.cat-rail-item.active {
+    color: var(--ink);
+    font-weight: 700;
+    border-bottom-color: var(--ink);
+}
+.cat-rail-icon {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+    transition: transform 0.16s var(--ease-out);
+}
+
+.cat-rail-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-56%);
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--border-strong);
+    background: var(--ink);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: var(--shadow-md);
+    z-index: 4;
+    transition: opacity 0.15s ease, transform 0.14s var(--ease-out), background-color 0.14s ease;
+}
+.cat-rail-nav:hover { background: var(--brand-primary); }
+.cat-rail-nav.prev { left: 2px; }
+.cat-rail-nav.next { right: 2px; }
+.cat-rail-nav[hidden] { display: none; }
+
+@media (max-width: 680px) {
+    .cat-rail-nav { display: none; }
+}

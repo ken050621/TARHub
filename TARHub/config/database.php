@@ -9,7 +9,7 @@ $baseConfig = [
     'port'     => 3306,
     'dbname'   => 'tarhub',
     'charset'  => 'utf8mb4',
-    'username' => '',
+    'username' => 'root',
     'password' => '',
 ];
 
@@ -19,6 +19,15 @@ if (is_file($localConfigFile)) {
     if (is_array($localConfig)) {
         $baseConfig = array_merge($baseConfig, $localConfig);
     }
+}
+
+// Container / environment overrides (Docker) take precedence when explicitly provided
+if (getenv('TARHUB_DB_HOST') !== false && getenv('TARHUB_DB_HOST') !== '') {
+    $baseConfig['host'] = (string) getenv('TARHUB_DB_HOST');
+    $baseConfig['port'] = (int) (getenv('TARHUB_DB_PORT') ?: 3306);
+    $baseConfig['dbname'] = (string) (getenv('TARHUB_DB_NAME') ?: 'tarhub');
+    $baseConfig['username'] = (string) (getenv('TARHUB_DB_USER') ?: 'tarhub');
+    $baseConfig['password'] = (string) (getenv('TARHUB_DB_PASS') ?: '');
 }
 
 return $baseConfig;

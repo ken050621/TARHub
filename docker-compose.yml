@@ -1,0 +1,60 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tarhub-app
+    ports:
+      - "${TARHUB_APP_PORT:-8000}:80"
+    environment:
+      TARHUB_APP_ENV: local
+      TARHUB_APP_URL: http://127.0.0.1
+      TARHUB_DB_HOST: db
+      TARHUB_DB_PORT: 3306
+      TARHUB_DB_NAME: tarhub
+      TARHUB_DB_USER: tarhub
+      TARHUB_DB_PASS: tarhub_secret
+    volumes:
+      - .:/var/www/html
+      - tarhub_vendor:/var/www/html/TARHub/vendor
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: mysql:8.0
+    container_name: tarhub-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root_secret
+      MYSQL_DATABASE: tarhub
+      MYSQL_USER: tarhub
+      MYSQL_PASSWORD: tarhub_secret
+    ports:
+      - "3307:3306"
+    volumes:
+      - tarhub_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot_secret"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: tarhub-phpmyadmin
+    ports:
+      - "${TARHUB_PMA_PORT:-8081}:80"
+    environment:
+      PMA_HOST: db
+      PMA_USER: tarhub
+      PMA_PASSWORD: tarhub_secret
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  tarhub_mysql_data:
+  tarhub_vendor:

@@ -1,0 +1,221 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Author: Lee Kai Sheng (Module 5)
+ */
+
+namespace App\Service\Treasury;
+
+use App\DTO\Request\FinancialClearanceRequestDTO;
+use App\DTO\Response\ClearanceResultResponseDTO;
+use App\Entity\Proposal\Event;
+use App\Entity\Treasury\BudgetLineItem;
+use App\Entity\Treasury\ClearanceApiLog;
+use App\Entity\Treasury\EventBudget;
+use App\Entity\Treasury\ExpenseClaim;
+use App\Entity\Treasury\SocietyAccount;
+use App\Exception\WebException;
+use App\Repository\EventBudgetRepository;
+use App\Repository\ExpenseClaimRepository;
+use App\Repository\SocietyAccountRepository;
+use App\Utils\MoneyMath;
+use Doctrine\DBAL\LockMode;
+use Doctrine\ORM\EntityManagerInterface;
+
+final readonly class BudgetAllocationService
+{
+    public function __construct(private EntityManagerInterface $em)
+    {
+    }
+
+    public function getActiveAccount(int $societyId, string $term = '2026-S2'): SocietyAccount
+    {
+        /** @var SocietyAccountRepository $repo */
+        $repo = $this->em->getRepository(SocietyAccount::class);
+        $acc = $repo->findActiveForSociety($societyId, $term);
+        if ($acc === null) {
+            throw WebException::notFound('Active society treasury account not found.');
+        }
+        return $acc;
+    }
+
+    /**
+     * @return array{societyId: int, semesterPoolCap: string, allocatedTotal: string, remainingPool: string}
+     */
+    public function getPoolAvailability(int $societyId): array
+    {
+        $acc = $this->getActiveAccount($societyId);
+        /** @var EventBudgetRepository $budgetRepo */
+        $budgetRepo = $this->em->getRepository(EventBudget::class);
+        $allocated = $budgetRepo->sumReservedCeilings($acc);
+        $cap = MoneyMath::normalize($acc->getSemesterPoolCap());
+        return [
+            'societyId'       => $societyId,
+            'semesterPoolCap' => $cap,
+            'allocatedTotal'  => $allocated,
+            'remainingPool'   => MoneyMath::sub($cap, $allocated),
+        ];
+    }
+
+    public function evaluateFinancialClearance(FinancialClearanceRequestDTO $dto): ClearanceResultResponseDTO
+    {
+        $account = $this->getActiveAccount($dto->societyId);
+        return $this->em->wrapInTransaction(function () use ($dto, $account): ClearanceResultResponseDTO {
+            $this->em->refresh($account, LockMode::PESSIMISTIC_WRITE);
+            $existing = $this->em->getRepository(ClearanceApiLog::class)->findOneBy(['requestId' => $dto->requestId]);
+            if ($existing !== null) {
+                return $this->replayClearance($existing, $dto);
+            }
+
+            /** @var EventBudgetRepository $budgetRepo */
+            $budgetRepo = $this->em->getRepository(EventBudget::class);
+            $current = $dto->eventId === null ? null : $budgetRepo->findOneBy(['event' => $dto->eventId, 'societyAccount' => $account]);
+            $reserved = $budgetRepo->sumReservedCeilings($account, $current?->getId());
+            $available = MoneyMath::sub($account->getSemesterPoolCap(), $reserved);
+
+            $approved = MoneyMath::cmp($available, $dto->requestedAmount) >= 0;
+            $decision = $approved ? 'approved' : 'insufficient_funds';
+            $remarks = $approved
+                ? 'Sufficient uncommitted funds in the semester budget pool.'
+                : "Requested RM {$dto->requestedAmount} exceeds available RM {$available}.";
+
+            $log = new ClearanceApiLog($account, $dto->requestId, $dto->eventId, $dto->requestedAmount, $available, $decision, $remarks);
+            $this->em->persist($log);
+            $this->em->flush();
+
+            return new ClearanceResultResponseDTO(false, $decision, $available, $remarks);
+        });
+    }
+
+    private function replayClearance(ClearanceApiLog $existing, FinancialClearanceRequestDTO $dto): ClearanceResultResponseDTO
+    {
+        if ($existing->getSocietyAccount()->getSociety()->getId() !== $dto->societyId
+            || $existing->getExternalEventId() !== $dto->eventId
+            || MoneyMath::cmp($existing->getRequestedAmount(), $dto->requestedAmount) !== 0) {
+            throw WebException::conflict('Idempotency conflict: request ID already used with a different payload.');
+        }
+        return new ClearanceResultResponseDTO(true, $existing->getDecisionStatus(), $existing->getAvailableBalanceSnapshot(), $existing->getRemarks());
+    }
+
+    public function allocateOrUpdateCeiling(int $societyId, int $eventId, string $ceilingAmount): EventBudget
+    {
+        $ceiling = MoneyMath::normalize($ceilingAmount);
+        if (MoneyMath::cmp($ceiling, '0.00') <= 0) {
+            throw WebException::unprocessable('Event budget ceiling must be greater than RM 0.00.');
+        }
+
+        $account = $this->getActiveAccount($societyId);
+        return $this->em->wrapInTransaction(function () use ($societyId, $eventId, $ceiling, $account): EventBudget {
+            /** @var EventBudgetRepository $budgetRepo */
+            $budgetRepo = $this->em->getRepository(EventBudget::class);
+            /** @var ExpenseClaimRepository $claimRepo */
+            $claimRepo = $this->em->getRepository(ExpenseClaim::class);
+
+            $this->em->refresh($account, LockMode::PESSIMISTIC_WRITE);
+            /** @var Event|null $event */
+            $event = $this->em->find(Event::class, $eventId);
+            if ($event === null || (int) $event->getSociety()->getId() !== $societyId) {
+                throw WebException::notFound('Event not found for this society.');
+            }
+            if ($event->getStatus() === 'cancelled') {
+                throw WebException::conflict('Budgets cannot be allocated to cancelled events.');
+            }
+
+            /** @var EventBudget|null $existing */
+            $existing = $budgetRepo->findOneBy(['event' => $event]);
+            if ($existing !== null) {
+                $this->em->refresh($existing, LockMode::PESSIMISTIC_WRITE);
+            }
+            $others = $budgetRepo->sumReservedCeilings($account, $existing?->getId());
+            if (MoneyMath::cmp(MoneyMath::add($others, $ceiling), MoneyMath::normalize($account->getSemesterPoolCap())) > 0) {
+                throw WebException::conflict('Total active event ceilings would exceed society semester pool cap.');
+            }
+
+            $committed = $existing !== null ? $claimRepo->sumCommittedForBudget($existing) : '0.00';
+            if (MoneyMath::cmp($ceiling, $committed) < 0) {
+                throw WebException::conflict("Ceiling (RM {$ceiling}) cannot be below committed spend (RM {$committed}).");
+            }
+
+            if ($existing === null) {
+                $existing = new EventBudget($account, $event, $ceiling);
+                $this->em->persist($existing);
+            } else {
+                $existing->setCeilingAmount($ceiling);
+                $existing->setStatus('active');
+            }
+
+            $this->em->flush();
+            return $existing;
+        });
+    }
+
+    public function addLineItem(int $budgetId, string $categoryName, string $amount): BudgetLineItem
+    {
+        $cleanAmt = MoneyMath::normalize($amount);
+        return $this->em->wrapInTransaction(function () use ($budgetId, $categoryName, $cleanAmt): BudgetLineItem {
+            /** @var EventBudgetRepository $budgetRepo */
+            $budgetRepo = $this->em->getRepository(EventBudget::class);
+            $budget = $budgetRepo->findForUpdate($budgetId);
+            if ($budget === null) {
+                throw WebException::notFound('Event budget not found.');
+            }
+
+            /** @var list<BudgetLineItem> $lines */
+            $lines = $this->em->getRepository(BudgetLineItem::class)->findBy(['eventBudget' => $budget]);
+            $sum = '0.00';
+            foreach ($lines as $l) {
+                if (strcasecmp($l->getCategoryName(), trim($categoryName)) === 0) {
+                    throw WebException::conflict("Line item category '{$categoryName}' already exists.");
+                }
+                $sum = MoneyMath::add($sum, $l->getAllocatedAmount());
+            }
+
+            if (MoneyMath::cmp(MoneyMath::add($sum, $cleanAmt), $budget->getCeilingAmount()) > 0) {
+                throw WebException::conflict('Line item total exceeds parent event budget ceiling.');
+            }
+
+            $item = new BudgetLineItem($budget, $categoryName, $cleanAmt);
+            $this->em->persist($item);
+            $this->em->flush();
+            return $item;
+        });
+    }
+
+    /**
+     * @return array{eventId: int, releasedAmount: string, status: string}
+     */
+    public function releaseEventBudget(int $eventId): array
+    {
+        $event = $this->em->find(Event::class, $eventId);
+        if ($event === null || $event->getStatus() !== 'cancelled') {
+            throw WebException::conflict('Only a cancelled event can release its budget.');
+        }
+        /** @var EventBudget|null $budget */
+        $budget = $this->em->getRepository(EventBudget::class)->findOneBy(['event' => $eventId]);
+        if ($budget === null) {
+            return ['eventId' => $eventId, 'releasedAmount' => '0.00', 'status' => 'no_active_budget'];
+        }
+
+        return $this->em->wrapInTransaction(function () use ($eventId, $budget): array {
+            $this->em->refresh($budget->getSocietyAccount(), LockMode::PESSIMISTIC_WRITE);
+            $this->em->refresh($budget, LockMode::PESSIMISTIC_WRITE);
+            if ($budget->getStatus() === 'released') {
+                return ['eventId' => $eventId, 'releasedAmount' => '0.00', 'status' => 'no_active_budget'];
+            }
+            /** @var ExpenseClaimRepository $claimRepo */
+            $claimRepo = $this->em->getRepository(ExpenseClaim::class);
+            $committed = $claimRepo->sumCommittedForBudget($budget);
+            $released = MoneyMath::sub($budget->getCeilingAmount(), $committed);
+            if (MoneyMath::cmp($released, '0.00') < 0) {
+                $released = '0.00';
+            }
+
+            $budget->setCeilingAmount($committed);
+            $budget->setStatus('released');
+            $this->em->flush();
+            return ['eventId' => $eventId, 'releasedAmount' => $released, 'status' => 'released'];
+        });
+    }
+}
