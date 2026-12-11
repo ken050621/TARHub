@@ -9,6 +9,7 @@ TARHub/config/encryption.key
 # Composer & Doctrine Proxies
 TARHub/vendor/
 TARHub/storage/proxies/*.php
+TARHub/storage/geoapify-quota.json
 
 # Uploaded Receipt & Event Photo Storage
 TARHub/storage/receipts/*

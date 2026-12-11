@@ -14,6 +14,7 @@ services:
       TARHUB_DB_NAME: tarhub
       TARHUB_DB_USER: tarhub
       TARHUB_DB_PASS: tarhub_secret
+      GEOAPIFY_API_KEY: ${GEOAPIFY_API_KEY:-}
     volumes:
       - .:/var/www/html
       - tarhub_vendor:/var/www/html/TARHub/vendor

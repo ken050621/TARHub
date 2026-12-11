@@ -22,9 +22,14 @@ final class EventRepository extends EntityRepository
     /** @return list<Event> */
     public function findPublishedOrdered(): array
     {
-        /** @var list<Event> $rows */
-        $rows = $this->findBy(['status' => 'published'], ['startTime' => 'ASC']);
-        return $rows;
+        return $this->createQueryBuilder('event')
+            ->join('event.society', 'society')
+            ->where('event.status = :published')
+            ->andWhere('society.status = :approved')
+            ->setParameter('published', 'published')
+            ->setParameter('approved', 'approved')
+            ->orderBy('event.startTime', 'ASC')
+            ->getQuery()->getResult();
     }
 
     /** @return list<Event> */

@@ -1,4 +1,4 @@
-/* TARHub Advanced Search Bar & Live Location Autocomplete Module */
+/* Author: TARHub Team (Module 2) */
 (() => {
     const ICONS = {
         coral: '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
@@ -16,6 +16,7 @@
         if (item.value.toLowerCase() === currentVal.toLowerCase()) {
             btn.classList.add('active');
         }
+        btn.setAttribute('aria-selected', btn.classList.contains('active') ? 'true' : 'false');
 
         const iconWrap = document.createElement('span');
         iconWrap.className = 'suggest-icon' + (item.icon === 'coral' ? ' suggest-icon-coral' : item.icon === 'teal' ? ' suggest-icon-teal' : '');
@@ -44,10 +45,8 @@
         btn.appendChild(iconWrap);
         btn.appendChild(text);
 
-        btn.addEventListener('mousedown', (e) => {
-            e.preventDefault();
-            onPick(item);
-        });
+        btn.addEventListener('mousedown', (e) => e.preventDefault());
+        btn.addEventListener('click', () => onPick(item));
         return btn;
     };
 
@@ -66,6 +65,8 @@
         const locClear = bar.querySelector('[data-clear-loc]');
         const locPopover = bar.querySelector('[data-loc-popover]');
         const locResults = bar.querySelector('[data-loc-results]');
+        const locStatus = bar.querySelector('[data-loc-status]');
+        const locAttribution = bar.querySelector('[data-loc-attribution]');
         const modeHidden = bar.querySelector('[data-search-mode]');
 
         let debounceTimer = null;
@@ -80,7 +81,13 @@
 
         const closeAll = () => {
             qPopover?.classList.remove('open');
-            locPopover?.classList.remove('open');
+            showLocationPopover(false);
+        };
+
+        const showLocationPopover = (open) => {
+            locPopover?.classList.toggle('open', open);
+            locInput?.setAttribute('aria-expanded', String(open));
+            if (!open) locInput?.removeAttribute('aria-activedescendant');
         };
 
         const pickLocation = (item) => {
@@ -94,6 +101,10 @@
         const renderLocationSuggestions = (data, typed) => {
             if (!locResults) return;
             locResults.innerHTML = '';
+            locInput?.removeAttribute('aria-activedescendant');
+            locStatus.hidden = !data.unavailable;
+            locStatus.textContent = data.unavailable ? 'Live suggestions are unavailable. You can still search your location.' : '';
+            locAttribution.hidden = !data.geoapify;
             const currentVal = (locInput?.value || '').trim();
             const campuses = Array.isArray(data.campuses) ? data.campuses : [];
             const places = Array.isArray(data.places) ? data.places : [];
@@ -126,30 +137,36 @@
                 locResults.appendChild(sep);
                 locResults.appendChild(makeOptionBtn({
                     label: `Search in "${typed}"`,
-                    sub: 'Filter events matching this location',
+                    sub: 'Use the location you entered',
                     value: typed,
                     mode: '',
-                    badge: 'Custom',
+                    badge: '',
                     icon: 'coral',
                 }, '', pickLocation));
             }
+            locResults.querySelectorAll('[role="option"]').forEach((option, index) => {
+                option.id = `search-location-option-${index}`;
+            });
         };
 
         const fetchLocations = (query, immediate = false) => {
             if (debounceTimer) clearTimeout(debounceTimer);
+            locAbort?.abort();
+            renderLocationSuggestions({}, query.trim());
             const run = async () => {
-                if (locAbort) locAbort.abort();
-                locAbort = new AbortController();
-                if (locResults && query.length >= 2) {
-                    locResults.innerHTML = '<div class="popover-label">Searching places...</div><div class="suggest-skeleton"></div><div class="suggest-skeleton"></div>';
+                const request = new AbortController();
+                locAbort = request;
+                if (query.length >= 3) {
+                    locStatus.hidden = false;
+                    locStatus.textContent = 'Searching places…';
                 }
                 try {
-                    const res = await fetch('/locations/suggest?q=' + encodeURIComponent(query), { signal: locAbort.signal });
-                    if (!res.ok) return;
+                    const res = await fetch('/locations/suggest?q=' + encodeURIComponent(query), { signal: request.signal });
+                    if (!res.ok) throw new Error('Suggestions unavailable');
                     const data = await res.json();
-                    renderLocationSuggestions(data, query.trim());
+                    if (!request.signal.aborted) renderLocationSuggestions(data, query.trim());
                 } catch (_) {
-                    // Aborted or offline
+                    if (!request.signal.aborted) renderLocationSuggestions({ unavailable: true }, query.trim());
                 }
             };
             if (immediate) {
@@ -173,28 +190,30 @@
         const bindKeys = (input, popover) => {
             input?.addEventListener('keydown', (e) => {
                 if (!popover?.classList.contains('open')) return;
+                if (e.key === 'Escape') {
+                    closeAll();
+                    return;
+                }
                 const items = Array.from(popover.querySelectorAll('.suggest-item:not([hidden])'));
                 if (items.length === 0) return;
                 const idx = items.findIndex((el) => el.classList.contains('active'));
-                if (e.key === 'ArrowDown') {
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
                     e.preventDefault();
-                    items.forEach((el) => el.classList.remove('active'));
-                    items[(idx + 1) % items.length].classList.add('active');
-                } else if (e.key === 'ArrowUp') {
-                    e.preventDefault();
-                    items.forEach((el) => el.classList.remove('active'));
-                    items[(idx - 1 + items.length) % items.length].classList.add('active');
+                    const next = e.key === 'ArrowDown' ? (idx + 1) % items.length : (idx < 0 ? items.length - 1 : (idx - 1 + items.length) % items.length);
+                    items.forEach((el, index) => {
+                        el.classList.toggle('active', index === next);
+                        el.setAttribute('aria-selected', String(index === next));
+                    });
+                    if (items[next].id) input.setAttribute('aria-activedescendant', items[next].id);
                 } else if (e.key === 'Enter' && idx >= 0) {
                     e.preventDefault();
-                    items[idx].dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-                } else if (e.key === 'Escape') {
-                    closeAll();
+                    items[idx].click();
                 }
             });
         };
 
         qInput?.addEventListener('focus', () => {
-            locPopover?.classList.remove('open');
+            showLocationPopover(false);
             filterQueryOptions();
             qPopover?.classList.add('open');
         });
@@ -207,8 +226,8 @@
             filterQueryOptions();
         });
         qOptions.forEach((btn) => {
-            btn.addEventListener('mousedown', (e) => {
-                e.preventDefault();
+            btn.addEventListener('mousedown', (e) => e.preventDefault());
+            btn.addEventListener('click', () => {
                 if (qInput) qInput.value = btn.getAttribute('data-query-option') || '';
                 syncControls();
                 closeAll();
@@ -218,14 +237,14 @@
 
         locInput?.addEventListener('focus', () => {
             qPopover?.classList.remove('open');
-            locPopover?.classList.add('open');
+            showLocationPopover(true);
             locInput.select();
             fetchLocations(locInput.value.trim(), true);
         });
         locInput?.addEventListener('input', () => {
             if (modeHidden) modeHidden.value = '';
             syncControls();
-            locPopover?.classList.add('open');
+            showLocationPopover(true);
             fetchLocations(locInput.value.trim(), false);
         });
         locClear?.addEventListener('click', () => {
@@ -234,7 +253,7 @@
             if (modeHidden) modeHidden.value = '';
             syncControls();
             locInput.focus();
-            locPopover?.classList.add('open');
+            showLocationPopover(true);
             fetchLocations('', true);
         });
 
@@ -242,6 +261,13 @@
             if (locInput && locInput.value.trim() === '') {
                 locInput.value = 'TARUMT';
             }
+            closeAll();
+        });
+        bar.addEventListener('focusout', (event) => {
+            if (!bar.contains(event.relatedTarget)) closeAll();
+        });
+        bar.addEventListener('tarhub:searchupdated', () => {
+            syncControls();
             closeAll();
         });
 

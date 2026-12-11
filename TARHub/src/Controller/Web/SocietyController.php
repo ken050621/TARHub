@@ -23,25 +23,30 @@ use App\Repository\SocietyRepository;
 use App\Router\Route;
 use App\Security\SessionManager;
 use App\Service\Auth\SocietyService;
+use App\Service\Discovery\DiscoveryService;
 
 final readonly class SocietyController extends Controller
 {
     #[Route('GET', '/societies')]
     public function index(): string
     {
-        $q = strtolower($this->queryString('q'));
+        $q = $this->queryString('q');
+        $location = $this->queryString('location', 'TARUMT');
+        $locationFilter = strcasecmp($location, 'Online Events') === 0 ? 'online' : $location;
         /** @var SocietyRepository $socRepo */
         $socRepo = $this->em->getRepository(Society::class);
         $all = $socRepo->findApprovedOrdered();
-        $societies = $q === '' ? $all : array_values(array_filter(
+        $societies = array_values(array_filter(
             $all,
-            static fn (Society $s): bool => str_contains(strtolower($s->getName() . ' ' . $s->getDescription() . ' ' . $s->getCategory()), $q)
+            static fn (Society $s): bool => mb_stripos($s->getName() . ' ' . $s->getDescription() . ' ' . $s->getCategory(), $q, 0, 'UTF-8') !== false
+                && DiscoveryService::matchesPlace($s->getLocation(), $locationFilter)
         ));
 
         return $this->render('society/index', [
             'pageTitle' => 'Campus Societies — TARHub',
             'societies' => $societies,
             'q'         => $q,
+            'location'  => $location,
         ]);
     }
 

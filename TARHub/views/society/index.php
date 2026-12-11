@@ -1,4 +1,5 @@
 <?php
+/** Author: TARHub Team */
 /** @var callable(mixed): string $e */
 /** @var list<\App\Entity\Auth\Society> $societies */
 /** @var string $q */
@@ -23,10 +24,11 @@ require_once dirname(__DIR__) . '/_component/illustrations.php';
     <?php endif; ?>
 </div>
 
-<form action="/societies" method="GET" style="display:flex;gap:8px;max-width:440px;margin-bottom:24px;">
-    <input name="q" class="form-control" value="<?= $e($q) ?>" placeholder="Filter societies by name or category...">
+<form action="/societies" method="GET" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px;">
+    <label>Keyword<input name="q" class="form-control" value="<?= $e($q) ?>"></label>
+    <label>Location<input name="location" class="form-control" value="<?= $e($location) ?>"></label>
     <button type="submit" class="btn btn-outline">Filter</button>
-    <?php if ($q !== ''): ?>
+    <?php if ($q !== '' || $location !== 'TARUMT'): ?>
         <a href="/societies" class="btn btn-outline">Reset</a>
     <?php endif; ?>
 </form>
