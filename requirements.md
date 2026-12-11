@@ -277,13 +277,16 @@ Existing v2 databases must apply `database/migrations/20261211_society_location.
 
 ### 8.3 Module 2 — Discovery, Personal Feed & Society Community Hub
 
+Set `GEOAPIFY_API_KEY` on the PHP server or supply `geoapify_key` in the gitignored `config/locations.local.php` file. Docker Compose forwards the environment variable. The server caps provider calls at 5 per second and 3,000 in a rolling 24-hour period using one file under private `storage/`. Use one key per deployment with a shared storage directory across its PHP workers. The search field keeps campus shortcuts and manual entry available when the key is missing, the provider is unavailable, or the quota is exhausted.
+
 | Layer | File Path | Responsibility / Function |
 | :--- | :--- | :--- |
 | Web Controllers | `src/Controller/Web/DiscoveryController.php` | Guest Home (`/`), Logged-In Home (`/home`), `/events` search, `/events/{id}` detail, bookmarks, Event Q&A, verified reviews, `/notifications` |
-| Web Controllers | `src/Controller/Web/CommunityController.php`, `ChatController.php` | **Society Community Hub** (`/community/{societyId}`: `chat`, `events`, `members`, `claims` + BOLA guard) & legacy `/chat` redirects |
+| Web Controllers | `src/Controller/Web/CommunityController.php`, `ChatController.php` | **Society Community Hub** (`/community/{societyId}`: `chat`, `events`, `members`, `claims`), guarded chat polling at `GET /community/{societyId}/chat/messages`, and legacy `/chat` redirects |
 | Web Controllers | `src/Controller/Web/LocationSuggestController.php` | `GET /locations/suggest` (TAR UMT campus and Online presets, worldwide Geoapify autocomplete with Malaysia prioritized, and manual entry fallback) |
 | API Controller | `src/Controller/Api/NotificationApiController.php` | `POST /api/v1/notifications/dispatch` |
 | Services | `src/Service/Discovery/DiscoveryService.php`, `ChatService.php` | Strict `AND` keyword+location event search, personalized `For You` & `From Your Societies` feeds, Q&A 24h lock, verified reviews, BOLA-guarded group chat |
+| Services | `src/Service/Discovery/LocationSuggestService.php`, `GeoapifyClient.php`, `GeoapifyQuota.php`, `EventVisibility.php` | Worldwide location suggestions, provider credit limits, preset and manual search fallback, and members-only event access rules |
 | Design Pattern (Observer) | `src/Pattern/Observer/NotificationObserverInterface.php`, `NotificationDispatcher.php`, `InAppNotificationObserver.php`, `EmailOutboxObserver.php` | Decoupled multi-channel notification delivery |
 | Security | `src/Security/CspHeaders.php` | CSP + security response headers (paired with UTF-8 output encoding & BOLA chat/community guards) |
 | Repositories | `src/Repository/ChatMessageRepository.php` | Society chat room message queries |

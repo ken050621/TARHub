@@ -33,6 +33,8 @@ final readonly class CommunityController extends Controller
     {
         $user = $this->requireUser();
         $sid = (int) $societyId;
+        $chatSvc = new ChatService($this->em, $this->apiClient);
+        $chatSvc->assertRoomAccess($user['id'], $sid);
 
         /** @var Society|null $society */
         $society = $this->em->find(Society::class, $sid);
@@ -43,12 +45,6 @@ final readonly class CommunityController extends Controller
         /** @var SocietyMembershipRepository $memRepo */
         $memRepo = $this->em->getRepository(SocietyMembership::class);
         $myMembership = $memRepo->findForUserAndSociety($user['id'], $sid);
-        $isActiveMember = $myMembership !== null && $myMembership->getStatus() === 'active';
-        if (!$isActiveMember && $user['account_role'] !== 'admin') {
-            throw WebException::forbidden('Only approved society members can enter this Society Community.');
-        }
-
-        $chatSvc = new ChatService($this->em, $this->apiClient);
         $joinedSocieties = $chatSvc->getAccessibleSocieties($user['id']);
         $members = $memRepo->findActiveBySociety($society);
 
@@ -112,6 +108,15 @@ final readonly class CommunityController extends Controller
         ]);
     }
 
+    #[Route('GET', '/community/{societyId}/chat/messages', auth: true)]
+    public function messages(string $societyId): string
+    {
+        $user = $this->requireUser();
+        header('Cache-Control: private, no-store');
+        $messages = (new ChatService($this->em, $this->apiClient))->getRoomMessages($user['id'], (int) $societyId);
+        return $this->view->renderPartial('_component/community_chat_messages', ['messages' => $messages, 'viewerId' => $user['id']]);
+    }
+
     #[Route('POST', '/community/{societyId}/chat', auth: true, csrf: true)]
     public function sendMessage(string $societyId): null
     {
@@ -120,6 +125,9 @@ final readonly class CommunityController extends Controller
         try {
             (new ChatService($this->em, $this->apiClient))->postMessage($user['id'], $sid, $this->postString('body'));
         } catch (WebException $e) {
+            if ($e->getCode() === 403) {
+                throw $e;
+            }
             SessionManager::flash('error', $e->getMessage());
         }
         return $this->redirect('/community/' . $sid . '?tab=chat');

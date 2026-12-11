@@ -34,7 +34,7 @@ final readonly class ChatController extends Controller
         $user = $this->requireUser();
         $sid = (int) $societyId;
         // Enforces BOLA guard before redirecting
-        (new ChatService($this->em, $this->apiClient))->getRoomMessages($user['id'], $sid);
+        (new ChatService($this->em, $this->apiClient))->assertRoomAccess($user['id'], $sid);
         return $this->redirect('/community/' . $sid . '?tab=chat');
     }
 
@@ -46,6 +46,9 @@ final readonly class ChatController extends Controller
         try {
             (new ChatService($this->em, $this->apiClient))->postMessage($user['id'], $sid, $this->postString('body'));
         } catch (WebException $e) {
+            if ($e->getCode() === 403) {
+                throw $e;
+            }
             SessionManager::flash('error', $e->getMessage());
         }
         return $this->redirect('/community/' . $sid . '?tab=chat');

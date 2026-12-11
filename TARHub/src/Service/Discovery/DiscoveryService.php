@@ -40,10 +40,12 @@ final readonly class DiscoveryService
         string $location = '',
         string $day = '',
         string $access = '',
+        ?int $viewerId = null,
     ): array {
         $resp = $this->apiClient->get('/api/v1/events/published');
         $events = is_array($resp['data']['events'] ?? null) ? $resp['data']['events'] : [];
-        return self::filterEvents($events, $q, $category, $mode, $location, $day, $access);
+        $visible = (new EventVisibility($this->em))->filterSummaries($events, $viewerId);
+        return self::filterEvents($visible, $q, $category, $mode, $location, $day, $access);
     }
 
     /**
@@ -150,18 +152,31 @@ final readonly class DiscoveryService
         }
         $normLoc = self::normalizeLocation($loc);
         $evMode = strtolower((string) ($ev['mode'] ?? 'on-campus'));
-        if (str_contains($normLoc, 'online')) {
+        if (in_array($normLoc, ['online', 'online events'], true)) {
             return $evMode === 'online';
         }
         if ($evMode === 'online') {
             return false;
         }
-        $haystack = self::normalizeLocation(
-            ($ev['venueLocation'] ?? '') . ' ' . ($ev['venueBuilding'] ?? '') . ' ' . ($ev['venueName'] ?? '')
+        return self::matchesPlace(
+            ($ev['venueLocation'] ?? '') . ' ' . ($ev['venueBuilding'] ?? '') . ' ' . ($ev['venueName'] ?? ''),
+            $loc,
         );
+    }
+
+    public static function matchesPlace(string $place, string $location): bool
+    {
+        $normLoc = self::normalizeLocation($location);
+        if ($normLoc === '' || $normLoc === 'all locations') {
+            return true;
+        }
+        $haystack = self::normalizeLocation($place);
+        if (preg_match('/\b(?:tarumt|kuala lumpur|putrajaya|selangor|penang|perak|johor|melaka|negeri sembilan|pahang|sabah|sarawak|kedah|perlis|kelantan|terengganu)\b/u', $haystack)) {
+            $haystack .= ' malaysia';
+        }
         $parts = array_filter(array_map('trim', explode(',', $normLoc)));
         foreach ($parts as $part) {
-            if ($part !== '' && !str_contains($haystack, $part)) {
+            if (!preg_match('/(?<![\pL\pN])' . preg_quote($part, '/') . '(?![\pL\pN])/u', $haystack)) {
                 return false;
             }
         }
@@ -170,8 +185,14 @@ final readonly class DiscoveryService
 
     private static function normalizeLocation(string $value): string
     {
-        $s = strtolower(trim($value));
-        $s = str_replace(['tar umt', 'tunku abdul rahman'], 'tarumt', $s);
+        $s = mb_strtolower(trim($value), 'UTF-8');
+        $s = strtr($s, [
+            'tar umt' => 'tarumt',
+            'tunku abdul rahman' => 'tarumt',
+            'pulau pinang' => 'penang',
+            'wilayah persekutuan kuala lumpur' => 'kuala lumpur',
+            'federal territory of kuala lumpur' => 'kuala lumpur',
+        ]);
         $s = preg_replace('/\bkl\b/', 'kuala lumpur', $s) ?? $s;
         $s = preg_replace('/\bmy\b/', '', $s) ?? $s;
         return trim(preg_replace('/\s+/', ' ', $s) ?? $s, " ,");
@@ -210,10 +231,9 @@ final readonly class DiscoveryService
     {
         /** @var User|null $user */
         $user = $this->em->find(User::class, $userId);
-        /** @var Event|null $event */
-        $event = $this->em->find(Event::class, $eventId);
-        if ($user === null || $event === null) {
-            throw WebException::notFound('User or event not found.');
+        $event = (new EventVisibility($this->em))->requirePublished($eventId, $userId);
+        if ($user === null) {
+            throw WebException::notFound('User not found.');
         }
 
         $existing = $this->em->getRepository(Bookmark::class)->findOneBy(['user' => $user, 'event' => $event]);
@@ -230,23 +250,22 @@ final readonly class DiscoveryService
 
     public function isQaLocked(DateTimeImmutable $endTime): bool
     {
-        return Clock::now() > $endTime->modify('+24 hours');
+        return Clock::now() >= $endTime->modify('+24 hours');
     }
 
     public function postComment(int $eventId, int $userId, string $body, bool $isPinned = false): EventComment
     {
-        /** @var Event|null $event */
-        $event = $this->em->find(Event::class, $eventId);
+        $event = (new EventVisibility($this->em))->requirePublished($eventId, $userId);
         /** @var User|null $author */
         $author = $this->em->find(User::class, $userId);
-        if ($event === null || $author === null) {
-            throw WebException::notFound('Event or user not found.');
+        if ($author === null) {
+            throw WebException::notFound('User not found.');
         }
         if ($this->isQaLocked($event->getEndTime())) {
             throw WebException::forbidden('Event Q&A is automatically locked 24 hours after the event ended.');
         }
-        if (trim($body) === '') {
-            throw WebException::unprocessable('Comment cannot be empty.');
+        if (trim($body) === '' || mb_strlen($body, 'UTF-8') > 2000) {
+            throw WebException::unprocessable('Enter a comment of 1 to 2,000 characters.');
         }
 
         $comment = new EventComment($event, $author, trim($body), $isPinned);
@@ -257,17 +276,17 @@ final readonly class DiscoveryService
 
     public function submitVerifiedReview(int $eventId, int $userId, int $rating, string $comment): EventReview
     {
-        $verify = $this->apiClient->get('/api/v1/attendance/verify', ['userId' => $userId, 'eventId' => $eventId]);
-        if (($verify['data']['checkedIn'] ?? false) !== true) {
-            throw WebException::forbidden('Only QR-checked-in attendees can submit a verified review.');
+        $event = (new EventVisibility($this->em))->requirePublished($eventId, $userId);
+        if (!$this->canReview($event, $userId)) {
+            throw WebException::forbidden('Only QR-checked-in attendees can review an event after it ends.');
         }
-
-        /** @var Event|null $event */
-        $event = $this->em->find(Event::class, $eventId);
+        if ($rating < 1 || $rating > 5 || trim($comment) === '' || mb_strlen($comment, 'UTF-8') > 2000) {
+            throw WebException::unprocessable('Select a rating from 1 to 5 and enter a review of 1 to 2,000 characters.');
+        }
         /** @var User|null $reviewer */
         $reviewer = $this->em->find(User::class, $userId);
-        if ($event === null || $reviewer === null) {
-            throw WebException::notFound('Event or user not found.');
+        if ($reviewer === null) {
+            throw WebException::notFound('User not found.');
         }
 
         if ($this->em->getRepository(EventReview::class)->findOneBy(['event' => $event, 'reviewer' => $reviewer]) !== null) {
@@ -278,6 +297,15 @@ final readonly class DiscoveryService
         $this->em->persist($review);
         $this->em->flush();
         return $review;
+    }
+
+    public function canReview(Event $event, int $userId): bool
+    {
+        if (Clock::now() < $event->getEndTime()) {
+            return false;
+        }
+        $verify = $this->apiClient->get('/api/v1/attendance/verify', ['userId' => $userId, 'eventId' => (int) $event->getId()]);
+        return ($verify['status'] ?? null) === 'S' && ($verify['data']['checkedIn'] ?? false) === true;
     }
 
     /**

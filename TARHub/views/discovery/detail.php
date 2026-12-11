@@ -1,4 +1,5 @@
 <?php
+/** Author: TARHub Team (Module 2) */
 /** @var callable(mixed): string $e */
 /** @var callable(): string $csrf */
 /** @var \App\Entity\Proposal\Event $event */
@@ -70,7 +71,7 @@ $cover = tarhub_event_cover($event->getCategory()->getName(), $event->getMode())
         <section class="card">
             <h2>Verified attendee reviews</h2>
             <p class="muted" style="font-size:0.86rem;">Only QR-checked-in attendees (verified via Module 4 API) can submit a review.</p>
-            <?php if ($authUser !== null): ?>
+            <?php if ($canReview): ?>
                 <form action="/events/<?= $e($event->getId()) ?>/reviews" method="POST" style="margin-bottom:16px;">
                     <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
                     <div class="grid-2" style="gap:10px;">
@@ -81,7 +82,7 @@ $cover = tarhub_event_cover($event->getCategory()->getName(), $event->getMode())
                             <option value="2">2 / 5 — Fair</option>
                             <option value="1">1 / 5 — Poor</option>
                         </select>
-                        <input name="comment" class="form-control" required placeholder="Share your takeaway...">
+                        <input name="comment" class="form-control" required maxlength="2000" placeholder="Share your takeaway...">
                     </div>
                     <button type="submit" class="btn btn-outline btn-sm" style="margin-top:8px;">Submit verified review</button>
                 </form>

@@ -26,6 +26,7 @@ use App\Repository\SocietyRepository;
 use App\Router\Route;
 use App\Security\SessionManager;
 use App\Service\Discovery\DiscoveryService;
+use App\Service\Discovery\EventVisibility;
 
 final readonly class DiscoveryController extends Controller
 {
@@ -41,8 +42,10 @@ final readonly class DiscoveryController extends Controller
         /** @var list<Category> $categories */
         $categories = $this->em->getRepository(Category::class)->findBy([], ['name' => 'ASC']);
 
-        $inPerson = array_values(array_filter($allEvents, static fn (array $e): bool => ($e['mode'] ?? '') !== 'online'));
-        $online = array_values(array_filter($allEvents, static fn (array $e): bool => ($e['mode'] ?? '') === 'online'));
+        $now = Clock::now()->format('Y-m-d H:i');
+        $upcoming = array_values(array_filter($allEvents, static fn (array $e): bool => ($e['startTime'] ?? '') >= $now));
+        $inPerson = DiscoveryService::filterEvents($upcoming, mode: 'on-campus', location: 'TARUMT');
+        $online = DiscoveryService::filterEvents($upcoming, mode: 'online');
 
         return $this->render('discovery/guest_home', [
             'pageTitle'  => 'TARHub — TAR UMT Campus Events & Societies',
@@ -57,16 +60,19 @@ final readonly class DiscoveryController extends Controller
     {
         $authUser = $this->requireUser();
         $service = new DiscoveryService($this->em, $this->apiClient);
-        $allEvents = $service->searchPublishedEvents();
-        $feeds = $service->personalizeFeeds($authUser['id'], $allEvents);
+        $allEvents = $service->searchPublishedEvents(viewerId: $authUser['id']);
         $now = Clock::now();
+        $currentMinute = $now->format('Y-m-d H:i');
+        $upcoming = array_values(array_filter($allEvents, static fn (array $event): bool => ($event['startTime'] ?? '') >= $currentMinute));
+        $feeds = $service->personalizeFeeds($authUser['id'], $upcoming);
         /** @var RegistrationRepository $regRepo */
         $regRepo = $this->em->getRepository(Registration::class);
         $regs = $regRepo->findByUser($authUser['id']);
         $going = [];
         $past = [];
+        $visibility = new EventVisibility($this->em);
         foreach ($regs as $r) {
-            if ($r->getStatus() !== 'confirmed') {
+            if ($r->getStatus() !== 'confirmed' || !$visibility->isVisible($r->getEvent(), $authUser['id'])) {
                 continue;
             }
             if ($r->getEvent()->getEndTime() < $now) {
@@ -79,6 +85,7 @@ final readonly class DiscoveryController extends Controller
         /** @var list<Bookmark> $bookmarks */
         $bookmarks = $this->em->getRepository(Bookmark::class)->findBy(['user' => $authUser['id']], ['createdAt' => 'DESC']);
         $saved = array_map(static fn (Bookmark $b): Event => $b->getEvent(), $bookmarks);
+        $saved = array_values(array_filter($saved, static fn (Event $event): bool => $visibility->isVisible($event, $authUser['id'])));
         /** @var SocietyMembershipRepository $memRepo */
         $memRepo = $this->em->getRepository(SocietyMembership::class);
         $myMemberships = $memRepo->findByUser($authUser['id']);
@@ -109,14 +116,16 @@ final readonly class DiscoveryController extends Controller
         $day = $this->queryString('day');
         $access = $this->queryString('access');
         $scope = $this->queryString('scope');
-        if ($mode === '' && str_contains(strtolower($location), 'online')) {
+        if ($mode === '' && in_array(strtolower($location), ['online', 'online events'], true)) {
             $mode = 'online';
         }
+        $viewer = SessionManager::user();
+        $locationFilter = $mode === 'online' && strcasecmp($location, 'TARUMT') === 0 ? 'Online Events' : $location;
 
         $service = new DiscoveryService($this->em, $this->apiClient);
-        $events = $service->searchPublishedEvents($q, $category, $mode, $location, $day, $access);
-        if ($scope === 'my_societies' && SessionManager::user() !== null) {
-            $feeds = $service->personalizeFeeds((int) SessionManager::user()['id'], $events);
+        $events = $service->searchPublishedEvents($q, $category, $mode, $locationFilter, $day, $access, $viewer['id'] ?? null);
+        if ($scope === 'my_societies' && $viewer !== null) {
+            $feeds = $service->personalizeFeeds($viewer['id'], $events);
             $events = $feeds['fromSocieties'];
         }
 
@@ -137,16 +146,15 @@ final readonly class DiscoveryController extends Controller
     #[Route('GET', '/events/{id}')]
     public function detail(string $id): string
     {
-        /** @var Event|null $event */
-        $event = $this->em->find(Event::class, (int) $id);
-        if ($event === null || $event->getStatus() !== 'published') {
-            throw WebException::notFound('Published event not found.');
-        }
+        $authUser = SessionManager::user();
+        $event = (new EventVisibility($this->em))->requirePublished((int) $id, $authUser['id'] ?? null);
 
         $service = new DiscoveryService($this->em, $this->apiClient);
         $comments = $this->em->getRepository(EventComment::class)->findBy(['event' => $event], ['isPinned' => 'DESC', 'createdAt' => 'DESC']);
         $reviews = $this->em->getRepository(EventReview::class)->findBy(['event' => $event], ['createdAt' => 'DESC']);
-        $authUser = SessionManager::user();
+        $alreadyReviewed = $authUser !== null && array_filter($reviews, static fn (EventReview $review): bool =>
+            $review->getReviewer()->getId() === $authUser['id']
+        ) !== [];
         $bookmarked = $authUser !== null && $this->em->getRepository(Bookmark::class)->findOneBy([
             'user'  => $authUser['id'],
             'event' => $event,
@@ -158,6 +166,7 @@ final readonly class DiscoveryController extends Controller
             'qaLocked'   => $service->isQaLocked($event->getEndTime()),
             'comments'   => $comments,
             'reviews'    => $reviews,
+            'canReview'  => $authUser !== null && !$alreadyReviewed && $service->canReview($event, $authUser['id']),
             'bookmarked' => $bookmarked,
         ]);
     }

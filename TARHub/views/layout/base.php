@@ -33,10 +33,13 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
     <link rel="stylesheet" href="/static/styles/auth.css">
     <link rel="stylesheet" href="/static/styles/portal.css?v=2">
     <link rel="stylesheet" href="/static/styles/community.css?v=1">
+    <link rel="stylesheet" href="/static/styles/scanner.css?v=1">
     <link rel="stylesheet" href="/static/styles/components.css">
     <script src="/static/js/app.js" defer></script>
     <script src="/static/js/search.js" defer></script>
     <script src="/static/js/portal.js?v=3" defer></script>
+    <script src="/static/js/vendor/jsqr.js" defer></script>
+    <script src="/static/js/scanner.js?v=1" defer></script>
     <script src="/static/js/ajax.js" defer></script>
 </head>
 <body>

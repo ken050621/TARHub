@@ -1,4 +1,5 @@
 <?php
+/** Author: TARHub Team */
 /** @var callable(mixed): string $e */
 /** @var callable(): string $csrf */
 /** @var array<string, mixed>|null $authUser */
@@ -17,8 +18,10 @@ $pendingCount = (int) ($pendingProposalsCount ?? 0);
         $currentLoc = trim((string) ($_GET['location'] ?? ''));
         $displayLoc = $currentLoc !== '' ? $currentLoc : 'TARUMT';
         $currentMode = (string) ($_GET['mode'] ?? '');
+        $reqPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/';
+        $searchPath = $reqPath === '/societies' ? '/societies' : '/events';
         ?>
-        <form action="/events" method="GET" class="search-pill" role="search" data-search-bar>
+        <form action="<?= $e($searchPath) ?>" method="GET" class="search-pill" role="search" data-search-bar>
             <input type="hidden" name="mode" value="<?= $e($currentMode) ?>" data-search-mode>
 
             <div class="search-segment search-segment-query">
@@ -79,25 +82,31 @@ $pendingCount = (int) ($pendingProposalsCount ?? 0);
                     value="<?= $e($displayLoc) ?>"
                     placeholder="City or campus..."
                     autocomplete="off"
-                    aria-label="Event location"
+                    aria-label="Location"
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-controls="search-location-options"
+                    aria-expanded="false"
+                    maxlength="160"
                     data-loc-input
                 >
                 <button type="button" class="search-clear" aria-label="Clear location" data-clear-loc>
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
                 </button>
 
-                <div class="search-popover search-popover-loc" role="listbox" aria-label="Location suggestions" data-loc-popover>
-                    <div data-loc-results></div>
+                <div class="search-popover search-popover-loc" data-loc-popover>
+                    <div id="search-location-options" role="listbox" aria-label="Location suggestions" data-loc-results></div>
+                    <p class="popover-label" role="status" data-loc-status hidden></p>
+                    <p class="popover-label" data-loc-attribution hidden>Powered by <a href="https://www.geoapify.com/">Geoapify</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></p>
                 </div>
             </div>
 
-            <button type="submit" class="search-submit" aria-label="Search events">
+            <button type="submit" class="search-submit" aria-label="Search">
                 <?= tarhub_icon('search', 'icon icon-sm') ?>
             </button>
         </form>
 
         <?php
-        $reqPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/';
         $isActive = static fn (string $prefix): string => ($reqPath === $prefix || str_starts_with($reqPath, $prefix . '/')) ? ' is-active' : '';
         ?>
         <nav class="nav-links" aria-label="Main navigation" data-main-nav>

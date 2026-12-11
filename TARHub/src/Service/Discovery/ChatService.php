@@ -44,6 +44,13 @@ final readonly class ChatService
      */
     public function assertRoomAccess(int $userId, int $societyId): void
     {
+        $society = $this->em->find(Society::class, $societyId);
+        if ($society?->getStatus() !== 'approved') {
+            throw WebException::forbidden('Only approved societies have a community room.');
+        }
+        if ($this->em->find(User::class, $userId)?->isAdmin()) {
+            return;
+        }
         $resp = $this->apiClient->get("/api/v1/societies/{$societyId}/membership-check", ['userId' => $userId]);
         $allowed = ($resp['status'] ?? 'E') === 'S'
             && ($resp['data']['societyApproved'] ?? false) === true
@@ -69,8 +76,8 @@ final readonly class ChatService
     {
         $this->assertRoomAccess($userId, $societyId);
         $clean = trim($body);
-        if ($clean === '') {
-            throw WebException::unprocessable('Message cannot be empty.');
+        if ($clean === '' || !mb_check_encoding($clean, 'UTF-8') || mb_strlen($clean, 'UTF-8') > 2000) {
+            throw WebException::unprocessable('Enter a message of 1 to 2,000 characters.');
         }
 
         /** @var Society|null $society */

@@ -1,8 +1,9 @@
-/* TARHub Zero-Refresh AJAX Navigation, Form & Live Chat Engine */
+/* Author: TARHub Team. Zero-refresh navigation and community chat polling. */
 (() => {
     const parser = new DOMParser();
     let activeController = null;
     let chatPollTimer = null;
+    let chatPollRequest = null;
 
     const getBar = () => {
         let bar = document.getElementById('tarhub-progress');
@@ -28,34 +29,48 @@
     };
 
     const scrollChatBottom = () => {
-        const list = document.querySelector('[data-chat-messages], .chat-shell section > div:nth-child(2)');
+        const list = document.querySelector('[data-chat-messages]');
         if (list) list.scrollTop = list.scrollHeight;
     };
 
     const startChatPolling = () => {
+        chatPollRequest?.abort();
+        chatPollRequest = null;
         if (chatPollTimer) {
             clearInterval(chatPollTimer);
             chatPollTimer = null;
         }
-        const hasChatBox = document.querySelector('[data-chat-messages]') !== null;
-        if (!hasChatBox && !/^\/chat\/\d+/.test(window.location.pathname)) return;
+        const stream = document.querySelector('[data-chat-messages]');
+        const endpoint = stream?.dataset.chatMessages;
+        if (!endpoint) return;
         chatPollTimer = setInterval(async () => {
-            if (document.hidden) return;
+            if (document.hidden || chatPollRequest) return;
+            const request = new AbortController();
+            chatPollRequest = request;
             try {
-                const res = await fetch(window.location.href, {
+                const res = await fetch(endpoint, {
                     headers: { 'X-Requested-With': 'XMLHttpRequest' },
                     credentials: 'same-origin',
+                    signal: request.signal,
                 });
+                if (res.redirected || res.status === 403) {
+                    if (stream.isConnected) {
+                        stream.textContent = 'You no longer have access to this group chat.';
+                        clearInterval(chatPollTimer);
+                    }
+                    return;
+                }
                 if (!res.ok) return;
-                const doc = parser.parseFromString(await res.text(), 'text/html');
-                const fresh = doc.querySelector('[data-chat-messages], .chat-shell section > div:nth-child(2)');
-                const current = document.querySelector('[data-chat-messages], .chat-shell section > div:nth-child(2)');
-                if (fresh && current && fresh.innerHTML !== current.innerHTML) {
-                    current.innerHTML = fresh.innerHTML;
-                    scrollChatBottom();
+                const html = await res.text();
+                if (stream.isConnected && html.trim() !== stream.innerHTML.trim()) {
+                    const nearBottom = stream.scrollHeight - stream.scrollTop - stream.clientHeight < 40;
+                    stream.innerHTML = html;
+                    if (nearBottom) scrollChatBottom();
                 }
             } catch (_) {
                 // Silent poll retry
+            } finally {
+                if (chatPollRequest === request) chatPollRequest = null;
             }
         }, 5000);
     };
@@ -92,11 +107,14 @@
             history.pushState({ ajax: true }, '', targetUrl.pathname + targetUrl.search + targetUrl.hash);
         }
 
-        if (targetUrl.pathname === '/events') {
-            const qEl = document.querySelector('[data-query-input]');
-            const locEl = document.querySelector('[data-loc-input]');
-            if (qEl) qEl.value = targetUrl.searchParams.get('q') || '';
-            if (locEl) locEl.value = targetUrl.searchParams.get('location') || 'TARUMT';
+        const search = document.querySelector('[data-search-bar]');
+        const nextSearch = doc.querySelector('[data-search-bar]');
+        if (search && nextSearch) {
+            search.action = nextSearch.getAttribute('action');
+            for (const field of ['q', 'location', 'mode']) {
+                search.elements.namedItem(field).value = nextSearch.elements.namedItem(field).value;
+            }
+            search.dispatchEvent(new Event('tarhub:searchupdated'));
         }
 
         window.tarhubBindPage?.();
