@@ -81,6 +81,7 @@ $draftCount = count(array_filter($events, static fn ($ev): bool => $ev->getStatu
                             <td style="text-align:right;">
                                 <div style="display:inline-flex;gap:6px;align-items:center;">
                                     <?php if ($ev->getStatus() === 'published'): ?>
+                                        <a href="/events/<?= (int) $ev->getId() ?>/scanner" class="btn btn-teal btn-sm">QR Scanner</a>
                                         <a href="/events/<?= (int) $ev->getId() ?>" class="btn btn-outline btn-sm">View</a>
                                         <form action="/manage/<?= $sid ?>/events/<?= (int) $ev->getId() ?>/cancel" method="POST" data-confirm="Cancel this event and release uncommitted budget?">
                                             <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">

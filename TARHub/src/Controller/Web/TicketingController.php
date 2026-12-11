@@ -9,12 +9,12 @@ declare(strict_types=1);
 namespace App\Controller\Web;
 
 use App\Controller\Controller;
+use App\DTO\Request\ScanQrRequestDTO;
+use App\DTO\Response\ScanResultResponseDTO;
 use App\Entity\Proposal\Event;
-use App\Entity\Ticketing\AttendanceLog;
 use App\Entity\Ticketing\Registration;
 use App\Entity\Ticketing\Ticket;
 use App\Exception\WebException;
-use App\Repository\AttendanceLogRepository;
 use App\Repository\RegistrationRepository;
 use App\Router\Route;
 use App\Security\QrHmacSigner;
@@ -82,62 +82,73 @@ final readonly class TicketingController extends Controller
         return $this->redirect('/tickets');
     }
 
+    #[Route('GET', '/scanner', auth: true)]
+    public function scannerHub(): string|null
+    {
+        $user = $this->requireUser();
+        $selectedId = $this->queryInt('event_id');
+        if ($selectedId > 0) {
+            return $this->redirect('/events/' . $selectedId . '/scanner');
+        }
+
+        return $this->render('ticketing/scanner_hub', [
+            'pageTitle'  => 'QR Door Scanner — TARHub',
+            'eventCards' => $this->makeService()->getOrganizerScannerEvents($user['id']),
+        ]);
+    }
+
     #[Route('GET', '/events/{id}/scanner', auth: true)]
     public function scanner(string $id): string
     {
         $user = $this->requireUser();
-        /** @var Event|null $event */
-        $event = $this->em->find(Event::class, (int) $id);
-        if ($event === null) {
-            throw WebException::notFound('Event not found.');
-        }
-        (new SocietyService($this->em))->assertOrganizer($user['id'], (int) $event->getSociety()->getId());
-
-        /** @var AttendanceLogRepository $attRepo */
-        $attRepo = $this->em->getRepository(AttendanceLog::class);
-        $logs = $attRepo->findByEvent($event, 'DESC');
+        $event = $this->findAuthorizedEvent((int) $id, $user['id']);
+        $summary = $this->makeService()->getEventScannerSummary($event);
 
         return $this->render('ticketing/scanner', [
-            'pageTitle' => 'QR Door Scanner — ' . $event->getTitle(),
-            'event'     => $event,
-            'logs'      => $logs,
+            'pageTitle'      => 'QR Door Scanner — ' . $event->getTitle(),
+            'event'          => $event,
+            'logs'           => $summary['logs'],
+            'confirmedCount' => $summary['confirmedCount'],
+            'checkedInCount' => $summary['checkedInCount'],
         ]);
     }
 
     #[Route('POST', '/events/{id}/scan', auth: true, csrf: true)]
-    public function scan(string $id): null
+    public function scan(string $id): string|null
     {
         $user = $this->requireUser();
-        /** @var Event|null $event */
-        $event = $this->em->find(Event::class, (int) $id);
-        if ($event === null) {
-            throw WebException::notFound('Event not found.');
-        }
-        (new SocietyService($this->em))->assertOrganizer($user['id'], (int) $event->getSociety()->getId());
+        $eventId = (int) $id;
+        $wantsJson = $this->wantsJson();
 
         try {
-            $this->makeService()->scanQrCheckIn((int) $id, $this->postString('qr_payload'), $user['id']);
+            $event = $this->findAuthorizedEvent($eventId, $user['id']);
+            $dto = ScanQrRequestDTO::fromPost($_POST, $eventId, $user['id']);
+            $log = $this->makeService()->scanQrCheckIn($dto);
+            if ($wantsJson) {
+                return $this->scanSuccessJson($event, $log);
+            }
             SessionManager::flash('success', 'Check-in verified and logged!');
         } catch (WebException $e) {
+            if ($wantsJson) {
+                $status = $e->statusCode === 409 ? 'duplicate' : 'rejected';
+                return $this->jsonResponse(
+                    ScanResultResponseDTO::rejected($status, $e->getMessage())->toArray(),
+                    $e->statusCode
+                );
+            }
             SessionManager::flash('error', $e->getMessage());
         }
-        return $this->redirect('/events/' . (int) $id . '/scanner');
+        return $this->redirect('/events/' . $eventId . '/scanner');
     }
 
     #[Route('GET', '/events/{id}/attendance/export', auth: true)]
     public function exportAttendance(string $id): null
     {
         $user = $this->requireUser();
-        /** @var Event|null $event */
-        $event = $this->em->find(Event::class, (int) $id);
-        if ($event === null) {
-            throw WebException::notFound('Event not found.');
-        }
-        (new SocietyService($this->em))->assertOrganizer($user['id'], (int) $event->getSociety()->getId());
+        $event = $this->findAuthorizedEvent((int) $id, $user['id']);
 
-        /** @var AttendanceLogRepository $attRepo */
-        $attRepo = $this->em->getRepository(AttendanceLog::class);
-        $logs = $attRepo->findByEvent($event, 'ASC');
+        $summary = $this->makeService()->getEventScannerSummary($event, 'ASC');
+        $logs = $summary['logs'];
 
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename="attendance_event_' . (int) $id . '.csv"');
@@ -156,6 +167,33 @@ final readonly class TicketingController extends Controller
             fclose($out);
         }
         return null;
+    }
+
+    private function findAuthorizedEvent(int $eventId, int $userId): Event
+    {
+        /** @var Event|null $event */
+        $event = $this->em->find(Event::class, $eventId);
+        if ($event === null) {
+            throw WebException::notFound('Event not found.');
+        }
+        (new SocietyService($this->em))->assertOrganizer($userId, (int) $event->getSociety()->getId());
+        return $event;
+    }
+
+    private function wantsJson(): bool
+    {
+        return str_contains(strtolower((string) ($_SERVER['HTTP_ACCEPT'] ?? '')), 'application/json');
+    }
+
+    private function scanSuccessJson(Event $event, \App\Entity\Ticketing\AttendanceLog $log): string
+    {
+        $summary = $this->makeService()->getEventScannerSummary($event);
+        $dto = ScanResultResponseDTO::fromAttendanceLog(
+            $log,
+            $summary['checkedInCount'],
+            $summary['confirmedCount']
+        );
+        return $this->jsonResponse($dto->toArray());
     }
 
     private function makeService(): TicketingService

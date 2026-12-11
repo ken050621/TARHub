@@ -10,6 +10,9 @@ namespace App\Service\Ticketing;
 
 use App\Core\Clock;
 use App\Core\InternalApiClient;
+use App\DTO\Request\ScanQrRequestDTO;
+use App\Entity\Auth\Society;
+use App\Entity\Auth\SocietyMembership;
 use App\Entity\Auth\User;
 use App\Entity\Proposal\Event;
 use App\Entity\Ticketing\AttendanceLog;
@@ -18,7 +21,10 @@ use App\Entity\Ticketing\Registration;
 use App\Entity\Ticketing\Ticket;
 use App\Exception\WebException;
 use App\Pattern\Strategy\TicketPricingResolver;
+use App\Repository\AttendanceLogRepository;
+use App\Repository\EventRepository;
 use App\Repository\RegistrationRepository;
+use App\Repository\SocietyMembershipRepository;
 use App\Security\QrHmacSigner;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
@@ -101,15 +107,18 @@ final readonly class TicketingService
         $this->promoteNextWaitlisted($event);
     }
 
-    public function scanQrCheckIn(int $eventId, string $signedPayload, int $scannerUserId): AttendanceLog
+    public function scanQrCheckIn(ScanQrRequestDTO $dto): AttendanceLog
     {
-        $claims = $this->qrSigner->verify(trim($signedPayload));
-        if ($claims === null || $claims['event_id'] !== $eventId) {
+        $claims = $this->qrSigner->verify($dto->qrPayload);
+        if ($claims === null) {
             throw WebException::forbidden('Invalid or tampered QR ticket signature.');
+        }
+        if ($claims['event_id'] !== $dto->eventId) {
+            throw WebException::forbidden("This QR pass belongs to Event #{$claims['event_id']}, not this event.");
         }
 
         /** @var User|null $scanner */
-        $scanner = $this->em->find(User::class, $scannerUserId);
+        $scanner = $this->em->find(User::class, $dto->scannerUserId);
         if ($scanner === null) {
             throw WebException::unauthorized();
         }
@@ -140,6 +149,55 @@ final readonly class TicketingService
             'addQuietzone' => true,
         ]);
         return (new QRCode($options))->render($signedPayload);
+    }
+
+    /**
+     * @return list<array{event: Event, society: Society, confirmedCount: int, checkedInCount: int}>
+     */
+    public function getOrganizerScannerEvents(int $userId): array
+    {
+        /** @var SocietyMembershipRepository $memRepo */
+        $memRepo = $this->em->getRepository(SocietyMembership::class);
+        /** @var EventRepository $eventRepo */
+        $eventRepo = $this->em->getRepository(Event::class);
+        /** @var RegistrationRepository $regRepo */
+        $regRepo = $this->em->getRepository(Registration::class);
+        /** @var AttendanceLogRepository $attRepo */
+        $attRepo = $this->em->getRepository(AttendanceLog::class);
+
+        $cards = [];
+        foreach ($memRepo->findApprovedSocietiesForUser($userId, true) as $soc) {
+            foreach ($eventRepo->findBySociety($soc) as $ev) {
+                if ($ev->getStatus() !== 'published') {
+                    continue;
+                }
+                $cards[] = [
+                    'event'          => $ev,
+                    'society'        => $soc,
+                    'confirmedCount' => $regRepo->countConfirmedForEvent($ev),
+                    'checkedInCount' => count($attRepo->findByEvent($ev, 'DESC')),
+                ];
+            }
+        }
+        return $cards;
+    }
+
+    /**
+     * @return array{logs: list<AttendanceLog>, confirmedCount: int, checkedInCount: int}
+     */
+    public function getEventScannerSummary(Event $event, string $direction = 'DESC'): array
+    {
+        /** @var AttendanceLogRepository $attRepo */
+        $attRepo = $this->em->getRepository(AttendanceLog::class);
+        /** @var RegistrationRepository $regRepo */
+        $regRepo = $this->em->getRepository(Registration::class);
+        $logs = $attRepo->findByEvent($event, $direction);
+
+        return [
+            'logs'           => $logs,
+            'confirmedCount' => $regRepo->countConfirmedForEvent($event),
+            'checkedInCount' => count($logs),
+        ];
     }
 
     private function issueSignedTicket(Registration $reg): Ticket
