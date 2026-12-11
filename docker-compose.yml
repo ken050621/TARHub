@@ -15,6 +15,11 @@ services:
       TARHUB_DB_USER: tarhub
       TARHUB_DB_PASS: tarhub_secret
       GEOAPIFY_API_KEY: ${GEOAPIFY_API_KEY:-}
+      STRIPE_MODE: ${STRIPE_MODE:-test}
+      STRIPE_CURRENCY: ${STRIPE_CURRENCY:-myr}
+      STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
     volumes:
       - .:/var/www/html
       - tarhub_vendor:/var/www/html/TARHub/vendor

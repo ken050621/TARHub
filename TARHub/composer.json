@@ -3,7 +3,7 @@
     "description": "TARHub — TAR UMT Society & Event Management Platform (Pure PHP 8.4 + Doctrine ORM 3)",
     "type": "project",
     "require": {
-        "php": ">=8.2",
+        "php": ">=8.4",
         "ext-bcmath": "*",
         "ext-curl": "*",
         "ext-fileinfo": "*",
@@ -13,6 +13,7 @@
         "chillerlan/php-qrcode": "^5.0",
         "doctrine/dbal": "^4.2",
         "doctrine/orm": "^3.3",
+        "stripe/stripe-php": "^23.1",
         "symfony/cache": "^7.2"
     },
     "require-dev": {
