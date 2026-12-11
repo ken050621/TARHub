@@ -35,8 +35,15 @@ class Society
     #[ORM\Column(type: 'text')]
     private string $description;
 
-    #[ORM\Column(type: 'string', length: 60)]
+    #[ORM\Column(name: 'category', type: 'string', length: 100)]
     private string $category;
+
+    #[ORM\Column(name: 'max_members', type: 'integer', nullable: true)]
+    private ?int $maxMembers = null;
+
+    /** @var array<string, int> */
+    #[ORM\Column(name: 'role_quotas', type: 'json')]
+    private array $roleQuotas = [];
 
     public const DEFAULT_LOCATION = 'TARUMT, Setapak, Kuala Lumpur';
 
@@ -71,6 +78,12 @@ class Society
     public function setDescription(string $description): void { $this->description = $description; }
     public function getCategory(): string { return $this->category; }
     public function setCategory(string $category): void { $this->category = $category; }
+    public function getMaxMembers(): ?int { return $this->maxMembers; }
+    public function setMaxMembers(?int $maxMembers): void { $this->maxMembers = $maxMembers; }
+    /** @return array<string, int> */
+    public function getRoleQuotas(): array { return $this->roleQuotas; }
+    /** @param array<string, int> $roleQuotas */
+    public function setRoleQuotas(array $roleQuotas): void { $this->roleQuotas = $roleQuotas; }
     public function getLocation(): string { return $this->location; }
     public function setLocation(string $location): void { $this->location = $location; }
     public function getStatus(): string { return $this->status; }

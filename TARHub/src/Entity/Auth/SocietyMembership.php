@@ -32,7 +32,7 @@ class SocietyMembership
     private Society $society;
 
     /** member | co_organizer | owner */
-    #[ORM\Column(name: 'member_role', type: 'string', length: 20)]
+    #[ORM\Column(name: 'member_role', type: 'string', length: 80)]
     private string $memberRole = 'member';
 
     /** pending | active | rejected */

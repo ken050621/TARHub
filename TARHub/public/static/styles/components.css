@@ -306,7 +306,29 @@ table.data-table tbody tr:hover { background: oklch(97.8% 0.002 260); }
     font-size: 0.9rem;
     font-weight: 500;
     border: 1px solid transparent;
+    transition: opacity 0.18s ease, transform 0.18s ease;
 }
+.flash-message { flex: 1; min-width: 0; }
+.flash-dismiss {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    margin-left: auto;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: currentColor;
+    font: inherit;
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.flash-dismiss:hover { background: oklch(18% 0.01 250 / 0.08); }
+.flash-dismiss:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.flash.is-dismissing { opacity: 0; transform: translateY(-4px); pointer-events: none; }
 .flash-success { background: var(--sem-success-soft); color: var(--sem-success); border-color: oklch(46% 0.14 155 / 0.22); }
 .flash-error { background: var(--sem-danger-soft); color: var(--sem-danger); border-color: oklch(51% 0.20 25 / 0.22); }
 .flash-info { background: var(--brand-accent-soft); color: var(--brand-accent); border-color: oklch(44% 0.095 255 / 0.22); }

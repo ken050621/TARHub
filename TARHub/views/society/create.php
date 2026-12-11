@@ -2,34 +2,21 @@
 /** Author: TARHub Team (Module 1) */
 /** @var callable(mixed): string $e */
 /** @var callable(): string $csrf */
-/** @var list<\App\Entity\Discovery\Category> $categories */
+/** @var list<string> $categories */
 /** @var ?\App\Entity\Auth\Society $editingSociety */
 require_once dirname(__DIR__) . '/_component/icons.php';
 
 $editing = $editingSociety ?? null;
 $formAction = $editing !== null ? '/societies/' . (int) $editing->getId() . '/edit' : '/societies/create';
-$initCat = $editing !== null ? $editing->getCategory() : 'Technology';
+$initCat = $editing !== null ? $editing->getCategory() : 'Academic & Computing';
 $initName = $editing !== null ? $editing->getName() : '';
 $initDesc = $editing !== null ? $editing->getDescription() : '';
 $initLocation = $editing?->getLocation() ?? \App\Entity\Auth\Society::DEFAULT_LOCATION;
 
-$skipAliases = ['career', 'cultural', 'sports', 'design'];
-$topicList = [];
-foreach ($categories as $cat) {
-    if (!in_array(strtolower($cat->getName()), $skipAliases, true)) {
-        $topicList[] = $cat->getName();
-    }
-}
-if ($topicList === []) {
-    $topicList = ['Technology', 'Social Activities', 'Music', 'Sports & Fitness', 'Career & Business', 'Art & Culture'];
-}
-if (!in_array($initCat, $topicList, true)) {
-    array_unshift($topicList, $initCat);
-}
+$topicList = $categories;
 ?>
 <form action="<?= $e($formAction) ?>" method="POST" class="wizard-stage" data-society-wizard>
     <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
-    <input type="hidden" name="category" value="<?= $e($initCat) ?>" data-wiz-category-input>
 
     <!-- STEP 1: Name Your Society -->
     <section class="wizard-step" data-wiz-step="1">
@@ -58,18 +45,72 @@ if (!in_array($initCat, $topicList, true)) {
                 <span style="color:var(--ink-faint);display:inline-flex;"><?= tarhub_icon('search', 'icon icon-sm') ?></span>
                 <input type="text" placeholder="Search for categories..." data-wiz-topic-filter>
             </div>
+            <label for="categoryInput" class="wizard-sub" style="display:block;margin:12px 0 6px;">Choose a suggested category or enter your own</label>
+            <div class="wizard-input-box">
+                <input id="categoryInput" type="text" name="category" required minlength="2" maxlength="80" value="<?= $e($initCat) ?>" placeholder="e.g. Robotics &amp; AI" data-wiz-category-input>
+            </div>
             <div class="wizard-topics" data-wiz-topic-list>
-                <?php foreach ($topicList as $idx => $tName):
-                    $isInit = strcasecmp($tName, $initCat) === 0;
-                ?>
+                <?php foreach ($topicList as $tName): ?>
                     <button type="button"
-                            class="topic-pill <?= $isInit ? 'selected' : '' ?>"
+                            class="topic-pill category-chip"
+                            data-category="<?= $e($tName) ?>"
                             data-wiz-topic="<?= $e($tName) ?>">
                         <span><?= $e($tName) ?></span>
-                        <span data-topic-mark><?= $isInit ? '✓' : '+' ?></span>
+                        <span data-category-indicator>+</span>
                     </button>
                 <?php endforeach; ?>
+                <button type="button" id="custom-category-chip" class="topic-pill">
+                    <span data-custom-topic-label>Custom +</span>
+                </button>
             </div>
+            <script>
+                (() => {
+                    const categoryInput = document.getElementById('categoryInput');
+                    const presetChips = Array.from(document.querySelectorAll('.category-chip:not(#custom-category-chip)'));
+                    const customChip = document.getElementById('custom-category-chip');
+                    const customLabel = customChip?.querySelector('[data-custom-topic-label]');
+                    if (!categoryInput || !customChip || !customLabel) return;
+
+                    const syncCategoryChips = () => {
+                        const raw = categoryInput.value.trim();
+                        const lower = raw.toLowerCase();
+                        let matchedAnyPreset = false;
+
+                        presetChips.forEach((chip) => {
+                            const isMatch = lower !== '' && chip.dataset.category.toLowerCase() === lower;
+                            chip.classList.toggle('selected', isMatch);
+                            const indicator = chip.querySelector('[data-category-indicator]');
+                            if (indicator) indicator.textContent = isMatch ? '✓' : '+';
+                            matchedAnyPreset ||= isMatch;
+                        });
+
+                        const isCustom = raw !== '' && !matchedAnyPreset;
+                        customChip.classList.toggle('selected', isCustom);
+                        customLabel.textContent = isCustom ? `Custom: ${raw} ✓` : 'Custom +';
+                    };
+
+                    presetChips.forEach((chip) => {
+                        chip.addEventListener('click', () => {
+                            categoryInput.value = chip.dataset.category;
+                            syncCategoryChips();
+                        });
+                    });
+                    customChip.addEventListener('click', () => {
+                        const lower = categoryInput.value.trim().toLowerCase();
+                        const matchesPreset = presetChips.some((chip) => chip.dataset.category.toLowerCase() === lower);
+                        if (matchesPreset) categoryInput.value = '';
+                        syncCategoryChips();
+                        categoryInput.focus();
+                    });
+                    categoryInput.addEventListener('input', syncCategoryChips);
+                    categoryInput.addEventListener('change', syncCategoryChips);
+                    if (document.readyState === 'loading') {
+                        document.addEventListener('DOMContentLoaded', syncCategoryChips, { once: true });
+                    } else {
+                        syncCategoryChips();
+                    }
+                })();
+            </script>
             <button type="button" class="btn btn-dark btn-pill wizard-next-btn" data-wiz-next>Next</button>
         </div>
         <aside class="wizard-tip-card">

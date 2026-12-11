@@ -70,7 +70,7 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
                     <span class="wizard-seg" data-seg="4"></span>
                     <span class="wizard-seg" data-seg="5"></span>
                 </div>
-                <div style="display:flex;align-items:center;gap:10px;">
+                <div class="wizard-topbar-actions">
                     <a href="/societies/proposals" class="nav-link" style="font-size:0.84rem;">My Proposals</a>
                     <a href="/home" class="btn btn-outline btn-sm btn-pill">Save &amp; Exit</a>
                 </div>

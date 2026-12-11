@@ -14,7 +14,6 @@ use App\DTO\Request\CreateSocietyRequestDTO;
 use App\Entity\Auth\Society;
 use App\Entity\Auth\SocietyApprovalLog;
 use App\Entity\Auth\SocietyMembership;
-use App\Entity\Discovery\Category;
 use App\Entity\Proposal\Event;
 use App\Exception\WebException;
 use App\Repository\EventRepository;
@@ -54,12 +53,9 @@ final readonly class SocietyController extends Controller
     public function showCreate(): string
     {
         $this->requireUser();
-        /** @var list<Category> $categories */
-        $categories = $this->em->getRepository(Category::class)->findBy([], ['name' => 'ASC']);
-
         return $this->render('society/create', [
             'pageTitle'    => 'Start a Society — TARHub',
-            'categories'   => $categories,
+            'categories'   => SocietyService::SUGGESTED_CATEGORIES,
             'wizardLayout' => true,
         ]);
     }
@@ -144,11 +140,9 @@ final readonly class SocietyController extends Controller
             throw WebException::conflict('Unsubmit this proposal back to Draft before editing.');
         }
 
-        /** @var list<Category> $categories */
-        $categories = $this->em->getRepository(Category::class)->findBy([], ['name' => 'ASC']);
         return $this->render('society/create', [
             'pageTitle'      => 'Edit Draft — ' . $society->getName(),
-            'categories'     => $categories,
+            'categories'     => SocietyService::SUGGESTED_CATEGORIES,
             'editingSociety' => $society,
             'wizardLayout'   => true,
         ]);
@@ -267,6 +261,34 @@ final readonly class SocietyController extends Controller
             'earningsTotal' => (string) ($earningsResp['data']['totalEarnings'] ?? '0.00'),
             'portalCtx'     => $this->buildPortalContext($user, $society),
         ]);
+    }
+
+    #[Route('POST', '/manage/{societyId}/settings', auth: true, csrf: true)]
+    public function updateManagementSettings(string $societyId): null
+    {
+        $user = $this->requireUser();
+        try {
+            (new SocietyService($this->em))->updateSocietySettings($user['id'], (int) $societyId, $_POST);
+            SessionManager::flash('success', 'Society capacity and committee roles updated.');
+        } catch (WebException $e) {
+            SessionManager::flash('error', $e->getMessage());
+        }
+        return $this->redirect('/manage/' . (int) $societyId);
+    }
+
+    #[Route('POST', '/manage/{societyId}/members/{memberId}/role', auth: true, csrf: true)]
+    public function assignCommitteeRole(string $societyId, string $memberId): null
+    {
+        $user = $this->requireUser();
+        try {
+            (new SocietyService($this->em))->assignCommitteeRole(
+                $user['id'], (int) $memberId, $this->postString('member_role'), (int) $societyId
+            );
+            SessionManager::flash('success', 'Committee role updated.');
+        } catch (WebException $e) {
+            SessionManager::flash('error', $e->getMessage());
+        }
+        return $this->redirect('/manage/' . (int) $societyId);
     }
 
     #[Route('POST', '/manage/{societyId}/members/{memberId}/review', auth: true, csrf: true)]

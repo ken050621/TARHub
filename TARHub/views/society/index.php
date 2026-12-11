@@ -7,6 +7,53 @@
 require_once dirname(__DIR__) . '/_component/icons.php';
 require_once dirname(__DIR__) . '/_component/illustrations.php';
 ?>
+<style>
+    .society-filter-bar {
+        display: flex;
+        align-items: flex-end;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 24px;
+    }
+    .society-filter-field {
+        display: grid;
+        gap: 6px;
+        min-width: 200px;
+        flex: 1 1 220px;
+        max-width: 280px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--ink-secondary);
+    }
+    .society-filter-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .society-card-desc {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        font-size: 0.87rem;
+        margin: 0;
+        line-height: 1.5;
+    }
+    @media (max-width: 640px) {
+        .society-filter-field {
+            max-width: 100%;
+            flex: 1 1 100%;
+        }
+        .society-filter-actions {
+            width: 100%;
+        }
+        .society-filter-actions .btn {
+            flex: 1 1 auto;
+        }
+    }
+</style>
+
 <div class="discover-mode-tabs">
     <a class="discover-mode-tab" href="/events">Events</a>
     <a class="discover-mode-tab active" href="/societies">Societies</a>
@@ -24,13 +71,15 @@ require_once dirname(__DIR__) . '/_component/illustrations.php';
     <?php endif; ?>
 </div>
 
-<form action="/societies" method="GET" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px;">
-    <label>Keyword<input name="q" class="form-control" value="<?= $e($q) ?>"></label>
-    <label>Location<input name="location" class="form-control" value="<?= $e($location) ?>"></label>
-    <button type="submit" class="btn btn-outline">Filter</button>
-    <?php if ($q !== '' || $location !== 'TARUMT'): ?>
-        <a href="/societies" class="btn btn-outline">Reset</a>
-    <?php endif; ?>
+<form action="/societies" method="GET" class="society-filter-bar">
+    <label class="society-filter-field">Keyword<input name="q" class="form-control" placeholder="Search societies..." value="<?= $e($q) ?>"></label>
+    <label class="society-filter-field">Location<input name="location" class="form-control" placeholder="e.g. TARUMT" value="<?= $e($location) ?>"></label>
+    <div class="society-filter-actions">
+        <button type="submit" class="btn btn-outline btn-pill">Filter</button>
+        <?php if ($q !== '' || $location !== 'TARUMT'): ?>
+            <a href="/societies" class="btn btn-outline btn-pill">Reset</a>
+        <?php endif; ?>
+    </div>
 </form>
 
 <?php if ($societies === []): ?>
@@ -55,7 +104,7 @@ require_once dirname(__DIR__) . '/_component/illustrations.php';
                     </div>
                     <div style="flex-shrink:0;"><?= $art['svg'] ?></div>
                 </div>
-                <p class="muted" style="font-size:0.87rem;margin:0;line-height:1.5;"><?= $e($s->getDescription()) ?></p>
+                <p class="muted society-card-desc"><?= $e($s->getDescription()) ?></p>
                 <div class="event-footer" style="margin-top:auto;">
                     <span style="display:inline-flex;align-items:center;gap:7px;font-size:0.8rem;color:var(--ink-muted);">
                         <span class="avatar-circle" style="width:24px;height:24px;font-size:0.7rem;"><?= $e(strtoupper(substr($s->getOwner()->getName(), 0, 1))) ?></span>

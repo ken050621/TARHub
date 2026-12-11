@@ -1,11 +1,15 @@
 /* Meetup-Style 5-Step Society Creation Wizard & Proposal Status Tracker */
 .wizard-topbar-inner {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    display: flex;
     align-items: center;
-    gap: 16px;
+    justify-content: space-between;
+    box-sizing: border-box;
+    width: 100%;
+    padding-right: 24px;
+    gap: 12px;
 }
-.wizard-topbar-inner > :last-child { justify-self: end; }
+.wizard-progress { flex: 1 1 auto; justify-content: center; }
+.wizard-topbar-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 
 .wizard-progress {
     display: flex;
@@ -216,12 +220,16 @@
 .proposal-bar-fill.is-err { background: var(--sem-danger); }
 
 .proposal-bar-labels {
-    display: flex;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center;
+    gap: 8px;
     font-size: 0.72rem;
     font-weight: 600;
     color: var(--ink-faint);
 }
+.proposal-bar-labels span:nth-child(2) { text-align: center; }
+.proposal-bar-labels span:nth-child(3) { text-align: right; }
 .proposal-bar-labels .is-on { color: var(--ink-secondary); }
 
 .proposal-log {
@@ -233,7 +241,20 @@
 }
 
 @media (max-width: 820px) {
-    .wizard-topbar-inner { grid-template-columns: auto 1fr; }
     .wizard-progress { display: none; }
     .wizard-step { grid-template-columns: 1fr; gap: 22px; }
+}
+
+@media (max-width: 420px) {
+    .wizard-topbar-inner { padding-left: 16px; padding-right: 16px; gap: 8px; }
+    .wizard-topbar-actions { gap: 6px; }
+    .wizard-topbar-actions .nav-link { font-size: 0.76rem !important; }
+    .wizard-topbar-actions .btn { padding-inline: 10px; }
+}
+
+@media (max-width: 360px) {
+    .wizard-topbar-inner { padding-left: 12px; padding-right: 12px; gap: 6px; }
+    .wizard-topbar-actions { gap: 4px; }
+    .wizard-topbar-actions .nav-link { font-size: 0.68rem !important; }
+    .wizard-topbar-actions .btn { padding-inline: 7px; font-size: 0.7rem; }
 }

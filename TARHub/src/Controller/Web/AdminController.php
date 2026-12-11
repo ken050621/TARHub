@@ -34,7 +34,6 @@ final readonly class AdminController extends Controller
             $allSocieties,
             static fn (Society $s): bool => $s->getStatus() !== 'draft'
         ));
-
         return $this->render('admin/index', [
             'pageTitle'  => 'TAR UMT Admin Console — TARHub',
             'users'      => $this->em->getRepository(User::class)->findBy([], ['id' => 'ASC']),
@@ -64,17 +63,55 @@ final readonly class AdminController extends Controller
         $admin = $this->requireUser();
         $decision = $this->postString('decision');
         try {
-            (new SocietyService($this->em, $this->apiClient))->adminReviewSociety(
+            $society = (new SocietyService($this->em))->adminReviewSociety(
                 $admin['id'],
                 (int) $id,
                 $decision,
                 in_array($decision, ['rejected', 'revision_requested'], true) ? $this->postString('remarks') : ''
             );
+            $this->notifySocietyCreator($society, $decision);
             SessionManager::flash('success', 'Society registration status updated.');
         } catch (WebException $e) {
             SessionManager::flash('error', $e->getMessage());
         }
         return $this->redirect('/admin');
+    }
+
+    private function notifySocietyCreator(Society $society, string $decision): void
+    {
+        $decisionLabel = match ($decision) {
+            'approved' => 'Approved',
+            'rejected' => 'Rejected',
+            'revision_requested' => 'Revision Requested',
+            default => null,
+        };
+        if ($decisionLabel === null) {
+            return;
+        }
+
+        $message = match ($decision) {
+            'approved' => "Your society proposal '{$society->getName()}' has been approved. You can now manage your society from the Manage Society menu.",
+            'revision_requested' => "Revision requested for your society proposal '{$society->getName()}'. Please update and resubmit it from My Proposals.",
+            'rejected' => "Your society proposal '{$society->getName()}' was not approved. Check the feedback in My Proposals to edit and resubmit.",
+            default => null,
+        };
+        if ($message === null) {
+            return;
+        }
+
+        try {
+            $response = $this->apiClient->post('/api/v1/notifications/dispatch', [
+                'targetType' => 'USERS',
+                'userIds'    => [(int) $society->getOwner()->getId()],
+                'title'      => "Society Proposal {$decisionLabel}",
+                'message'    => $message,
+            ]);
+            if (($response['status'] ?? null) !== 'S') {
+                error_log('TARHub society creator notification was not delivered: ' . (string) ($response['message'] ?? 'unknown API response'));
+            }
+        } catch (\Throwable $e) {
+            error_log('TARHub society creator notification failed: ' . $e->getMessage());
+        }
     }
 
     #[Route('POST', '/admin/accounts/{id}/pool', auth: true, roles: ['admin'], csrf: true)]

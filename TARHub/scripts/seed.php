@@ -30,7 +30,7 @@ $em = $container['em'];
 
 // 1. Users (Strictly 2 account types: 'user' and 'admin'; password: "password")
 $hash = Argon2Hasher::hash('password');
-$owner = new User('Lim Sin Yung', 'owner@student.tarc.edu.my', '25WMR09850', $hash, 'user');
+$owner = new User('Loh Sin Yung', 'owner@student.tarc.edu.my', '25WMR09850', $hash, 'user');
 $owner->setInterestTags(['Technology', 'Design']);
 $coOrg = new User('Lee Kai Sheng', 'coorg@student.tarc.edu.my', '25WMR09834', $hash, 'user');
 $coOrg->setInterestTags(['Technology', 'Career']);

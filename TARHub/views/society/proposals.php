@@ -62,12 +62,12 @@ $filtered = $statusFilter === 'all' ? $proposals : array_values(array_filter(
             $st = $s->getStatus();
             $logs = $logsBySociety[(int) $s->getId()] ?? [];
             $meta = match ($st) {
-                'approved'         => ['label' => 'Approved',     'badge' => 'badge-success', 'pct' => 100, 'bar' => 'is-ok',   'note' => 'Approved by Admin! Your society is live on TARHub.'],
-                'pending_approval' => ['label' => 'Under Review', 'badge' => 'badge-warning', 'pct' => 66,  'bar' => 'is-wait', 'note' => 'Submitted to TAR UMT Admin. Waiting for approval.'],
-                'rejected'         => ['label' => 'Rejected',     'badge' => 'badge-danger',  'pct' => 33,  'bar' => 'is-err',  'note' => 'Needs revision. Edit your draft and submit again.'],
-                'revision_requested' => ['label' => 'Revision Requested', 'badge' => 'badge-warning', 'pct' => 33, 'bar' => 'is-wait', 'note' => 'TAR UMT Admin requested changes. Edit and resubmit your proposal.'],
-                'deactivated'      => ['label' => 'Deactivated',  'badge' => 'badge-danger',  'pct' => 100, 'bar' => 'is-err', 'note' => 'TAR UMT Admin deactivated this society.'],
-                default            => ['label' => 'Draft',        'badge' => '',              'pct' => 33,  'bar' => '',        'note' => 'Saved as draft. Edit anytime before submitting to Admin.'],
+                'approved' => ['label' => 'Approved', 'badge' => 'badge-success', 'pct' => 100, 'bar' => 'is-ok', 'note' => 'Approved by Admin! Your society is live on TARHub.', 'thirdStage' => 'Approved'],
+                'pending_approval' => ['label' => 'Under Review', 'badge' => 'badge-warning', 'pct' => 50, 'bar' => 'is-wait', 'note' => 'Submitted to TAR UMT Admin. Waiting for approval.', 'thirdStage' => 'Approved'],
+                'revision_requested' => ['label' => 'Revision Requested', 'badge' => 'badge-warning', 'pct' => 50, 'bar' => 'is-wait', 'note' => 'Needs revision. Edit your draft and submit again.', 'thirdStage' => 'Approved'],
+                'rejected' => ['label' => 'Rejected', 'badge' => 'badge-danger', 'pct' => 100, 'bar' => 'is-err', 'note' => 'This proposal was rejected. Check the admin note below or edit and resubmit.', 'thirdStage' => 'Rejected'],
+                'deactivated' => ['label' => 'Deactivated', 'badge' => 'badge-danger', 'pct' => 100, 'bar' => 'is-err', 'note' => 'TAR UMT Admin deactivated this society.', 'thirdStage' => 'Deactivated'],
+                default => ['label' => 'Draft', 'badge' => '', 'pct' => 12, 'bar' => '', 'note' => 'Saved as draft. Edit anytime before submitting to Admin.', 'thirdStage' => 'Approved'],
             };
         ?>
             <article class="proposal-card">
@@ -89,9 +89,9 @@ $filtered = $statusFilter === 'all' ? $proposals : array_values(array_filter(
                                 <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
                                 <button type="submit" class="btn btn-primary btn-sm btn-pill">Submit for Review</button>
                             </form>
-                            <form action="/societies/<?= $e($s->getId()) ?>/delete" method="POST" data-confirm="Delete this draft permanently?">
+                            <form action="/societies/<?= $e($s->getId()) ?>/delete" method="POST" data-no-ajax data-proposal-delete-form data-society-name="<?= $e($s->getName()) ?>">
                                 <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
-                                <button type="submit" class="btn btn-outline btn-sm btn-pill" style="color:var(--sem-danger);border-color:oklch(53% 0.20 25 / 0.28);">Delete</button>
+                                <button type="button" class="btn btn-outline btn-sm btn-pill" data-proposal-delete-trigger style="color:var(--sem-danger);border-color:oklch(53% 0.20 25 / 0.28);">Delete</button>
                             </form>
                         <?php elseif ($st === 'pending_approval'): ?>
                             <form action="/societies/<?= $e($s->getId()) ?>/unsubmit" method="POST">
@@ -100,9 +100,9 @@ $filtered = $statusFilter === 'all' ? $proposals : array_values(array_filter(
                             </form>
                         <?php elseif ($s->canEditProposal()): ?>
                             <a href="/societies/<?= $e($s->getId()) ?>/edit" class="btn btn-primary btn-sm btn-pill">Edit &amp; Resubmit</a>
-                            <form action="/societies/<?= $e($s->getId()) ?>/delete" method="POST" data-confirm="Delete this proposal permanently?">
+                            <form action="/societies/<?= $e($s->getId()) ?>/delete" method="POST" data-no-ajax data-proposal-delete-form data-society-name="<?= $e($s->getName()) ?>">
                                 <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
-                                <button type="submit" class="btn btn-outline btn-sm btn-pill" style="color:var(--sem-danger);border-color:oklch(53% 0.20 25 / 0.28);">Delete</button>
+                                <button type="button" class="btn btn-outline btn-sm btn-pill" data-proposal-delete-trigger style="color:var(--sem-danger);border-color:oklch(53% 0.20 25 / 0.28);">Delete</button>
                             </form>
                         <?php elseif ($st === 'approved'): ?>
                             <a href="/manage/<?= $e($s->getId()) ?>" class="btn btn-dark btn-sm btn-pill">Manage Society →</a>
@@ -115,16 +115,16 @@ $filtered = $statusFilter === 'all' ? $proposals : array_values(array_filter(
                         <div class="proposal-bar-fill <?= $meta['bar'] ?>" style="width:<?= $meta['pct'] ?>%;"></div>
                     </div>
                     <div class="proposal-bar-labels">
-                        <span class="is-on">Draft</span>
-                        <span class="<?= in_array($st, ['pending_approval', 'approved'], true) ? 'is-on' : '' ?>">Under Review</span>
-                        <span class="<?= $st === 'approved' ? 'is-on' : '' ?>">Approved</span>
+                        <span class="<?= $st === 'draft' ? 'is-on' : '' ?>">Draft</span>
+                        <span class="<?= in_array($st, ['pending_approval', 'revision_requested'], true) ? 'is-on' : '' ?>"><?= $st === 'revision_requested' ? 'Revision Requested' : 'Under Review' ?></span>
+                        <span class="<?= in_array($st, ['approved', 'rejected', 'deactivated'], true) ? 'is-on' : '' ?>"><?= $e($meta['thirdStage']) ?></span>
                     </div>
                 </div>
 
                 <?php if ($logs !== []): ?>
                     <div class="proposal-log">
                         <?php $latest = $logs[0]; ?>
-                        <strong>Admin note (<?= $e(ucfirst($latest->getDecision())) ?>):</strong>
+                        <strong><?= in_array($st, ['pending', 'pending_approval'], true) && trim((string) $latest->getRemarks()) !== '' ? 'Previous admin feedback:' : 'Admin note (' . $e(ucfirst($latest->getDecision())) . '):' ?></strong>
                         <?= $e($latest->getRemarks()) ?>
                         <span class="muted mono" style="margin-left:6px;font-size:0.75rem;">· <?= $e($latest->getCreatedAt()->format('d M Y')) ?></span>
                     </div>
@@ -133,3 +133,72 @@ $filtered = $statusFilter === 'all' ? $proposals : array_values(array_filter(
         <?php endforeach; ?>
     </div>
 <?php endif; ?>
+
+<div data-proposal-delete-modal hidden style="position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;background:oklch(15% 0.02 250 / 0.58);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);" aria-hidden="true">
+    <section role="dialog" aria-modal="true" aria-labelledby="proposal-delete-title" aria-describedby="proposal-delete-description" tabindex="-1" style="width:min(100%,460px);padding:28px;border-radius:20px;background:#fff;box-shadow:0 24px 70px oklch(10% 0.02 250 / 0.28);">
+        <h2 id="proposal-delete-title" style="margin:0 0 10px;font-size:1.35rem;">Delete proposal?</h2>
+        <p id="proposal-delete-description" style="margin:0;color:var(--ink-muted);line-height:1.55;">Delete <strong data-proposal-delete-name></strong>? This action cannot be undone.</p>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:24px;">
+            <button type="button" class="btn btn-outline btn-pill" data-proposal-delete-cancel>Cancel</button>
+            <button type="button" class="btn btn-pill" data-proposal-delete-confirm style="background:var(--sem-danger);color:#fff;border-color:var(--sem-danger);">Delete Proposal</button>
+        </div>
+    </section>
+</div>
+<script>
+    (() => {
+        const modal = document.querySelector('[data-proposal-delete-modal]');
+        const dialog = modal?.querySelector('[role="dialog"]');
+        const societyName = modal?.querySelector('[data-proposal-delete-name]');
+        const cancel = modal?.querySelector('[data-proposal-delete-cancel]');
+        const confirm = modal?.querySelector('[data-proposal-delete-confirm]');
+        if (!modal || !dialog || !societyName || !cancel || !confirm) return;
+
+        let targetForm = null;
+        let previousFocus = null;
+        const closeModal = () => {
+            modal.hidden = true;
+            modal.style.display = 'none';
+            modal.setAttribute('aria-hidden', 'true');
+            targetForm = null;
+            previousFocus?.focus();
+        };
+
+        document.querySelectorAll('[data-proposal-delete-trigger]').forEach((button) => {
+            button.addEventListener('click', () => {
+                targetForm = button.closest('[data-proposal-delete-form]');
+                if (!targetForm) return;
+                previousFocus = button;
+                societyName.textContent = targetForm.dataset.societyName || 'this society';
+                modal.hidden = false;
+                modal.style.display = 'flex';
+                modal.setAttribute('aria-hidden', 'false');
+                dialog.focus();
+            });
+        });
+
+        cancel.addEventListener('click', closeModal);
+        modal.addEventListener('click', (event) => {
+            if (event.target === modal) closeModal();
+        });
+        document.addEventListener('keydown', (event) => {
+            if (modal.hidden) return;
+            if (event.key === 'Escape') {
+                closeModal();
+                return;
+            }
+            if (event.key === 'Tab') {
+                const active = document.activeElement;
+                if (event.shiftKey && (active === cancel || active === dialog)) {
+                    event.preventDefault();
+                    confirm.focus();
+                } else if (!event.shiftKey && (active === confirm || active === dialog)) {
+                    event.preventDefault();
+                    cancel.focus();
+                }
+            }
+        });
+        confirm.addEventListener('click', () => {
+            if (targetForm) targetForm.requestSubmit();
+        });
+    })();
+</script>

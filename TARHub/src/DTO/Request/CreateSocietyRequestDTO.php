@@ -28,12 +28,16 @@ final readonly class CreateSocietyRequestDTO
     {
         $name = trim((string) ($post['name'] ?? ''));
         $description = trim((string) ($post['description'] ?? ''));
-        $category = trim((string) ($post['category'] ?? 'Technology'));
+        $category = trim((string) ($post['category'] ?? 'Academic & Computing'));
         $location = trim((string) ($post['location'] ?? Society::DEFAULT_LOCATION));
         $submitNow = ((string) ($post['submit_mode'] ?? 'draft')) === 'submit';
 
         if ($name === '' || $description === '') {
             throw WebException::unprocessable('Society name and description are required.');
+        }
+
+        if (!mb_check_encoding($category, 'UTF-8') || mb_strlen($category, 'UTF-8') < 2 || mb_strlen($category, 'UTF-8') > 80) {
+            throw WebException::unprocessable('Society category must be between 2 and 80 characters.');
         }
 
         if ($location === '' || !mb_check_encoding($location, 'UTF-8') || mb_strlen($location, 'UTF-8') > 180) {

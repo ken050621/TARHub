@@ -8,5 +8,8 @@ foreach ($flashes as $f):
         default   => 'flash-info',
     };
 ?>
-    <div class="flash <?= $cls ?>" role="status"><?= $e($f['message']) ?></div>
+    <div class="flash <?= $cls ?>" role="status" data-flash>
+        <span class="flash-message"><?= $e($f['message']) ?></span>
+        <button type="button" class="flash-dismiss" data-flash-dismiss aria-label="Dismiss notification">&times;</button>
+    </div>
 <?php endforeach; ?>

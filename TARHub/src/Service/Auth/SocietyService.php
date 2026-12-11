@@ -18,10 +18,26 @@ use App\Entity\Treasury\SocietyAccount;
 use App\Exception\WebException;
 use App\Repository\SocietyMembershipRepository;
 use App\Repository\SocietyRepository;
+use App\Repository\UserRepository;
+use App\Service\Auth\ProposalState\ProposalStateFactory;
 use Doctrine\ORM\EntityManagerInterface;
+use DomainException;
 
 final readonly class SocietyService
 {
+    public const SUGGESTED_CATEGORIES = [
+        'Academic & Computing',
+        'Arts & Culture',
+        'Business & Entrepreneurship',
+        'Community Service',
+        'Esports & Gaming',
+        'Music & Performing Arts',
+        'Science & Engineering',
+        'Sports & Recreation',
+        'Cultural & Language',
+        'Special Interest',
+    ];
+
     public function __construct(
         private EntityManagerInterface $em,
         private ?InternalApiClient $apiClient = null,
@@ -43,14 +59,20 @@ final readonly class SocietyService
             throw WebException::conflict('A society with a similar name already exists.');
         }
 
-        $status = $dto->submitNow ? 'pending_approval' : 'draft';
-        $society = new Society($owner, $dto->name, $slug, $dto->description, $dto->category, $status);
+        $society = new Society($owner, $dto->name, $slug, $dto->description, $dto->category, 'draft');
+        if ($dto->submitNow) {
+            ProposalStateFactory::forSociety($society)->submit($society);
+        }
         $society->setLocation($dto->location);
         $ownerMembership = new SocietyMembership($owner, $society, 'owner', 'active');
 
         $this->em->persist($society);
         $this->em->persist($ownerMembership);
         $this->em->flush();
+        if ($dto->submitNow) {
+            $this->notifyAdminsOfSubmission($society);
+            $this->notifyCreatorOfSubmission($society);
+        }
         return $society;
     }
 
@@ -61,13 +83,63 @@ final readonly class SocietyService
         if ($society === null || (int) $society->getOwner()->getId() !== $userId) {
             throw WebException::forbidden('Only the society creator can submit this draft.');
         }
-        if (!$society->canEditProposal()) {
-            throw WebException::conflict('Only editable proposals can be submitted for review.');
+        $this->applyProposalTransition(static function () use ($society): void {
+            ProposalStateFactory::forSociety($society)->submit($society);
+        });
+        $this->em->flush();
+        $this->notifyAdminsOfSubmission($society);
+        $this->notifyCreatorOfSubmission($society);
+        return $society;
+    }
+
+    private function notifyAdminsOfSubmission(Society $society): void
+    {
+        if ($this->apiClient === null) {
+            return;
         }
 
-        $society->setStatus('pending_approval');
-        $this->em->flush();
-        return $society;
+        try {
+            /** @var UserRepository $userRepo */
+            $userRepo = $this->em->getRepository(User::class);
+            $admins = $userRepo->findBy(['accountRole' => 'admin', 'status' => 'active']);
+            $adminIds = array_map(static fn (User $admin): int => (int) $admin->getId(), $admins);
+            if ($adminIds === []) {
+                return;
+            }
+
+            $response = $this->apiClient->post('/api/v1/notifications/dispatch', [
+                'targetType' => 'USERS',
+                'userIds'    => $adminIds,
+                'title'      => 'Society Proposal Submitted',
+                'message'    => "{$society->getName()} has been submitted by {$society->getOwner()->getName()} and is awaiting admin review.",
+            ]);
+            if (($response['status'] ?? null) !== 'S') {
+                error_log('TARHub admin proposal notification was not delivered: ' . (string) ($response['message'] ?? 'unknown API response'));
+            }
+        } catch (\Throwable $e) {
+            error_log('TARHub admin proposal notification failed: ' . $e->getMessage());
+        }
+    }
+
+    private function notifyCreatorOfSubmission(Society $society): void
+    {
+        if ($this->apiClient === null) {
+            return;
+        }
+
+        try {
+            $response = $this->apiClient->post('/api/v1/notifications/dispatch', [
+                'targetType' => 'USERS',
+                'userIds'    => [(int) $society->getOwner()->getId()],
+                'title'      => 'Society Proposal Submitted',
+                'message'    => "Your society proposal '{$society->getName()}' has been submitted and is now under admin review.",
+            ]);
+            if (($response['status'] ?? null) !== 'S') {
+                error_log('TARHub society creator submission notification was not delivered: ' . (string) ($response['message'] ?? 'unknown API response'));
+            }
+        } catch (\Throwable $e) {
+            error_log('TARHub society creator submission notification failed: ' . $e->getMessage());
+        }
     }
 
     public function unsubmitProposal(int $userId, int $societyId): Society
@@ -77,11 +149,9 @@ final readonly class SocietyService
         if ($society === null || (int) $society->getOwner()->getId() !== $userId) {
             throw WebException::forbidden('Only the society creator can unsubmit this proposal.');
         }
-        if ($society->getStatus() !== 'pending_approval') {
-            throw WebException::conflict('Only proposals currently under review can be unsubmitted.');
-        }
-
-        $society->setStatus('draft');
+        $this->applyProposalTransition(static function () use ($society): void {
+            ProposalStateFactory::forSociety($society)->unsubmit($society);
+        });
         $this->em->flush();
         return $society;
     }
@@ -93,10 +163,6 @@ final readonly class SocietyService
         if ($society === null || (int) $society->getOwner()->getId() !== $userId) {
             throw WebException::forbidden('Only the society creator can edit this draft.');
         }
-        if (!$society->canEditProposal()) {
-            throw WebException::conflict('Unsubmit this proposal back to Draft before editing.');
-        }
-
         $slug = strtolower(trim((string) preg_replace('/[^a-zA-Z0-9]+/', '-', $dto->name), '-'));
         /** @var SocietyRepository $socRepo */
         $socRepo = $this->em->getRepository(Society::class);
@@ -105,13 +171,24 @@ final readonly class SocietyService
             throw WebException::conflict('Another society with a similar name already exists.');
         }
 
+        $this->applyProposalTransition(static function () use ($society): void {
+            ProposalStateFactory::forSociety($society)->edit($society);
+        });
+        if ($dto->submitNow) {
+            $this->applyProposalTransition(static function () use ($society): void {
+                ProposalStateFactory::forSociety($society)->submit($society);
+            });
+        }
         $society->setName($dto->name);
         $society->setSlug($slug);
         $society->setCategory($dto->category);
         $society->setLocation($dto->location);
         $society->setDescription($dto->description);
-        $society->setStatus($dto->submitNow ? 'pending_approval' : 'draft');
         $this->em->flush();
+        if ($dto->submitNow) {
+            $this->notifyAdminsOfSubmission($society);
+            $this->notifyCreatorOfSubmission($society);
+        }
         return $society;
     }
 
@@ -122,7 +199,12 @@ final readonly class SocietyService
         if ($society === null || (int) $society->getOwner()->getId() !== $userId) {
             throw WebException::forbidden('Only the society creator can delete this draft.');
         }
-        if (!$society->canEditProposal()) {
+        try {
+            $canDelete = ProposalStateFactory::forSociety($society)->canDelete();
+        } catch (DomainException) {
+            $canDelete = false;
+        }
+        if (!$canDelete) {
             throw WebException::conflict('Unsubmit this proposal back to Draft before deleting.');
         }
 
@@ -142,32 +224,38 @@ final readonly class SocietyService
         if ($admin === null || !$admin->isAdmin() || $society === null) {
             throw WebException::forbidden('Admin privileges and valid society required.');
         }
-        $allowed = match ($society->getStatus()) {
-            'pending_approval' => ['approved', 'rejected', 'revision_requested'],
-            'approved' => ['deactivated'],
-            'deactivated' => ['approved'],
-            default => [],
-        };
-        if (!in_array($decision, $allowed, true)) {
-            throw WebException::conflict('This proposal is no longer awaiting that decision.');
-        }
-
         $remarks = trim($remarks);
-        $message = "Your society '{$society->getName()}' was marked '{$decision}' by TAR UMT Admin.";
-        $title = 'Society Application ' . ucfirst($decision);
         if ($decision === 'rejected' || $decision === 'revision_requested') {
             if (!mb_check_encoding($remarks, 'UTF-8') || mb_strlen($remarks, 'UTF-8') > 1000) {
                 throw WebException::unprocessable('Enter a valid review comment of 1,000 characters or fewer.');
             }
-            $title = $decision === 'rejected' ? 'Society Application Rejected' : 'Society Application Revision Requested';
-            $outcome = $decision === 'rejected' ? 'was rejected' : 'needs revision';
-            $message = "Your society proposal '{$society->getName()}' {$outcome}. You can edit and resubmit it.";
-            if ($remarks !== '') {
-                $message .= ' Admin comment: ' . $remarks;
-            }
         }
 
-        $society->setStatus($decision);
+        if ($decision === 'deactivated') {
+            if ($society->getStatus() !== 'approved') {
+                throw WebException::conflict('This proposal is no longer awaiting that decision.');
+            }
+            $society->setStatus('deactivated');
+        } elseif ($decision === 'approved' && $society->getStatus() === 'deactivated') {
+            $society->setStatus('approved');
+        } else {
+            $this->applyProposalTransition(function () use ($society, $decision, $remarks): void {
+                $state = ProposalStateFactory::forSociety($society);
+                switch ($decision) {
+                    case 'approved':
+                        $state->approve($society, $remarks !== '' ? $remarks : null);
+                        break;
+                    case 'rejected':
+                        $state->reject($society, $remarks !== '' ? $remarks : null);
+                        break;
+                    case 'revision_requested':
+                        $state->requestRevision($society, $remarks !== '' ? $remarks : null);
+                        break;
+                    default:
+                        throw WebException::unprocessable('Invalid admin review decision.');
+                }
+            });
+        }
         $this->em->persist(new SocietyApprovalLog($society, $admin, $decision, $remarks !== '' ? $remarks : ucfirst($decision)));
 
         // Auto-provision active term SocietyAccount when approved
@@ -180,14 +268,16 @@ final readonly class SocietyService
 
         $this->em->flush();
 
-        $this->apiClient?->post('/api/v1/notifications/dispatch', [
-            'targetType' => 'USERS',
-            'userIds'    => [(int) $society->getOwner()->getId()],
-            'title'      => $title,
-            'message'    => $message,
-        ]);
-
         return $society;
+    }
+
+    private function applyProposalTransition(callable $transition): void
+    {
+        try {
+            $transition();
+        } catch (DomainException $e) {
+            throw WebException::conflict($e->getMessage());
+        }
     }
 
     public function applyMembership(int $userId, int $societyId): SocietyMembership
@@ -204,6 +294,8 @@ final readonly class SocietyService
         if ($existing instanceof SocietyMembership) {
             throw WebException::conflict("You already have a '{$existing->getStatus()}' membership in this society.");
         }
+
+        $this->assertMemberCapacity($society);
 
         $membership = new SocietyMembership($user, $society, 'member', 'pending');
         $this->em->persist($membership);
@@ -225,6 +317,9 @@ final readonly class SocietyService
         $this->assertOrganizer($actorId, (int) $membership->getSociety()->getId());
         if ($membership->getStatus() !== 'pending') {
             throw WebException::conflict('Only pending membership applications can be reviewed.');
+        }
+        if ($decision === 'active') {
+            $this->assertMemberCapacity($membership->getSociety());
         }
         $membership->setStatus($decision);
         $this->em->flush();
@@ -255,6 +350,130 @@ final readonly class SocietyService
         $membership->setMemberRole($grant ? 'co_organizer' : 'member');
         $this->em->flush();
         return $membership;
+    }
+
+    /** @param array<string, mixed> $input */
+    public function updateSocietySettings(int $actorId, int $societyId, array $input): Society
+    {
+        $actorMembership = $this->assertOrganizer($actorId, $societyId);
+        $society = $actorMembership->getSociety();
+
+        $rawLimit = trim((string) ($input['max_members'] ?? ''));
+        $maxMembers = null;
+        if ($rawLimit !== '') {
+            if (!ctype_digit($rawLimit) || (int) $rawLimit < 1) {
+                throw WebException::unprocessable('Member limit must be a positive whole number or left blank.');
+            }
+            $maxMembers = (int) $rawLimit;
+        }
+        $activeCount = $this->countActiveMembers($society);
+        if ($maxMembers !== null && $maxMembers < $activeCount) {
+            throw WebException::conflict("Member limit cannot be lower than the current {$activeCount} active members.");
+        }
+
+        $names = $input['role_name'] ?? [];
+        $slots = $input['role_slots'] ?? [];
+        if (!is_array($names) || !is_array($slots) || count($names) !== count($slots)) {
+            throw WebException::unprocessable('Provide matching committee role names and slot counts.');
+        }
+        $quotas = [];
+        foreach ($names as $index => $rawName) {
+            $name = trim((string) $rawName);
+            $slotValue = trim((string) ($slots[$index] ?? ''));
+            if ($name === '' && $slotValue === '') {
+                continue;
+            }
+            if ($name === '' || !mb_check_encoding($name, 'UTF-8') || mb_strlen($name, 'UTF-8') > 80) {
+                throw WebException::unprocessable('Committee role names must be 1 to 80 characters.');
+            }
+            if (in_array(strtolower($name), ['owner', 'co_organizer', 'member'], true)) {
+                throw WebException::unprocessable('Owner, Co-Organizer, and Member are reserved roles.');
+            }
+            if (!ctype_digit($slotValue) || (int) $slotValue < 1) {
+                throw WebException::unprocessable("Enter a positive slot count for {$name}.");
+            }
+            foreach (array_keys($quotas) as $existingName) {
+                if (strcasecmp($existingName, $name) === 0) {
+                    throw WebException::unprocessable('Committee role names must be unique.');
+                }
+            }
+            $quotas[$name] = (int) $slotValue;
+        }
+
+        $activeByRole = $this->countActiveMembersByRole($society);
+        foreach ($activeByRole as $role => $count) {
+            if (isset($quotas[$role]) && $quotas[$role] < $count) {
+                throw WebException::conflict("Quota for {$role} cannot be lower than its {$count} current members.");
+            }
+        }
+        foreach ($activeByRole as $role => $count) {
+            if (!in_array($role, ['owner', 'co_organizer', 'member'], true) && !isset($quotas[$role]) && $count > 0) {
+                throw WebException::conflict("Keep the {$role} role configured while active members still hold it.");
+            }
+        }
+
+        $society->setMaxMembers($maxMembers);
+        $society->setRoleQuotas($quotas);
+        $this->em->flush();
+        return $society;
+    }
+
+    public function assignCommitteeRole(int $actorId, int $membershipId, string $role, ?int $societyId = null): SocietyMembership
+    {
+        $membership = $this->em->find(SocietyMembership::class, $membershipId);
+        if (!$membership instanceof SocietyMembership || $membership->getStatus() !== 'active'
+            || ($societyId !== null && $membership->getSociety()->getId() !== $societyId)) {
+            throw WebException::notFound('Active society member not found.');
+        }
+        $society = $membership->getSociety();
+        $this->assertOrganizer($actorId, (int) $society->getId());
+        $role = trim($role);
+        if ($role === 'member') {
+            $membership->setMemberRole('member');
+        } else {
+            if (!array_key_exists($role, $society->getRoleQuotas())) {
+                throw WebException::unprocessable('Choose a configured committee role.');
+            }
+            if ($membership->getMemberRole() !== $role) {
+                $count = $this->countActiveMembersWithRole($society, $role);
+                if ($count >= $society->getRoleQuotas()[$role]) {
+                    throw WebException::conflict("The {$role} role has no slots remaining.");
+                }
+            }
+            $membership->setMemberRole($role);
+        }
+        $this->em->flush();
+        return $membership;
+    }
+
+    private function assertMemberCapacity(Society $society): void
+    {
+        $limit = $society->getMaxMembers();
+        if ($limit !== null && $this->countActiveMembers($society) >= $limit) {
+            throw WebException::conflict('This society has reached its member limit.');
+        }
+    }
+
+    private function countActiveMembers(Society $society): int
+    {
+        return $this->em->getRepository(SocietyMembership::class)->count(['society' => $society, 'status' => 'active']);
+    }
+
+    private function countActiveMembersWithRole(Society $society, string $role): int
+    {
+        return $this->em->getRepository(SocietyMembership::class)->count(['society' => $society, 'status' => 'active', 'memberRole' => $role]);
+    }
+
+    /** @return array<string, int> */
+    private function countActiveMembersByRole(Society $society): array
+    {
+        $rows = $this->em->getRepository(SocietyMembership::class)->findBy(['society' => $society, 'status' => 'active']);
+        $counts = [];
+        foreach ($rows as $row) {
+            $role = $row->getMemberRole();
+            $counts[$role] = ($counts[$role] ?? 0) + 1;
+        }
+        return $counts;
     }
 
     public function assertOrganizer(int $userId, int $societyId): SocietyMembership

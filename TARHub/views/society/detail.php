@@ -10,15 +10,47 @@
 require_once dirname(__DIR__) . '/_component/icons.php';
 $cover = tarhub_event_cover($society->getCategory());
 ?>
+<style>
+    .society-hero-body {
+        padding: 22px 26px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 20px;
+        flex-wrap: wrap;
+    }
+    .society-hero-title {
+        margin: 0 0 6px;
+        font-size: clamp(1.45rem, 2.6vw, 1.9rem);
+    }
+    .society-detail-row {
+        padding: 11px 0;
+        border-bottom: 1px solid var(--border-rule);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+    }
+    .society-detail-row:last-child {
+        border-bottom: 0;
+        padding-bottom: 2px;
+    }
+    @media (max-width: 640px) {
+        .society-hero-body {
+            padding: 18px;
+            align-items: stretch;
+        }
+    }
+</style>
 <div class="card" style="padding:0;overflow:hidden;margin-bottom:26px;">
     <div style="height:180px;position:relative;overflow:hidden;">
         <img src="<?= $e($cover) ?>" alt="<?= $e($society->getName()) ?>" style="width:100%;height:100%;object-fit:cover;">
         <div style="position:absolute;inset:0;background:linear-gradient(to top, oklch(16% 0.012 260 / 0.72), transparent 65%);"></div>
         <span class="cover-tag" style="position:absolute;top:16px;left:18px;"><?= $e($society->getCategory()) ?></span>
     </div>
-    <div style="padding:22px 26px;display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;">
+    <div class="society-hero-body">
         <div>
-            <h1 style="margin:0 0 6px;font-size:1.9rem;"><?= $e($society->getName()) ?></h1>
+            <h1 class="society-hero-title"><?= $e($society->getName()) ?></h1>
             <p class="muted" style="margin:0 0 8px;max-width:64ch;"><?= $e($society->getDescription()) ?></p>
             <div class="muted mono" style="font-size:0.82rem;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
                 <span><?= $e($society->getLocation()) ?></span>
@@ -56,7 +88,7 @@ $cover = tarhub_event_cover($society->getCategory());
             <p class="muted" style="margin:0;">No upcoming published events yet.</p>
         <?php else: ?>
             <?php foreach ($events as $ev): ?>
-                <div style="padding:12px 0;border-bottom:1px solid var(--border-rule);display:flex;justify-content:space-between;align-items:center;gap:12px;">
+                <div class="society-detail-row">
                     <div>
                         <div class="mono" style="font-size:0.76rem;font-weight:700;color:var(--brand-primary);"><?= $e($ev->getStartTime()->format('D, d M Y · H:i')) ?></div>
                         <a href="/events/<?= $e($ev->getId()) ?>" style="font-weight:700;color:var(--ink);font-size:0.96rem;"><?= $e($ev->getTitle()) ?></a>
@@ -70,7 +102,7 @@ $cover = tarhub_event_cover($society->getCategory());
     <div class="card">
         <h2 style="margin-bottom:14px;">Members (<?= count($members) ?>)</h2>
         <?php foreach ($members as $m): ?>
-            <div style="padding:10px 0;border-bottom:1px solid var(--border-rule);display:flex;justify-content:space-between;align-items:center;gap:12px;">
+            <div class="society-detail-row">
                 <div style="display:flex;align-items:center;gap:10px;">
                     <span class="avatar-circle" style="width:34px;height:34px;font-size:0.82rem;"><?= $e(strtoupper(substr($m->getUser()->getName(), 0, 1))) ?></span>
                     <div>

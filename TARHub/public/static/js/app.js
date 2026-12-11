@@ -17,7 +17,99 @@ const tarhubBindHeader = () => {
     window.tarhubBindSearch?.();
 };
 
+const tarhubBindFlashBanners = () => {
+    document.querySelectorAll('.flash[data-flash]').forEach((flash) => {
+        if (flash.dataset.bound) return;
+        flash.dataset.bound = '1';
+
+        const dismiss = () => {
+            if (!flash.isConnected || flash.dataset.dismissed) return;
+            flash.dataset.dismissed = '1';
+            flash.classList.add('is-dismissing');
+            window.setTimeout(() => flash.remove(), 180);
+        };
+
+        flash.querySelector('[data-flash-dismiss]')?.addEventListener('click', dismiss);
+        window.setTimeout(dismiss, 5000);
+    });
+};
+
+const tarhubSetAdminTab = (selected, remember = false) => {
+    const root = document.querySelector('[data-admin-console]');
+    if (!root) return;
+
+    const tabs = Array.from(root.querySelectorAll('[data-admin-tab]'));
+    const sections = Array.from(root.querySelectorAll('[data-admin-section]'));
+    const validTabs = new Set(['all', ...sections.map((section) => section.dataset.adminSection)]);
+    const activeTab = validTabs.has(selected) ? selected : 'all';
+
+    tabs.forEach((button) => {
+        button.setAttribute('aria-pressed', String(button.dataset.adminTab === activeTab));
+    });
+    sections.forEach((section) => {
+        section.hidden = activeTab !== 'all' && section.dataset.adminSection !== activeTab;
+    });
+
+    if (remember) {
+        const url = new URL(window.location.href);
+        url.hash = activeTab === 'all' ? '' : `tab:${activeTab}`;
+        window.history.replaceState(null, '', url);
+    }
+};
+
+const tarhubFilterAdminProposals = (filter = 'pending') => {
+    const rows = Array.from(document.querySelectorAll('[data-proposal-row]'));
+    const empty = document.querySelector('[data-proposal-empty]');
+    const filters = Array.from(document.querySelectorAll('[data-proposal-filter]'));
+    if (filters.length === 0) return;
+
+    let visibleCount = 0;
+    rows.forEach((row) => {
+        const visible = filter === 'all' || ['pending', 'pending_approval'].includes(row.dataset.proposalStatus);
+        row.hidden = !visible;
+        row.style.display = visible ? '' : 'none';
+        if (visible) visibleCount += 1;
+    });
+    if (empty) {
+        empty.hidden = visibleCount > 0;
+        empty.style.display = visibleCount > 0 ? 'none' : '';
+    }
+    filters.forEach((button) => {
+        button.setAttribute('aria-pressed', String(button.dataset.proposalFilter === filter));
+    });
+};
+
+if (!window.tarhubAdminInteractionsBound) {
+    window.tarhubAdminInteractionsBound = true;
+    document.addEventListener('click', (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        const tab = target?.closest('[data-admin-tab]');
+        if (tab && document.querySelector('[data-admin-console]')?.contains(tab)) {
+            tarhubSetAdminTab(tab.dataset.adminTab || 'all', true);
+            return;
+        }
+        const filter = target?.closest('[data-proposal-filter]');
+        if (filter && document.querySelector('[data-admin-console]')?.contains(filter)) {
+            tarhubFilterAdminProposals(filter.dataset.proposalFilter || 'pending');
+        }
+    });
+    window.addEventListener('popstate', () => {
+        const tab = window.location.hash.startsWith('#tab:') ? window.location.hash.slice(5) : 'all';
+        tarhubSetAdminTab(tab);
+    });
+}
+
+const tarhubBindAdminConsole = () => {
+    if (!document.querySelector('[data-admin-console]')) return;
+    const tab = window.location.hash.startsWith('#tab:') ? window.location.hash.slice(5) : 'all';
+    tarhubSetAdminTab(tab);
+    tarhubFilterAdminProposals('pending');
+};
+
 const tarhubBindPage = () => {
+    tarhubBindFlashBanners();
+    tarhubBindAdminConsole();
+
     document.querySelectorAll('[data-demo-email]').forEach((btn) => {
         if (btn.dataset.bound) return;
         btn.dataset.bound = '1';
@@ -191,6 +283,17 @@ const tarhubBindPage = () => {
                 if (catInput) catInput.value = btn.getAttribute('data-wiz-topic') || 'Technology';
             });
         });
+        const syncCategorySelection = () => {
+            const value = catInput?.value.trim().toLowerCase() || '';
+            topicBtns.forEach((btn) => {
+                const selected = value !== '' && (btn.getAttribute('data-wiz-topic') || '').trim().toLowerCase() === value;
+                btn.classList.toggle('selected', selected);
+                const mark = btn.querySelector('[data-topic-mark]');
+                if (mark) mark.textContent = selected ? '✓' : '+';
+            });
+        };
+        catInput?.addEventListener('input', syncCategorySelection);
+        syncCategorySelection();
 
         wiz.querySelector('[data-wiz-autofill]')?.addEventListener('click', () => {
             const n = nameInput?.value.trim() || 'our TAR UMT society';
