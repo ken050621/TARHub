@@ -255,6 +255,8 @@ const tarhubBindPage = () => {
             }
         });
     });
+
+    window.tarhubBindScanner?.();
 };
 
 const tarhubSyncNav = () => {

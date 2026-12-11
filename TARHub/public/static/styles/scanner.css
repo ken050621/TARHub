@@ -1,0 +1,551 @@
+/* Author: TARHub Team (Module 4 — Door Check-In Camera Scanner, Impeccable Operate Mode) */
+.scanner-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.scanner-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.scanner-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+    margin-bottom: 6px;
+}
+
+.scanner-breadcrumb a {
+    color: var(--brand-accent);
+    text-decoration: none;
+}
+
+.scanner-breadcrumb a:hover {
+    text-decoration: underline;
+}
+
+.scanner-title {
+    font-size: clamp(1.4rem, 2.4vw, 1.85rem);
+    margin: 0;
+    line-height: 1.18;
+}
+
+.scanner-subtitle {
+    margin: 5px 0 0;
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+}
+
+.scanner-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.scanner-kpi-pill {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 175px;
+    padding: 10px 14px;
+    border-radius: var(--radius-md);
+    background: var(--bg-card);
+    border: 1px solid var(--border-rule);
+    box-shadow: var(--shadow-sm);
+}
+
+.scanner-kpi-pill>div:first-child {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+}
+
+.scanner-kpi-label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-muted);
+}
+
+.scanner-kpi-track {
+    height: 5px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-subtle);
+    overflow: hidden;
+}
+
+.scanner-kpi-track>span {
+    display: block;
+    height: 100%;
+    border-radius: var(--radius-pill);
+    background: var(--sem-success);
+    transition: width 0.28s var(--ease-out);
+}
+
+.scanner-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.scanner-stage-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.scanner-card {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.scanner-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.scanner-toolbar-left,
+.scanner-toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.scanner-cam-select {
+    max-width: 210px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-card);
+    color: var(--ink);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.scanner-viewport {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    width: 100%;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: var(--bg-footer);
+    border: 1px solid var(--border-strong);
+}
+
+.scanner-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* Precision Optical Reticle */
+.scanner-reticle {
+    position: absolute;
+    inset: 16% 20%;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.scanner-viewport[data-state="scanning"] .scanner-reticle {
+    opacity: 1;
+}
+
+.reticle-corner {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border-color: #fff;
+    border-style: solid;
+    border-width: 0;
+}
+
+.reticle-corner.tl {
+    top: 0;
+    left: 0;
+    border-top-width: 3px;
+    border-left-width: 3px;
+    border-top-left-radius: 6px;
+}
+
+.reticle-corner.tr {
+    top: 0;
+    right: 0;
+    border-top-width: 3px;
+    border-right-width: 3px;
+    border-top-right-radius: 6px;
+}
+
+.reticle-corner.bl {
+    bottom: 0;
+    left: 0;
+    border-bottom-width: 3px;
+    border-left-width: 3px;
+    border-bottom-left-radius: 6px;
+}
+
+.reticle-corner.br {
+    bottom: 0;
+    right: 0;
+    border-bottom-width: 3px;
+    border-right-width: 3px;
+    border-bottom-right-radius: 6px;
+}
+
+.reticle-sweep {
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    height: 2px;
+    background: var(--brand-primary);
+    box-shadow: 0 0 12px var(--brand-primary);
+    animation: scannerSweep 2.4s var(--ease-out) infinite;
+}
+
+@keyframes scannerSweep {
+
+    0%,
+    100% {
+        top: 10%;
+        opacity: 0.45;
+    }
+
+    50% {
+        top: 88%;
+        opacity: 0.95;
+    }
+}
+
+.scanner-status-chip {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 11px;
+    border-radius: var(--radius-pill);
+    background: oklch(16.5% 0.010 260 / 0.84);
+    border: 1px solid oklch(100% 0 0 / 0.14);
+    color: var(--ink-on-dark);
+    font-size: 0.75rem;
+    font-weight: 700;
+    z-index: 2;
+}
+
+.scanner-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ink-faint);
+}
+
+.scanner-viewport[data-state="scanning"] .scanner-dot {
+    background: var(--sem-success);
+    box-shadow: 0 0 0 3px oklch(47% 0.13 155 / 0.35);
+}
+
+.scanner-viewport[data-state="paused"] .scanner-dot {
+    background: var(--sem-warning);
+}
+
+.scanner-viewport[data-state="error"] .scanner-dot {
+    background: var(--sem-danger);
+}
+
+.scanner-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: oklch(16.5% 0.010 260 / 0.92);
+    color: var(--ink-on-dark);
+    text-align: center;
+    z-index: 1;
+}
+
+.scanner-overlay[hidden] {
+    display: none;
+}
+
+.scanner-overlay-inner {
+    max-width: 340px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.scanner-overlay-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background: oklch(100% 0 0 / 0.08);
+    border: 1px solid oklch(100% 0 0 / 0.14);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+}
+
+.scanner-overlay-inner h2 {
+    font-size: 1.08rem;
+    margin: 0;
+    color: #fff;
+}
+
+.scanner-overlay-inner p {
+    font-size: 0.84rem;
+    margin: 0 0 4px;
+    color: var(--ink-on-dark-muted);
+    line-height: 1.45;
+}
+
+/* Verification Verdict Banner */
+.scanner-verdict {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-rule);
+    background: var(--bg-subtle);
+    transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.scanner-verdict[data-tone="success"] {
+    background: var(--sem-success-soft);
+    border-color: oklch(47% 0.13 155 / 0.35);
+}
+
+.scanner-verdict[data-tone="warning"] {
+    background: var(--sem-warning-soft);
+    border-color: oklch(58% 0.14 70 / 0.35);
+}
+
+.scanner-verdict[data-tone="danger"] {
+    background: var(--sem-danger-soft);
+    border-color: oklch(53% 0.20 25 / 0.35);
+}
+
+.scanner-verdict-badge {
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    background: var(--bg-card);
+    color: var(--ink-secondary);
+    border: 1px solid var(--border-rule);
+    flex-shrink: 0;
+}
+
+.scanner-verdict[data-tone="success"] .scanner-verdict-badge {
+    background: var(--sem-success);
+    color: #fff;
+    border-color: transparent;
+}
+
+.scanner-verdict[data-tone="warning"] .scanner-verdict-badge {
+    background: var(--sem-warning);
+    color: #fff;
+    border-color: transparent;
+}
+
+.scanner-verdict[data-tone="danger"] .scanner-verdict-badge {
+    background: var(--sem-danger);
+    color: #fff;
+    border-color: transparent;
+}
+
+.scanner-verdict-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.scanner-verdict-body strong {
+    font-size: 0.92rem;
+    color: var(--ink);
+}
+
+.scanner-verdict-body span {
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+    word-break: break-word;
+}
+
+/* Manual Fallback */
+.scanner-fallback-card {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.scanner-fallback-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.scanner-fallback-head h3 {
+    font-size: 0.95rem;
+    margin: 0 0 2px;
+}
+
+.scanner-fallback-head p {
+    font-size: 0.78rem;
+    margin: 0;
+}
+
+.scanner-file-btn {
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.scanner-manual-row {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+}
+
+.scanner-manual-row textarea {
+    flex: 1;
+    font-size: 0.78rem;
+    min-height: 54px;
+    resize: vertical;
+}
+
+/* Live Attendance Roster */
+.scanner-log-card {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.scanner-log-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.scanner-log-head h2 {
+    font-size: 1.04rem;
+    margin: 0 0 2px;
+}
+
+.scanner-log-head p {
+    font-size: 0.78rem;
+    margin: 0;
+}
+
+.scanner-log-search {
+    max-width: 190px;
+    padding: 7px 11px;
+    font-size: 0.82rem;
+}
+
+.scanner-log-scroll {
+    max-height: 540px;
+    overflow-y: auto;
+}
+
+.scanner-log-empty {
+    text-align: center;
+    padding: 28px 14px;
+    color: var(--ink-muted);
+    font-size: 0.86rem;
+}
+
+.scanner-row-fresh {
+    animation: scannerRowFlash 1.6s var(--ease-out);
+}
+
+@keyframes scannerRowFlash {
+    0% {
+        background: var(--sem-success-soft);
+    }
+
+    100% {
+        background: transparent;
+    }
+}
+
+/* Hub Cards (/scanner) */
+.scanner-empty-hub {
+    text-align: center;
+    padding: 40px 24px;
+    max-width: 520px;
+    margin: 16px auto;
+}
+
+.scanner-hub-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.scanner-hub-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.scanner-hub-ratio {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.scanner-hub-name {
+    font-size: 1.05rem;
+    margin: 0;
+}
+
+@media (max-width: 920px) {
+    .scanner-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .scanner-manual-row {
+        flex-direction: column;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .reticle-sweep {
+        animation: none;
+        opacity: 0.65;
+        top: 50%;
+    }
+}
