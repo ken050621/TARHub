@@ -13,12 +13,18 @@ use Doctrine\ORM\EntityRepository;
 /** @extends EntityRepository<Payment> */
 final class PaymentRepository extends EntityRepository
 {
-    public function isLivePaid(Registration $registration): bool
+    public function isPaid(Registration $registration): bool
     {
         return $this->findOneBy([
             'registration' => $registration,
             'status' => 'paid',
-            'environment' => 'live',
         ]) instanceof Payment;
+    }
+
+    public function findPaidForRegistration(Registration $registration): ?Payment
+    {
+        /** @var Payment|null $payment */
+        $payment = $this->findOneBy(['registration' => $registration, 'status' => 'paid']);
+        return $payment;
     }
 }

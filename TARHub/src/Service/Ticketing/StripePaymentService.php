@@ -40,9 +40,13 @@ final readonly class StripePaymentService
         /** @var Payment|null $existing */
         $existing = $this->em->getRepository(Payment::class)->findOneBy(['registration' => $registration]);
         if ($existing !== null && !$existing->isPaid()) {
-            $oldSession = $this->stripe->checkout->sessions->retrieve($existing->getCheckoutSessionId());
-            if ($oldSession->status === 'open' && is_string($oldSession->url) && $oldSession->url !== '') {
-                return $oldSession->url;
+            try {
+                $oldSession = $this->stripe->checkout->sessions->retrieve($existing->getCheckoutSessionId());
+                if ($oldSession->status === 'open' && is_string($oldSession->url) && $oldSession->url !== '') {
+                    return $oldSession->url;
+                }
+            } catch (\Throwable $e) {
+                error_log('Stale Stripe Checkout session replaced: ' . $e->getMessage());
             }
         }
 

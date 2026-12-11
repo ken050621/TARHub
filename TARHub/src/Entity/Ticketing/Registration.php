@@ -65,6 +65,13 @@ class Registration
     public function setStatus(string $status): void { $this->status = $status; }
     public function getAmountPaid(): string { return $this->amountPaid; }
     public function getPricingStrategy(): string { return $this->pricingStrategy; }
+    public function renew(string $status, string $amountPaid, string $pricingStrategy): void
+    {
+        $this->status = $status;
+        $this->amountPaid = $amountPaid;
+        $this->pricingStrategy = $pricingStrategy;
+        $this->paymentDueAt = null;
+    }
     public function getPaymentDueAt(): ?DateTimeImmutable { return $this->paymentDueAt; }
     public function setPaymentDueAt(?DateTimeImmutable $due): void { $this->paymentDueAt = $due; }
     public function getCreatedAt(): DateTimeImmutable { return $this->createdAt; }

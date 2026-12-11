@@ -63,6 +63,22 @@ final readonly class TicketingService
         if ($existing instanceof Registration && $existing->getStatus() === 'pending_payment') {
             return $existing;
         }
+        if ($existing instanceof Registration && $existing->getStatus() === 'cancelled') {
+            if ($event->isPaid()) {
+                throw WebException::conflict('This paid registration was cancelled and cannot be reused.');
+            }
+            $oldTicket = $this->em->getRepository(Ticket::class)->findOneBy(['registration' => $existing]);
+            if ($oldTicket !== null) {
+                $this->em->remove($oldTicket);
+            }
+            $existing->renew('confirmed', '0.00', 'standard');
+            $this->em->flush();
+            $this->issueSignedTicket($existing);
+            return $existing;
+        }
+        if ($existing instanceof Registration && $existing->getStatus() === 'forfeited') {
+            throw WebException::conflict('This paid registration was forfeited and cannot be recreated.');
+        }
         if ($existing instanceof Registration && in_array($existing->getStatus(), ['confirmed', 'waitlisted'], true)) {
             throw WebException::conflict('You already hold an active registration for this event.');
         }

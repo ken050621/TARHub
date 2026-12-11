@@ -11,6 +11,7 @@ namespace App\Controller\Api;
 use App\DTO\Response\IfaResponseDTO;
 use App\DTO\Response\SocietyEarningsResponseDTO;
 use App\Entity\Ticketing\AttendanceLog;
+use App\Entity\Ticketing\Payment;
 use App\Entity\Ticketing\Registration;
 use App\Repository\AttendanceLogRepository;
 use App\Repository\PaymentRepository;
@@ -36,14 +37,22 @@ final readonly class TicketingApiController extends ApiController
         /** @var list<Registration> $regs */
         $regs = $this->em->getRepository(Registration::class)->findBy(['event' => $eid]);
         /** @var PaymentRepository $paymentRepo */
-        $paymentRepo = $this->em->getRepository(\App\Entity\Ticketing\Payment::class);
+        $paymentRepo = $this->em->getRepository(Payment::class);
 
         $gross = '0.00';
         $paidCount = 0;
+        $ticketAmounts = [];
         foreach ($regs as $r) {
-            if ($paymentRepo->isLivePaid($r) && in_array($r->getStatus(), ['confirmed', 'forfeited'], true)) {
+            $payment = $paymentRepo->findPaidForRegistration($r);
+            if ($payment !== null && in_array($r->getStatus(), ['confirmed', 'forfeited'], true)) {
                 $gross = MoneyMath::add($gross, $r->getAmountPaid());
                 $paidCount++;
+                $ticketAmounts[] = [
+                    'registrationId' => (int) $r->getId(),
+                    'amountPaid' => $r->getAmountPaid(),
+                    'currency' => strtoupper($payment->getCurrency()),
+                    'environment' => $payment->getEnvironment(),
+                ];
             }
         }
 
@@ -51,6 +60,7 @@ final readonly class TicketingApiController extends ApiController
             'eventId'            => $eid,
             'grossTicketRevenue' => $gross,
             'paidTicketsCount'   => $paidCount,
+            'ticketAmounts'      => $ticketAmounts,
         ], 'Gross ticket revenue calculated.', $reqId);
     }
 
@@ -64,19 +74,28 @@ final readonly class TicketingApiController extends ApiController
         $regRepo = $this->em->getRepository(Registration::class);
         $regs = $regRepo->findPaidEligibleForSociety($sid);
         /** @var PaymentRepository $paymentRepo */
-        $paymentRepo = $this->em->getRepository(\App\Entity\Ticketing\Payment::class);
+        $paymentRepo = $this->em->getRepository(Payment::class);
 
         $total = '0.00';
         $paidCount = 0;
+        $ticketAmounts = [];
         foreach ($regs as $r) {
-            if ($paymentRepo->isLivePaid($r)) {
+            $payment = $paymentRepo->findPaidForRegistration($r);
+            if ($payment !== null) {
                 $total = MoneyMath::add($total, $r->getAmountPaid());
                 $paidCount++;
+                $ticketAmounts[] = [
+                    'registrationId' => (int) $r->getId(),
+                    'eventId' => (int) $r->getEvent()->getId(),
+                    'amountPaid' => $r->getAmountPaid(),
+                    'currency' => strtoupper($payment->getCurrency()),
+                    'environment' => $payment->getEnvironment(),
+                ];
             }
         }
 
         $dto = new SocietyEarningsResponseDTO($sid, $total, $paidCount);
-        return $this->ok($dto->toArray(), 'Society ticket earnings aggregated.', $reqId);
+        return $this->ok(array_merge($dto->toArray(), ['ticketAmounts' => $ticketAmounts]), 'Society ticket earnings aggregated.', $reqId);
     }
 
     #[Route('GET', '/api/v1/attendance/verify', apiKey: true)]
