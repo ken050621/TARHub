@@ -13,6 +13,7 @@ use App\DTO\Request\ScanQrRequestDTO;
 use App\DTO\Response\ScanResultResponseDTO;
 use App\Entity\Proposal\Event;
 use App\Entity\Ticketing\Registration;
+use App\Entity\Ticketing\Payment;
 use App\Entity\Ticketing\Ticket;
 use App\Exception\WebException;
 use App\Repository\RegistrationRepository;
@@ -21,6 +22,7 @@ use App\Security\QrHmacSigner;
 use App\Security\SessionManager;
 use App\Service\Auth\SocietyService;
 use App\Service\Ticketing\TicketingService;
+use App\Service\Ticketing\StripePaymentService;
 use App\Utils\DataMasker;
 
 final readonly class TicketingController extends Controller
@@ -31,12 +33,20 @@ final readonly class TicketingController extends Controller
         $user = $this->requireUser();
         try {
             $reg = $this->makeService()->rsvpOrBuy((int) $id, $user['id'], $this->postString('promo_code'));
+            if ($reg->getStatus() === 'pending_payment') {
+                $url = $this->makePaymentService()->createCheckout($reg);
+                return $this->redirect($url);
+            }
             $msg = $reg->getStatus() === 'waitlisted'
                 ? 'Event is full — you have been added to the waitlist.'
                 : "RSVP confirmed! Total charged: RM {$reg->getAmountPaid()} ({$reg->getPricingStrategy()}).";
             SessionManager::flash('success', $msg);
         } catch (WebException $e) {
             SessionManager::flash('error', $e->getMessage());
+            return $this->redirect('/events/' . (int) $id);
+        } catch (\Throwable $e) {
+            error_log('Stripe checkout failed: ' . $e->getMessage());
+            SessionManager::flash('error', 'We could not open Stripe Checkout. Please try again.');
             return $this->redirect('/events/' . (int) $id);
         }
         return $this->redirect('/tickets');
@@ -59,6 +69,7 @@ final readonly class TicketingController extends Controller
                 'registration' => $reg,
                 'event'        => $reg->getEvent(),
                 'ticket'       => $ticket,
+                'payment'      => $this->em->getRepository(Payment::class)->findOneBy(['registration' => $reg]),
                 'qrSvg'        => ($ticket !== null && $ticket->isValid()) ? $service->renderQrSvg($ticket->getSignedPayload()) : '',
             ];
         }
@@ -200,5 +211,10 @@ final readonly class TicketingController extends Controller
     {
         $secret = (string) ($this->securityConfig['qr_hmac_secret'] ?? 'tarhub-dev-qr-secret');
         return new TicketingService($this->em, $this->apiClient, new QrHmacSigner($secret));
+    }
+
+    private function makePaymentService(): StripePaymentService
+    {
+        return new StripePaymentService($this->em, $this->makeService(), $this->securityConfig);
     }
 }

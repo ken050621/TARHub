@@ -15,6 +15,7 @@ use App\Controller\Web\DiscoveryController;
 use App\Controller\Web\LocationSuggestController;
 use App\Controller\Web\MemberClaimController;
 use App\Controller\Web\ProposalController;
+use App\Controller\Web\PaymentController;
 use App\Controller\Web\SocietyController;
 use App\Controller\Web\TicketingController;
 use App\Controller\Web\TreasuryController;
@@ -27,12 +28,12 @@ use App\Security\CspHeaders;
 use App\Security\SessionManager;
 
 $container = require dirname(__DIR__) . '/config/bootstrap.php';
+$sec = $container['securityConfig'];
 
 SessionManager::start();
-CspHeaders::send();
+CspHeaders::send(($sec['app_env'] ?? 'local') === 'local');
 
 $view = new View($container['rootPath'] . '/views');
-$sec = $container['securityConfig'];
 $apiClient = new InternalApiClient(
     (string) ($sec['app_url'] ?? 'http://127.0.0.1:8000'),
     (string) ($sec['internal_api_key'] ?? ''),
@@ -50,6 +51,7 @@ $controllers = [
     AuthController::class,
     SocietyController::class,
     ProposalController::class,
+    PaymentController::class,
     TicketingController::class,
     MemberClaimController::class,
     TreasuryController::class,

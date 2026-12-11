@@ -22,6 +22,18 @@ final class RegistrationRepository extends EntityRepository
         return $this->count(['event' => $event, 'status' => 'confirmed']);
     }
 
+    public function countActiveForEvent(Event $event): int
+    {
+        return (int) $this->createQueryBuilder('r')
+            ->select('COUNT(r.id)')
+            ->where('r.event = :event')
+            ->andWhere('r.status IN (:statuses)')
+            ->setParameter('event', $event)
+            ->setParameter('statuses', ['confirmed', 'pending_payment'])
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
     public function findNextWaitlisted(Event $event): ?Registration
     {
         return $this->findOneBy(['event' => $event, 'status' => 'waitlisted'], ['createdAt' => 'ASC']);

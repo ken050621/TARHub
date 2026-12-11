@@ -127,7 +127,7 @@ $cover = tarhub_event_cover($event->getCategory()->getName(), $event->getMode())
         </div>
 
         <?php if ($authUser !== null): ?>
-            <form action="/events/<?= $e($event->getId()) ?>/rsvp" method="POST">
+            <form action="/events/<?= $e($event->getId()) ?>/rsvp" method="POST" data-no-ajax>
                 <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
                 <?php if ($price > 0): ?>
                     <div class="form-group"><input name="promo_code" class="form-control mono" placeholder="Promo code (e.g. TARUMT20)"></div>

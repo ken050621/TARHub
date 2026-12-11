@@ -9,6 +9,7 @@ services:
     environment:
       TARHUB_APP_ENV: local
       TARHUB_APP_URL: http://127.0.0.1
+      TARHUB_PUBLIC_URL: http://localhost:8000
       TARHUB_DB_HOST: db
       TARHUB_DB_PORT: 3306
       TARHUB_DB_NAME: tarhub

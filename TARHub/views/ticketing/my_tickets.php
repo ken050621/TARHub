@@ -1,7 +1,7 @@
 <?php
 /** @var callable(mixed): string $e */
 /** @var callable(): string $csrf */
-/** @var list<array{registration: \App\Entity\Ticketing\Registration, event: ?\App\Entity\Proposal\Event, ticket: ?\App\Entity\Ticketing\Ticket, qrSvg: string}> $items */
+/** @var list<array{registration: \App\Entity\Ticketing\Registration, event: ?\App\Entity\Proposal\Event, ticket: ?\App\Entity\Ticketing\Ticket, payment: ?\App\Entity\Ticketing\Payment, qrSvg: string}> $items */
 ?>
 <div class="page-header">
     <div>
@@ -19,6 +19,7 @@
             $reg = $row['registration'];
             $ev = $row['event'];
             $t = $row['ticket'];
+            $payment = $row['payment'];
         ?>
         <article class="card" style="display:flex;flex-direction:column;gap:12px;">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
@@ -33,6 +34,9 @@
 
             <div class="mono" style="font-size:0.84rem;">
                 Paid: <strong>RM <?= $e($reg->getAmountPaid()) ?></strong> (<?= $e($reg->getPricingStrategy()) ?>)
+                <?php if ($payment?->getEnvironment() === 'test' && $payment->isPaid()): ?>
+                    <span class="badge badge-warning">Paid (test)</span>
+                <?php endif; ?>
             </div>
 
             <?php if ($t !== null && $t->isValid()): ?>

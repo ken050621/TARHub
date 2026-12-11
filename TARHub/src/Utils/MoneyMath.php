@@ -29,6 +29,11 @@ final class MoneyMath
         return bccomp($a, $b, 2);
     }
 
+    public static function toMinorUnits(string $amount): int
+    {
+        return (int) bcmul(self::normalize($amount), '100', 0);
+    }
+
     public static function formatRm(string $amount): string
     {
         return 'RM ' . number_format((float) $amount, 2);

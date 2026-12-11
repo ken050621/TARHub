@@ -60,14 +60,17 @@ final readonly class TicketingService
         }
 
         $existing = $this->em->getRepository(Registration::class)->findOneBy(['event' => $event, 'user' => $user]);
-        if ($existing instanceof Registration && in_array($existing->getStatus(), ['confirmed', 'waitlisted', 'pending_payment'], true)) {
+        if ($existing instanceof Registration && $existing->getStatus() === 'pending_payment') {
+            return $existing;
+        }
+        if ($existing instanceof Registration && in_array($existing->getStatus(), ['confirmed', 'waitlisted'], true)) {
             throw WebException::conflict('You already hold an active registration for this event.');
         }
 
         /** @var RegistrationRepository $regRepo */
         $regRepo = $this->em->getRepository(Registration::class);
-        $confirmedCount = $regRepo->countConfirmedForEvent($event);
-        if ($confirmedCount >= $event->getCapacity()) {
+        $activeCount = $regRepo->countActiveForEvent($event);
+        if ($activeCount >= $event->getCapacity()) {
             $reg = new Registration($event, $user, 'waitlisted', '0.00', 'waitlist');
             $this->em->persist($reg);
             $this->em->flush();
@@ -81,12 +84,33 @@ final readonly class TicketingService
             $promo->incrementUse();
         }
 
-        $reg = new Registration($event, $user, 'confirmed', $total, $strategy->getName());
+        $reg = new Registration($event, $user, $event->isPaid() ? 'pending_payment' : 'confirmed', $total, $strategy->getName());
+        if ($event->isPaid()) {
+            $reg->setPaymentDueAt(Clock::now()->modify('+24 hours'));
+        }
         $this->em->persist($reg);
         $this->em->flush();
 
-        $this->issueSignedTicket($reg);
+        if (!$event->isPaid()) {
+            $this->issueSignedTicket($reg);
+        }
         return $reg;
+    }
+
+    public function confirmPaidRegistration(Registration $registration): void
+    {
+        if ($registration->getStatus() === 'confirmed') {
+            return;
+        }
+        if ($registration->getStatus() !== 'pending_payment') {
+            throw WebException::conflict('This registration is no longer awaiting payment.');
+        }
+        $registration->setStatus('confirmed');
+        $registration->setPaymentDueAt(null);
+        $this->em->flush();
+        if ($this->em->getRepository(Ticket::class)->findOneBy(['registration' => $registration]) === null) {
+            $this->issueSignedTicket($registration);
+        }
     }
 
     public function cancelOrForfeit(int $registrationId, int $userId): void
