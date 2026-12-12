@@ -15,6 +15,7 @@ use App\Controller\Web\DiscoveryController;
 use App\Controller\Web\LocationSuggestController;
 use App\Controller\Web\MemberClaimController;
 use App\Controller\Web\ProposalController;
+use App\Controller\Web\PromoCodeController;
 use App\Controller\Web\PaymentController;
 use App\Controller\Web\SocietyController;
 use App\Controller\Web\TicketingController;
@@ -51,6 +52,7 @@ $controllers = [
     AuthController::class,
     SocietyController::class,
     ProposalController::class,
+    PromoCodeController::class,
     PaymentController::class,
     TicketingController::class,
     MemberClaimController::class,

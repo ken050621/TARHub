@@ -1,4 +1,5 @@
 <?php
+/** Author: TARHub Team (Module 3 - Event Management View). */
 /**
  * Manage Society Portal — Manage Events (Create Event launches modal from sidebar/header).
  * @var callable(mixed): string $e
@@ -82,6 +83,7 @@ $draftCount = count(array_filter($events, static fn ($ev): bool => $ev->getStatu
                                 <div style="display:inline-flex;gap:6px;align-items:center;">
                                     <?php if ($ev->getStatus() === 'published'): ?>
                                         <a href="/events/<?= (int) $ev->getId() ?>/scanner" class="btn btn-teal btn-sm">QR Scanner</a>
+                                        <a href="/manage/<?= $sid ?>/events/<?= (int) $ev->getId() ?>/promos" class="btn btn-outline btn-sm">Promo Codes</a>
                                         <a href="/events/<?= (int) $ev->getId() ?>" class="btn btn-outline btn-sm">View</a>
                                         <form action="/manage/<?= $sid ?>/events/<?= (int) $ev->getId() ?>/cancel" method="POST" data-confirm="Cancel this event and release uncommitted budget?">
                                             <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">

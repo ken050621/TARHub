@@ -1,0 +1,121 @@
+/* Author: TARHub Team (Module 4 - Ticket QR Passes). */
+
+.promo-shell { max-width: 1040px; margin: 0 auto; padding: 28px 0 56px; }
+.promo-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 28px; padding: 14px 0 30px; }
+.promo-eyebrow { margin: 0 0 8px; color: var(--brand-primary); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+.promo-hero h1 { margin: 0; font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.045em; line-height: 1; }
+.promo-lede { max-width: 58ch; margin: 14px 0 0; color: var(--ink-muted); font-size: 0.96rem; line-height: 1.6; }
+.promo-layout { display: grid; grid-template-columns: minmax(280px, 0.82fr) minmax(0, 1.18fr); gap: 18px; align-items: start; }
+.promo-panel { border: 1px solid var(--border-rule); border-radius: var(--radius-xl); background: var(--bg-card); box-shadow: var(--shadow-sm); }
+.promo-create-panel { padding: 26px; }
+.promo-panel h2 { margin: 0; font-size: 1.15rem; letter-spacing: -0.02em; }
+.promo-panel-intro { margin: 8px 0 24px; color: var(--ink-muted); font-size: 0.84rem; line-height: 1.5; }
+.promo-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.promo-field-hint { display: block; margin-top: 6px; color: var(--ink-faint); font-size: 0.72rem; line-height: 1.35; }
+.promo-input-unit { position: relative; }
+.promo-input-unit .form-control { padding-right: 34px; }
+.promo-input-unit span { position: absolute; top: 50%; right: 12px; color: var(--ink-muted); font-size: 0.85rem; transform: translateY(-50%); }
+.promo-submit { width: 100%; margin-top: 8px; }
+.promo-list-panel { overflow: hidden; }
+.promo-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 26px 26px 20px; border-bottom: 1px solid var(--border-rule); }
+.promo-list-heading h2 { margin-top: 2px; }
+.promo-list-heading .promo-eyebrow { margin-bottom: 0; }
+.promo-count { display: inline-grid; place-items: center; min-width: 32px; height: 32px; border-radius: 50%; background: var(--brand-accent-soft); color: var(--brand-accent); font-size: 0.8rem; font-weight: 800; }
+.promo-code-row { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 13px; padding: 17px 26px; border-bottom: 1px solid var(--border-rule); }
+.promo-code-row:last-child { border-bottom: 0; }
+.promo-code-mark { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--brand-primary-soft); color: var(--brand-primary); font-family: var(--font-display); font-size: 1.2rem; font-weight: 800; }
+.promo-code-info { display: grid; gap: 3px; min-width: 0; }
+.promo-code-info strong { overflow: hidden; color: var(--ink); font-size: 0.93rem; text-overflow: ellipsis; white-space: nowrap; }
+.promo-code-info span, .promo-code-info small { color: var(--ink-muted); font-size: 0.75rem; }
+.promo-code-info small { color: var(--ink-faint); }
+.promo-locked { color: var(--ink-faint); font-size: 0.72rem; font-weight: 700; }
+.promo-empty { display: grid; justify-items: center; gap: 8px; padding: 56px 28px; text-align: center; }
+.promo-empty-mark { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 4px; border-radius: 50%; background: var(--bg-subtle); color: var(--brand-accent); font-size: 1.35rem; font-weight: 800; }
+.promo-empty p { max-width: 28ch; margin: 0; color: var(--ink-muted); font-size: 0.82rem; line-height: 1.5; }
+
+.ticket-pass {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px;
+    border: 1px solid var(--border-rule);
+    border-radius: var(--radius-md);
+    background: var(--bg-subtle);
+}
+.ticket-pass-hint { margin: 7px 0 0; color: var(--ink-muted); font-size: 0.78rem; }
+.ticket-qr-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    flex: 0 0 auto;
+    min-height: 42px;
+    padding: 0 15px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+    color: #fff;
+    font: inherit;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.16s ease, transform 0.16s var(--ease-out);
+}
+.ticket-qr-trigger:hover { background: var(--brand-primary); }
+.ticket-qr-trigger:active { transform: translateY(1px); }
+.ticket-qr-icon { font-size: 1.15rem; line-height: 1; }
+.ticket-qr-modal[hidden] { display: none; }
+.ticket-qr-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 110;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+}
+.ticket-qr-backdrop { position: absolute; inset: 0; background: oklch(17% 0.01 260 / 0.78); backdrop-filter: blur(8px); }
+.ticket-qr-dialog {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: min(78vmin, 560px);
+    aspect-ratio: 1;
+    padding: clamp(22px, 5vmin, 42px);
+    border-radius: var(--radius-xl);
+    background: #fff;
+    box-shadow: var(--shadow-lg);
+}
+.ticket-qr-image { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.ticket-qr-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 1;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--bg-subtle);
+    color: var(--ink);
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.ticket-qr-close:hover { background: var(--brand-primary-soft); color: var(--brand-primary); }
+body:has(.ticket-qr-modal:not([hidden])) { overflow: hidden; }
+@media (max-width: 480px) {
+    .promo-shell { padding-top: 10px; }
+    .promo-hero { align-items: flex-start; flex-direction: column; gap: 18px; padding-bottom: 22px; }
+    .promo-hero .btn { width: 100%; }
+    .promo-layout { grid-template-columns: 1fr; }
+    .promo-create-panel, .promo-list-heading { padding: 20px; }
+    .promo-code-row { grid-template-columns: 36px minmax(0, 1fr); padding: 15px 20px; }
+    .promo-code-mark { width: 36px; height: 36px; border-radius: 10px; }
+    .promo-code-row .btn, .promo-locked { grid-column: 2; justify-self: start; }
+    .promo-form-grid { grid-template-columns: 1fr; gap: 0; }
+    .ticket-pass { align-items: stretch; flex-direction: column; }
+    .ticket-qr-trigger { width: 100%; }
+    .ticket-qr-modal { padding: 14px; }
+    .ticket-qr-dialog { width: min(92vmin, 560px); }
+}

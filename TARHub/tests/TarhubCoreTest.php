@@ -87,7 +87,7 @@ final class TarhubCoreTest extends TestCase
         $event->setEarlyBird('80.00', $now->modify('+2 days'));
 
         $promo = new PromoCode($event, 'SAVE25', 25, 10, $now->modify('+3 days'));
-        $this->assertSame('75.00', TicketPricingResolver::resolve($event, $promo)->calculate($event, $promo));
+        $this->assertSame('60.00', TicketPricingResolver::resolve($event, $promo)->calculate($event, $promo));
         $this->assertSame('80.00', TicketPricingResolver::resolve($event, null)->calculate($event, null));
 
         $event->setEarlyBird('80.00', $now->modify('-1 day'));

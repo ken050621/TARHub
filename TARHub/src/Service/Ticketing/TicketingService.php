@@ -24,6 +24,7 @@ use App\Pattern\Strategy\TicketPricingResolver;
 use App\Repository\AttendanceLogRepository;
 use App\Repository\EventRepository;
 use App\Repository\RegistrationRepository;
+use App\Repository\PromoCodeRepository;
 use App\Repository\SocietyMembershipRepository;
 use App\Security\QrHmacSigner;
 use chillerlan\QRCode\QRCode;
@@ -61,6 +62,7 @@ final readonly class TicketingService
 
         $existing = $this->em->getRepository(Registration::class)->findOneBy(['event' => $event, 'user' => $user]);
         if ($existing instanceof Registration && $existing->getStatus() === 'pending_payment') {
+            $this->reacquirePromoReservation($existing);
             return $existing;
         }
         if ($existing instanceof Registration && $existing->getStatus() === 'cancelled') {
@@ -71,7 +73,7 @@ final readonly class TicketingService
             if ($oldTicket !== null) {
                 $this->em->remove($oldTicket);
             }
-            $existing->renew('confirmed', '0.00', 'standard');
+            $existing->renew('confirmed', '0.00', 'standard', null);
             $this->em->flush();
             $this->issueSignedTicket($existing);
             return $existing;
@@ -83,6 +85,10 @@ final readonly class TicketingService
             throw WebException::conflict('You already hold an active registration for this event.');
         }
 
+        if (trim($promoCodeInput) !== '' && !$event->isPaid()) {
+            throw WebException::unprocessable('Promo codes are only available for paid events.');
+        }
+        $promo = $this->findValidPromo($event, $user, $promoCodeInput);
         /** @var RegistrationRepository $regRepo */
         $regRepo = $this->em->getRepository(Registration::class);
         $activeCount = $regRepo->countActiveForEvent($event);
@@ -93,19 +99,27 @@ final readonly class TicketingService
             return $reg;
         }
 
-        $promo = $this->findValidPromo($event, $promoCodeInput);
         $strategy = TicketPricingResolver::resolve($event, $promo);
         $total = $strategy->calculate($event, $promo);
-        if ($promo !== null && $strategy->getName() === 'promo_code') {
-            $promo->incrementUse();
-        }
 
-        $reg = new Registration($event, $user, $event->isPaid() ? 'pending_payment' : 'confirmed', $total, $strategy->getName());
+        $reg = new Registration($event, $user, $event->isPaid() ? 'pending_payment' : 'confirmed', $total, $strategy->getName(), $promo?->getCode());
         if ($event->isPaid()) {
             $reg->setPaymentDueAt(Clock::now()->modify('+24 hours'));
         }
-        $this->em->persist($reg);
-        $this->em->flush();
+        $this->em->wrapInTransaction(function () use ($event, $user, $promo, $reg): void {
+            if ($promo !== null) {
+                $locked = $this->lockPromo($event, $promo->getCode());
+                $this->assertPromoAvailable($locked, $event, $user);
+                $locked->reserve();
+                $reg->setPromoReservationStatus('reserved');
+            }
+            $this->em->persist($reg);
+            $this->em->flush();
+            if ($promo !== null && $reg->getStatus() === 'confirmed') {
+                $this->lockPromo($event, $promo->getCode())->consumeReservation();
+                $this->em->flush();
+            }
+        });
 
         if (!$event->isPaid()) {
             $this->issueSignedTicket($reg);
@@ -115,18 +129,19 @@ final readonly class TicketingService
 
     public function confirmPaidRegistration(Registration $registration): void
     {
-        if ($registration->getStatus() === 'confirmed') {
-            return;
-        }
+        if ($registration->getStatus() === 'confirmed') return;
         if ($registration->getStatus() !== 'pending_payment') {
             throw WebException::conflict('This registration is no longer awaiting payment.');
         }
-        $registration->setStatus('confirmed');
-        $registration->setPaymentDueAt(null);
-        $this->em->flush();
-        if ($this->em->getRepository(Ticket::class)->findOneBy(['registration' => $registration]) === null) {
-            $this->issueSignedTicket($registration);
-        }
+        $this->em->wrapInTransaction(function () use ($registration): void {
+            $this->consumePromoReservation($registration);
+            $registration->setStatus('confirmed');
+            $registration->setPaymentDueAt(null);
+            $this->em->flush();
+            if ($this->em->getRepository(Ticket::class)->findOneBy(['registration' => $registration]) === null) {
+                $this->issueSignedTicket($registration);
+            }
+        });
     }
 
     public function cancelOrForfeit(int $registrationId, int $userId): void
@@ -138,11 +153,16 @@ final readonly class TicketingService
         }
 
         $event = $reg->getEvent();
-        $reg->setStatus($event->isPaid() ? 'forfeited' : 'cancelled');
-        /** @var Ticket|null $ticket */
-        $ticket = $this->em->getRepository(Ticket::class)->findOneBy(['registration' => $reg]);
-        $ticket?->invalidate();
-        $this->em->flush();
+        $this->em->wrapInTransaction(function () use ($reg, $event): void {
+            if ($reg->getStatus() === 'pending_payment') {
+                $this->releasePromoReservationLocked($reg);
+            }
+            $reg->setStatus($reg->getStatus() === 'pending_payment' || !$event->isPaid() ? 'cancelled' : 'forfeited');
+            /** @var Ticket|null $ticket */
+            $ticket = $this->em->getRepository(Ticket::class)->findOneBy(['registration' => $reg]);
+            $ticket?->invalidate();
+            $this->em->flush();
+        });
 
         $this->promoteNextWaitlisted($event);
     }
@@ -189,6 +209,15 @@ final readonly class TicketingService
             'addQuietzone' => true,
         ]);
         return (new QRCode($options))->render($signedPayload);
+    }
+
+    public function releasePromoReservation(Registration $registration): void
+    {
+        if ($registration->getPromoCode() === null) return;
+        $this->em->wrapInTransaction(function () use ($registration): void {
+            $this->releasePromoReservationLocked($registration);
+            $this->em->flush();
+        });
     }
 
     /**
@@ -287,7 +316,7 @@ final readonly class TicketingService
         ]);
     }
 
-    private function findValidPromo(Event $event, string $code): ?PromoCode
+    private function findValidPromo(Event $event, User $user, string $code): ?PromoCode
     {
         $clean = strtoupper(trim($code));
         if ($clean === '') {
@@ -295,6 +324,60 @@ final readonly class TicketingService
         }
         /** @var PromoCode|null $promo */
         $promo = $this->em->getRepository(PromoCode::class)->findOneBy(['event' => $event, 'code' => $clean]);
+        if ($promo === null) {
+            throw WebException::unprocessable('Promo code is not valid for this event.');
+        }
+        $this->assertPromoAvailable($promo, $event, $user);
         return $promo;
+    }
+
+    private function lockPromo(Event $event, string $code): PromoCode
+    {
+        /** @var PromoCodeRepository $repo */
+        $repo = $this->em->getRepository(PromoCode::class);
+        $promo = $repo->findForUpdate($event, $code);
+        if ($promo === null) throw WebException::conflict('Promo code is no longer available.');
+        return $promo;
+    }
+
+    private function assertPromoAvailable(PromoCode $promo, Event $event, User $user): void
+    {
+        if (!$promo->canReserve(Clock::now())) {
+            throw WebException::unprocessable('Promo code has expired or reached its usage limit.');
+        }
+        /** @var PromoCodeRepository $repo */
+        $repo = $this->em->getRepository(PromoCode::class);
+        if ($repo->hasSuccessfulUse($event, $user, $promo->getCode())) {
+            throw WebException::unprocessable('You have already used this promo code for this event.');
+        }
+    }
+
+    private function consumePromoReservation(Registration $registration): void
+    {
+        if ($registration->getPromoCode() === null) return;
+        $promo = $this->lockPromo($registration->getEvent(), $registration->getPromoCode());
+        $promo->consumeReservation();
+        $registration->setPromoReservationStatus('consumed');
+        $this->em->flush();
+    }
+
+    private function releasePromoReservationLocked(Registration $registration): void
+    {
+        if ($registration->getPromoCode() === null) return;
+        $promo = $this->lockPromo($registration->getEvent(), $registration->getPromoCode());
+        $promo->releaseReservation();
+        $registration->setPromoReservationStatus('released');
+    }
+
+    private function reacquirePromoReservation(Registration $registration): void
+    {
+        if ($registration->getPromoCode() === null || $registration->getPromoReservationStatus() === 'reserved') return;
+        $this->em->wrapInTransaction(function () use ($registration): void {
+            $promo = $this->lockPromo($registration->getEvent(), $registration->getPromoCode());
+            $this->assertPromoAvailable($promo, $registration->getEvent(), $registration->getUser());
+            $promo->reserve();
+            $registration->setPromoReservationStatus('reserved');
+            $this->em->flush();
+        });
     }
 }

@@ -61,7 +61,7 @@ class Payment
         $this->amountExpected = $amount;
         $this->currency = strtolower($currency);
         $this->environment = $environment;
-        $this->promoCode = null;
+        $this->promoCode = $registration->getPromoCode();
         $this->createdAt = Clock::now();
     }
 
@@ -73,6 +73,7 @@ class Payment
     public function getAmountReceived(): ?string { return $this->amountReceived; }
     public function getCurrency(): string { return $this->currency; }
     public function getEnvironment(): string { return $this->environment; }
+    public function getPromoCode(): ?string { return $this->promoCode; }
     public function getStatus(): string { return $this->status; }
     public function isPaid(): bool { return $this->status === 'paid'; }
     public function replaceCheckoutSession(string $sessionId): void { $this->checkoutSessionId = $sessionId; }

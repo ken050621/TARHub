@@ -34,7 +34,12 @@ final readonly class TicketingController extends Controller
         try {
             $reg = $this->makeService()->rsvpOrBuy((int) $id, $user['id'], $this->postString('promo_code'));
             if ($reg->getStatus() === 'pending_payment') {
-                $url = $this->makePaymentService()->createCheckout($reg);
+                try {
+                    $url = $this->makePaymentService()->createCheckout($reg);
+                } catch (\Throwable $e) {
+                    $this->makeService()->releasePromoReservation($reg);
+                    throw $e;
+                }
                 return $this->redirect($url);
             }
             $msg = $reg->getStatus() === 'waitlisted'

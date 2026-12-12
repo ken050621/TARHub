@@ -83,6 +83,12 @@ When implementing a new feature or fix, follow this order:
 
 ## 5. Git Commits
 
+## 5A. Promo Code Rules
+
+Promo-code changes must keep pricing authoritative on the server. The checkout request carries only the entered code; `TicketingService` validates the event scope, expiry, percentage, per-user limit, and available usage before `TicketPricingResolver` calculates the amount. Paid checkouts reserve a usage slot under a Doctrine pessimistic row lock, consume it only after Stripe confirms payment, and release it when checkout expires, is cancelled, or cannot be created. Free completed registrations consume the reservation in the same transaction.
+
+Organizer promo-code management belongs in `PromoCodeController`, `PromoCodeService`, `PromoCodeRepository`, and the ticketing management view. Add schema changes as a new migration under `TARHub/database/migrations/`; do not edit an applied migration.
+
 After verifying a change, commit it with a message in the form `type(scope): describe the change`. Use a scope when it helps identify the module. Keep unrelated changes in separate commits.
 
 | Type | Use |

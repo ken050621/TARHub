@@ -107,6 +107,10 @@ final readonly class StripePaymentService
             if ($session->payment_status === 'paid') {
                 $this->confirmSession($session);
             }
+        } elseif ($event->type === 'checkout.session.expired') {
+            /** @var Session $session */
+            $session = $event->data->object;
+            $this->releaseExpiredReservation($session);
         }
         $this->em->persist(new StripeWebhookEvent($event->id, $event->type));
         $this->em->flush();
@@ -136,6 +140,14 @@ final readonly class StripePaymentService
         $payment->markPaid($intent, bcdiv((string) $amount, '100', 2));
         $this->em->flush();
         $this->ticketing->confirmPaidRegistration($payment->getRegistration());
+    }
+
+    private function releaseExpiredReservation(Session $session): void
+    {
+        /** @var Payment|null $payment */
+        $payment = $this->em->getRepository(Payment::class)->findOneBy(['checkoutSessionId' => $session->id]);
+        if ($payment === null || $payment->isPaid()) return;
+        $this->ticketing->releasePromoReservation($payment->getRegistration());
     }
 
     private function appUrl(): string { return rtrim((string) ($this->config['public_url'] ?? $this->config['app_url'] ?? ''), '/'); }

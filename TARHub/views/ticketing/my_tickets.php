@@ -1,5 +1,8 @@
 <?php
-/** @var callable(mixed): string $e */
+/**
+ * Author: TARHub Team (Module 4 - Ticket QR Passes)
+ * @var callable(mixed): string $e
+ */
 /** @var callable(): string $csrf */
 /** @var list<array{registration: \App\Entity\Ticketing\Registration, event: ?\App\Entity\Proposal\Event, ticket: ?\App\Entity\Ticketing\Ticket, payment: ?\App\Entity\Ticketing\Payment, qrSvg: string}> $items */
 ?>
@@ -19,7 +22,6 @@
             $reg = $row['registration'];
             $ev = $row['event'];
             $t = $row['ticket'];
-            $payment = $row['payment'];
         ?>
         <article class="card" style="display:flex;flex-direction:column;gap:12px;">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
@@ -34,26 +36,22 @@
 
             <div class="mono" style="font-size:0.84rem;">
                 Paid: <strong>RM <?= $e($reg->getAmountPaid()) ?></strong> (<?= $e($reg->getPricingStrategy()) ?>)
-                <?php if ($payment?->getEnvironment() === 'test' && $payment->isPaid()): ?>
-                    <span class="badge badge-warning">Paid (test)</span>
-                <?php endif; ?>
             </div>
 
             <?php if ($t !== null && $t->isValid()): ?>
-                <div style="display:flex;gap:14px;align-items:center;background:var(--bg-subtle);padding:12px;border-radius:var(--radius-md);">
-                    <div style="width:110px;flex-shrink:0;background:#fff;padding:6px;border-radius:6px;">
-                        <img src="<?= $e($row['qrSvg']) ?>" alt="Signed QR Ticket">
-                    </div>
-                    <div style="min-width:0;flex:1;">
+                <div class="ticket-pass">
+                    <div>
                         <div class="badge <?= $t->isCheckedIn() ? 'badge-success' : 'badge-teal' ?>" style="margin-bottom:6px;">
                             <?= $t->isCheckedIn() ? 'Checked In ✓' : 'Valid QR Pass' ?>
                         </div>
-                        <p class="muted" style="font-size:0.78rem;margin:0 0 4px;">Signed HMAC-SHA256 Payload:</p>
-                        <div style="display:flex;gap:6px;">
-                            <input id="qr-tok-<?= $e($t->getId()) ?>" type="text" readonly class="form-control mono" style="font-size:0.72rem;padding:5px 8px;" value="<?= $e($t->getSignedPayload()) ?>">
-                            <button type="button" class="btn btn-outline btn-sm" data-copy-target="#qr-tok-<?= $e($t->getId()) ?>">Copy</button>
-                        </div>
+                        <p class="ticket-pass-hint">Open the pass when you reach the door.</p>
                     </div>
+                    <button type="button" class="ticket-qr-trigger" data-qr-open
+                            data-qr-src="<?= $e($row['qrSvg']) ?>"
+                            aria-label="Show QR code for <?= $e($ev?->getTitle() ?? 'this event') ?>">
+                        <span class="ticket-qr-icon" aria-hidden="true">▦</span>
+                        <span>Show QR</span>
+                    </button>
                 </div>
             <?php endif; ?>
 
@@ -69,3 +67,11 @@
         <?php endforeach; ?>
     </div>
 <?php endif; ?>
+
+<div class="ticket-qr-modal" data-qr-modal hidden>
+    <div class="ticket-qr-backdrop" data-qr-close></div>
+    <section class="ticket-qr-dialog" role="dialog" aria-modal="true" aria-label="Ticket QR code">
+        <button type="button" class="ticket-qr-close" data-qr-close aria-label="Close QR code">&times;</button>
+        <img class="ticket-qr-image" data-qr-image alt="Ticket QR code">
+    </section>
+</div>
