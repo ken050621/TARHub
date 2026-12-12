@@ -52,6 +52,21 @@
     padding: 22px 24px; display: flex; flex-direction: column; gap: 14px;
     min-height: 360px; max-height: 500px; overflow-y: auto; background: var(--bg-canvas);
 }
+.comm-chat-live-status { padding: 8px 18px; color: var(--ink-muted); font-size: 0.875rem; }
+.comm-chat-live-status::before {
+    content: ""; display: inline-block; width: 7px; height: 7px; margin-inline-end: 8px;
+    border-radius: 50%; background: var(--ink-faint); vertical-align: 1px;
+}
+.comm-chat-live-status[data-state="connected"]::before { background: var(--sem-success); }
+.comm-chat-live-status[data-state="reconnecting"]::before { background: var(--sem-warning); }
+.comm-chat-live-status[data-state="offline"],
+.comm-chat-live-status[data-state="denied"] { color: var(--sem-danger); }
+.comm-chat-live-status[data-state="offline"]::before,
+.comm-chat-live-status[data-state="denied"]::before { background: var(--sem-danger); }
+.comm-chat-live-status [data-chat-retry] { margin-inline-start: 10px; }
+.comm-chat-history-status { margin: 0; padding: 8px 18px; color: var(--ink-muted); font-size: 0.875rem; }
+.comm-chat-history-status[data-state="success"] { color: var(--sem-success); }
+.comm-chat-history-status[data-state="error"] { color: var(--sem-danger); }
 .comm-chat-stream [data-chat-page] { display: contents; }
 .comm-chat-stream [data-chat-history] { display: flex; flex: 1; flex-direction: column; gap: 14px; }
 .comm-chat-stream [data-chat-load-older] { align-self: center; }
@@ -82,8 +97,12 @@
 .comm-chat-composer {
     display: flex; align-items: center; gap: 10px; padding: 14px 18px;
     border-top: 1px solid var(--border-rule); background: var(--bg-card);
+    flex-wrap: wrap;
 }
 .comm-chat-composer .input { border-radius: var(--radius-pill); padding: 10px 16px; }
+.comm-chat-send-status { flex-basis: 100%; margin: 0; color: var(--ink-muted); font-size: 0.875rem; }
+.comm-chat-send-status[data-state="success"] { color: var(--sem-success); }
+.comm-chat-send-status[data-state="error"] { color: var(--sem-danger); }
 
 /* Community Events & Members Directory */
 .comm-event-card { display: flex; flex-direction: column; height: 100%; }

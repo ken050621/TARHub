@@ -158,14 +158,28 @@ final readonly class CommunityController extends Controller
     }
 
     #[Route('POST', '/community/{societyId}/chat', auth: true, csrf: true)]
-    public function sendMessage(string $societyId): null
+    public function sendMessage(string $societyId): ?string
     {
         $user = $this->requireUser();
         $sid = (int) $societyId;
         try {
-            (new ChatService($this->em, $this->apiClient))->postMessage($user['id'], $sid, $this->postString('body'));
+            $message = (new ChatService($this->em, $this->apiClient))
+                ->postMessage($user['id'], $sid, $this->postString('body'));
+            if ($this->isAjaxRequest()) {
+                return $this->jsonResponse([
+                    'success' => true,
+                    'message' => 'Message sent.',
+                    'messageId' => $message->getId(),
+                ], 201);
+            }
         } catch (WebException $e) {
-            if ($e->getCode() === 403) {
+            if ($this->isAjaxRequest()) {
+                return $this->jsonResponse([
+                    'success' => false,
+                    'message' => $e->getMessage(),
+                ], $e->statusCode);
+            }
+            if ($e->statusCode === 403) {
                 throw $e;
             }
             SessionManager::flash('error', $e->getMessage());
