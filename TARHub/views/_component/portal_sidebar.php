@@ -138,7 +138,7 @@ $csrf = $csrfToken ?? \App\Security\CsrfGuard::token();
             </div>
             <button type="button" class="p-modal-close" data-p-close aria-label="Close">×</button>
         </div>
-        <form method="POST" action="<?= $e($eventFormAction) ?>">
+        <form method="POST" enctype="multipart/form-data" action="<?= $e($eventFormAction) ?>">
             <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
             <div class="p-modal-body">
                 <div class="form-row">
@@ -149,6 +149,7 @@ $csrf = $csrfToken ?? \App\Security\CsrfGuard::token();
                     <label for="event-description">Description</label>
                     <textarea id="event-description" class="textarea" name="description" rows="2" required placeholder="Agenda, speakers, and what attendees will gain..."><?= $e($editingEvent?->getDescription() ?? '') ?></textarea>
                 </div>
+                <?php $photoPreview = $editingEvent?->getCoverUrl() ?? tarhub_event_cover($editingEvent?->getCategory()->getName() ?? '', $editingEvent?->getMode() ?? 'on-campus'); require __DIR__ . '/cover_field.php'; ?>
                 <div class="grid-2">
                     <div class="form-row">
                         <label for="event-category">Category</label>

@@ -117,6 +117,12 @@ class Event
         $this->createdAt = Clock::now();
     }
 
+    #[ORM\Column(name: 'cover_url', length: 120, nullable: true)]
+    private ?string $coverUrl = null;
+
+    public function getCoverUrl(): ?string { return $this->coverUrl; }
+    public function setCoverUrl(string $url): void { $this->coverUrl = $url; }
+
     public function getId(): ?int { return $this->id; }
     public function getSociety(): Society { return $this->society; }
     public function getVenue(): ?Venue { return $this->venue; }

@@ -8,7 +8,7 @@
 /** @var ?\App\Entity\Auth\SocietyMembership $myMembership */
 /** @var array<string, mixed>|null $authUser */
 require_once dirname(__DIR__) . '/_component/icons.php';
-$cover = tarhub_event_cover($society->getCategory());
+$cover = $society->getCoverUrl() ?? tarhub_event_cover($society->getCategory());
 ?>
 <style>
     .society-hero-body {

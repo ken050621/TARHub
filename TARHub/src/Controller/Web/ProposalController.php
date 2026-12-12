@@ -60,7 +60,7 @@ final readonly class ProposalController extends Controller
         $sid = (int) $societyId;
         try {
             $dto = CreateEventRequestDTO::fromPost($_POST, $user['id'], $sid);
-            (new ProposalService($this->em, $this->apiClient))->createAndPublish($dto);
+            (new ProposalService($this->em, $this->apiClient))->createAndPublish($dto, $_FILES['cover_photo'] ?? null);
             SessionManager::flash('success', $dto->publishNow
                 ? 'Event passed Venue Clash & Module 5 Financial Clearance and is now live!'
                 : 'Event saved as draft.');
@@ -77,7 +77,7 @@ final readonly class ProposalController extends Controller
         $sid = (int) $societyId;
         try {
             $dto = CreateEventRequestDTO::fromPost($_POST, $user['id'], $sid);
-            (new ProposalService($this->em, $this->apiClient))->updateDraft((int) $eventId, $dto);
+            (new ProposalService($this->em, $this->apiClient))->updateDraft((int) $eventId, $dto, $_FILES['cover_photo'] ?? null);
             SessionManager::flash('success', $dto->publishNow
                 ? 'Event changes passed clearance and the event is now live!'
                 : 'Event draft updated.');

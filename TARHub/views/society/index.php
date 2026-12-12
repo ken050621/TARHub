@@ -38,6 +38,7 @@ echo $view->renderPartial('_component/directory_rail', [
             $art = tarhub_category_illust($s->getCategory());
         ?>
             <article class="event-card" style="padding:20px;gap:12px;">
+                <img class="society-cover-photo" loading="lazy" alt="" src="<?= $e($s->getCoverUrl() ?? tarhub_event_cover($s->getCategory())) ?>">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
                     <div>
                         <span class="badge badge-teal"><?= $e($s->getCategory()) ?></span>

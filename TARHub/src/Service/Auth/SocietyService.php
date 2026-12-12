@@ -43,7 +43,7 @@ final readonly class SocietyService
     ) {
     }
 
-    public function createDraft(CreateSocietyRequestDTO $dto): Society
+    public function createDraft(CreateSocietyRequestDTO $dto, ?array $photo = null): Society
     {
         /** @var User|null $owner */
         $owner = $this->em->find(User::class, $dto->ownerUserId);
@@ -61,6 +61,10 @@ final readonly class SocietyService
         $society = new Society($owner, $dto->name, $slug, $dto->description, $dto->category, 'draft');
         if ($dto->submitNow) {
             ProposalStateFactory::forSociety($society)->submit($society);
+        }
+        $cover = \App\Security\CoverPhoto::store($photo);
+        if ($cover !== null) {
+            $society->setCoverUrl($cover);
         }
         $society->setLocation($dto->location);
         $ownerMembership = new SocietyMembership($owner, $society, 'owner', 'active');
@@ -103,7 +107,7 @@ final readonly class SocietyService
         return $society;
     }
 
-    public function updateDraft(int $userId, int $societyId, CreateSocietyRequestDTO $dto): Society
+    public function updateDraft(int $userId, int $societyId, CreateSocietyRequestDTO $dto, ?array $photo = null): Society
     {
         /** @var Society|null $society */
         $society = $this->em->find(Society::class, $societyId);
@@ -129,6 +133,10 @@ final readonly class SocietyService
         $society->setName($dto->name);
         $society->setSlug($slug);
         $society->setCategory($dto->category);
+        $cover = \App\Security\CoverPhoto::store($photo);
+        if ($cover !== null) {
+            $society->setCoverUrl($cover);
+        }
         $society->setLocation($dto->location);
         $society->setDescription($dto->description);
         $this->em->flush();

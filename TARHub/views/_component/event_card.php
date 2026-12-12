@@ -3,7 +3,7 @@
 /** @var array<string, mixed> $ev */
 require_once __DIR__ . '/icons.php';
 $price = (float) ($ev['ticketPrice'] ?? 0);
-$cover = tarhub_event_cover((string) ($ev['category'] ?? ''), (string) ($ev['mode'] ?? 'on-campus'));
+$cover = $ev['coverUrl'] ?? tarhub_event_cover((string) ($ev['category'] ?? ''), (string) ($ev['mode'] ?? 'on-campus'));
 $isMembers = ($ev['accessPolicy'] ?? 'public') === 'members_only';
 ?>
 <article class="event-card">

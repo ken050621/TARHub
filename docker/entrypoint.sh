@@ -11,6 +11,8 @@ fi
 
 # 2. Ensure storage directories exist & are writable by Apache
 mkdir -p "${APP_DIR}/storage/receipts" "${APP_DIR}/storage/uploads" "${APP_DIR}/storage/proxies"
+mkdir -p "${APP_DIR}/public/uploads/covers"
+chown www-data:www-data "${APP_DIR}/public/uploads/covers"
 chown -R www-data:www-data "${APP_DIR}/storage"
 
 # 3. Auto-generate 'base64:<32-byte-key>' AES-256-GCM encryption key if missing or invalid

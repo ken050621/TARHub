@@ -68,6 +68,12 @@ class Society
         $this->createdAt = Clock::now();
     }
 
+    #[ORM\Column(name: 'cover_url', length: 120, nullable: true)]
+    private ?string $coverUrl = null;
+
+    public function getCoverUrl(): ?string { return $this->coverUrl; }
+    public function setCoverUrl(string $url): void { $this->coverUrl = $url; }
+
     public function getId(): ?int { return $this->id; }
     public function getOwner(): User { return $this->owner; }
     public function getName(): string { return $this->name; }

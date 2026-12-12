@@ -15,7 +15,7 @@ $initLocation = $editing?->getLocation() ?? \App\Entity\Auth\Society::DEFAULT_LO
 
 $topicList = $categories;
 ?>
-<form action="<?= $e($formAction) ?>" method="POST" class="wizard-stage" data-society-wizard>
+<form action="<?= $e($formAction) ?>" method="POST" enctype="multipart/form-data" class="wizard-stage" data-society-wizard>
     <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
 
     <!-- STEP 1: Name Your Society -->
@@ -152,6 +152,7 @@ $topicList = $categories;
             <p class="wizard-sub">Students will see this on your society page. Explain your mission, regular meetups, and who is welcome to join.</p>
             <button type="button" class="wizard-ai-btn" data-wiz-autofill>✦ Generate Starter Description</button>
             <textarea name="description" class="form-control" rows="6" required placeholder="Tell students what your society is about..." data-wiz-desc><?= $e($initDesc) ?></textarea>
+            <?php $photoPreview = $editing?->getCoverUrl() ?? tarhub_event_cover($initCat); require dirname(__DIR__) . '/_component/cover_field.php'; ?>
             <div class="auth-field-hint auth-hint-err" data-wiz-desc-err></div>
             <button type="button" class="btn btn-dark btn-pill wizard-next-btn" data-wiz-next>Review Proposal</button>
         </div>

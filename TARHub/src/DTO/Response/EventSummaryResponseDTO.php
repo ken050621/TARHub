@@ -31,6 +31,7 @@ final readonly class EventSummaryResponseDTO
         public string $requestedBudget,
         public string $status,
         public bool $isFeatured,
+        public ?string $coverUrl = null,
     ) {
     }
 
@@ -55,6 +56,7 @@ final readonly class EventSummaryResponseDTO
             $e->getRequestedBudget(),
             $e->getStatus(),
             $e->isFeatured(),
+            $e->getCoverUrl(),
         );
     }
 

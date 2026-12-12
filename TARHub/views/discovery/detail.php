@@ -10,7 +10,7 @@
 /** @var array<string, mixed>|null $authUser */
 require_once dirname(__DIR__) . '/_component/icons.php';
 $price = (float) $event->getTicketPrice();
-$cover = tarhub_event_cover($event->getCategory()->getName(), $event->getMode());
+$cover = $event->getCoverUrl() ?? tarhub_event_cover($event->getCategory()->getName(), $event->getMode());
 ?>
 <div class="page-header">
     <div>

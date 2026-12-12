@@ -97,7 +97,7 @@ final readonly class SocietyController extends Controller
         $user = $this->requireUser();
         try {
             $dto = CreateSocietyRequestDTO::fromPost($_POST, $user['id']);
-            (new SocietyService($this->em, $this->apiClient))->createDraft($dto);
+            (new SocietyService($this->em, $this->apiClient))->createDraft($dto, $_FILES['cover_photo'] ?? null);
             SessionManager::flash('success', $dto->submitNow
                 ? 'Society proposal submitted for Admin approval! Track its status below.'
                 : 'Society saved as draft. Submit it for Admin approval whenever you are ready.');
@@ -161,7 +161,7 @@ final readonly class SocietyController extends Controller
         $user = $this->requireUser();
         try {
             $dto = CreateSocietyRequestDTO::fromPost($_POST, $user['id']);
-            (new SocietyService($this->em, $this->apiClient))->updateDraft($user['id'], (int) $id, $dto);
+            (new SocietyService($this->em, $this->apiClient))->updateDraft($user['id'], (int) $id, $dto, $_FILES['cover_photo'] ?? null);
             SessionManager::flash('success', $dto->submitNow
                 ? 'Updated proposal submitted for Admin review!'
                 : 'Draft changes saved.');

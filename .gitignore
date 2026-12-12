@@ -28,3 +28,4 @@ TARHub/nbproject/private/
 Thumbs.db
 *.log
 TARHub/.phpunit.result.cache
+/TARHub/public/uploads/covers/

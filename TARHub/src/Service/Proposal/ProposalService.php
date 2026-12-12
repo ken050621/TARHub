@@ -37,7 +37,7 @@ final readonly class ProposalService
     ) {
     }
 
-    public function createAndPublish(CreateEventRequestDTO $dto): Event
+    public function createAndPublish(CreateEventRequestDTO $dto, ?array $photo = null): Event
     {
         /** @var User|null $actor */
         $actor = $this->em->find(User::class, $dto->actorId);
@@ -76,6 +76,10 @@ final readonly class ProposalService
             $dto->requestedBudget
         );
 
+        $cover = \App\Security\CoverPhoto::store($photo);
+        if ($cover !== null) {
+            $event->setCoverUrl($cover);
+        }
         $this->em->persist($event);
         $this->em->persist(new EventAuditLog($event, $actor, 'draft_created', 'Event draft saved in Society Portal.'));
         $this->em->flush();
@@ -91,7 +95,7 @@ final readonly class ProposalService
         return $event;
     }
 
-    public function updateDraft(int $eventId, CreateEventRequestDTO $dto): Event
+    public function updateDraft(int $eventId, CreateEventRequestDTO $dto, ?array $photo = null): Event
     {
         [$event, $actor] = $this->findAuthorizedEvent($eventId, $dto->actorId, $dto->societyId);
         $this->assertDraft($event);
@@ -109,6 +113,10 @@ final readonly class ProposalService
             throw WebException::unprocessable("Choose an active venue with room for {$dto->capacity} attendees.");
         }
 
+        $cover = \App\Security\CoverPhoto::store($photo);
+        if ($cover !== null) {
+            $event->setCoverUrl($cover);
+        }
         $event->updateDraftDetails(
             $venue,
             $category,
