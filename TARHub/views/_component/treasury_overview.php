@@ -45,7 +45,7 @@ $pendingDash = round(($pendingPct / 100) * $circ, 2);
 
 // Group ledger inflows/outflows by month (up to 4 latest months)
 $monthly = [];
-foreach ($metrics['recentLedger'] ?? [] as $tx) {
+foreach ($metrics['allLedger'] ?? $metrics['recentLedger'] ?? [] as $tx) {
     $ym = $tx->getCreatedAt()->format('M Y');
     $monthly[$ym] ??= ['in' => 0.0, 'out' => 0.0];
     if ($tx->getDirection() === 'inflow') {

@@ -33,6 +33,7 @@ final readonly class TreasuryApiController extends ApiController
             $dto = FinancialClearanceRequestDTO::fromJson($body, $reqId);
             $result = (new BudgetAllocationService($this->em))->evaluateFinancialClearance($dto);
         } catch (WebException $e) {
+            http_response_code($e->statusCode);
             return $this->fail($e->getMessage(), [], $reqId);
         }
 
@@ -72,7 +73,12 @@ final readonly class TreasuryApiController extends ApiController
     {
         $body = $this->jsonBody();
         $reqId = $this->extractRequestId($body);
-        $data = (new BudgetAllocationService($this->em))->releaseEventBudget((int) $eventId);
+        try {
+            $data = (new BudgetAllocationService($this->em))->releaseEventBudget((int) $eventId);
+        } catch (WebException $e) {
+            http_response_code($e->statusCode);
+            return $this->fail($e->getMessage(), [], $reqId);
+        }
         return $this->ok($data, 'Uncommitted event budget released.', $reqId);
     }
 }

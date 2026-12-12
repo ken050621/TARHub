@@ -162,6 +162,13 @@ foreach ($categoriesByBudget as $cats) {
                             <a href="/receipts/<?= (int) $firstRec->getId() ?>" target="_blank" data-no-ajax class="btn btn-dark btn-sm">Open Sandboxed PDF Receipt</a>
                         <?php endif; ?>
                     </div>
+                    <?php if (count($receipts) > 1): ?>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+                            <?php foreach ($receipts as $rc): ?>
+                                <a href="/receipts/<?= (int) $rc->getId() ?>" target="_blank" data-no-ajax class="badge"><?= $e($rc->getOriginalFilename()) ?></a>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
                 <?php endif; ?>
 
                 <div style="margin-bottom:14px;">
@@ -174,21 +181,23 @@ foreach ($categoriesByBudget as $cats) {
                     <?php endforeach; ?>
                 </div>
 
-                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-top:1px solid var(--border-subtle);padding-top:12px;">
-                    <form action="/claims/my/<?= $cid ?>/receipts" method="POST" enctype="multipart/form-data" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                        <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
-                        <input type="hidden" name="return_to" value="<?= $e($returnTo) ?>">
-                        <input name="receipt" type="file" accept="application/pdf,image/jpeg,image/png" class="input" style="max-width:240px;font-size:0.78rem;padding:5px 8px;" required>
-                        <button type="submit" class="btn btn-outline btn-sm">Attach Receipt</button>
-                    </form>
-                    <?php if ($st === 'amendment_requested'): ?>
-                        <form action="/claims/my/<?= $cid ?>/resubmit" method="POST">
+                <?php if (!in_array($st, ['rejected', 'reimbursed'], true)): ?>
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-top:1px solid var(--border-subtle);padding-top:12px;">
+                        <form action="/claims/my/<?= $cid ?>/receipts" method="POST" enctype="multipart/form-data" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                             <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
                             <input type="hidden" name="return_to" value="<?= $e($returnTo) ?>">
-                            <button type="submit" class="btn btn-primary btn-sm">Resubmit Amended Claim</button>
+                            <input name="receipt" type="file" accept="application/pdf,image/jpeg,image/png" class="input" style="max-width:240px;font-size:0.78rem;padding:5px 8px;" required>
+                            <button type="submit" class="btn btn-outline btn-sm">Attach Receipt</button>
                         </form>
-                    <?php endif; ?>
-                </div>
+                        <?php if ($st === 'amendment_requested'): ?>
+                            <form action="/claims/my/<?= $cid ?>/resubmit" method="POST">
+                                <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
+                                <input type="hidden" name="return_to" value="<?= $e($returnTo) ?>">
+                                <button type="submit" class="btn btn-primary btn-sm">Resubmit Amended Claim</button>
+                            </form>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
             </div>
         <?php endforeach; ?>
         <?php if ($myClaims === []): ?>

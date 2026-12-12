@@ -21,7 +21,7 @@ use App\Security\SessionManager;
 use App\Service\Auth\AuthService;
 use App\Service\Auth\SocietyService;
 use App\Service\Proposal\VenueService;
-use App\Utils\MoneyMath;
+use App\Service\Treasury\BudgetAllocationService;
 
 final readonly class AdminController extends Controller
 {
@@ -136,12 +136,11 @@ final readonly class AdminController extends Controller
     #[Route('POST', '/admin/accounts/{id}/pool', auth: true, roles: ['admin'], csrf: true)]
     public function setPoolCap(string $id): null
     {
-        /** @var SocietyAccount|null $acc */
-        $acc = $this->em->find(SocietyAccount::class, (int) $id);
-        if ($acc !== null) {
-            $acc->setSemesterPoolCap(MoneyMath::normalize($this->postString('semester_pool_cap', '5000.00')));
-            $this->em->flush();
+        try {
+            (new BudgetAllocationService($this->em))->updateSemesterPoolCap((int) $id, $this->postString('semester_pool_cap', '5000.00'));
             SessionManager::flash('success', 'Society semester pool cap updated.');
+        } catch (WebException $e) {
+            SessionManager::flash('error', $e->getMessage());
         }
         return $this->redirect('/admin');
     }
