@@ -8,6 +8,7 @@
  * @var string $activeNav  'society'|'events'|'overview'|'budgets'|'sponsorships'|'claims'|'reconciliation'
  * @var string $csrfToken
  */
+require_once __DIR__ . '/icons.php';
 $sid = (int) $society->getId();
 $managed = $portalCtx['managed'] ?? [];
 $liveBalance = (string) ($portalCtx['liveBalance'] ?? '0.00');
