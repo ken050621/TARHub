@@ -86,6 +86,17 @@ if (!function_exists('tarhub_category_icon')) {
     function tarhub_category_icon(string $category): string
     {
         $map = [
+            'academic & computing'     => 'academic.svg',
+            'arts & culture'           => 'art_culture.png',
+            'business & entrepreneurship'=> 'career_business.png',
+            'community service'        => 'community_environment.png',
+            'esports & gaming'         => 'games.png',
+            'music & performing arts'  => 'performance.svg',
+            'science & engineering'    => 'science_education.png',
+            'sports & recreation'      => 'sports_fitness.png',
+            'cultural & language'      => 'identity_language.png',
+            'special interest'         => 'hobbies_passions.png',
+            'all_societies'            => 'new_groups.png',
             'all'                      => 'all_events.png',
             'new_groups'               => 'new_groups.png',
             'from_your_groups'         => 'from_your_groups.png',

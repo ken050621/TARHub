@@ -14,18 +14,13 @@ require_once dirname(__DIR__) . '/_component/illustrations.php';
 
 <div class="discover-head-row">
     <h1><?= strcasecmp($location, 'All Locations') === 0 ? 'Campus societies' : 'Societies near ' . $e($location) ?></h1>
-    <?php if ($authUser !== null): ?>
-        <a href="/societies/create" class="btn btn-dark btn-pill"><?= tarhub_icon('plus', 'icon icon-sm') ?> Start a Society</a>
-    <?php else: ?>
-        <a href="/login?redirect=%2Fsocieties%2Fcreate" class="btn btn-dark btn-pill">Log in to Start a Society</a>
-    <?php endif; ?>
 </div>
 
 <?php
 $items = [];
 foreach (array_merge([''], $categories) as $name) {
     $params = array_filter(['q' => $q, 'location' => $location, 'category' => $name], static fn ($value) => $value !== '');
-    $items[] = [$name ?: 'All societies', $name ?: 'all', '/societies?' . http_build_query($params), strcasecmp($category, $name) === 0];
+    $items[] = [$name ?: 'All societies', $name ?: 'all_societies', '/societies?' . http_build_query($params), strcasecmp($category, $name) === 0];
 }
 echo $view->renderPartial('_component/directory_rail', ['railLabel' => 'Society categories', 'items' => $items]);
 ?>
