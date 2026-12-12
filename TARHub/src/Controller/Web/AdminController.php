@@ -62,14 +62,19 @@ final readonly class AdminController extends Controller
     {
         $admin = $this->requireUser();
         $decision = $this->postString('decision');
+        $remarks = in_array($decision, ['rejected', 'revision_requested', 'deactivated'], true) ? $this->postString('remarks') : '';
+        /** @var Society|null $existing */
+        $existing = $this->em->find(Society::class, (int) $id);
+        $previousStatus = $existing?->getStatus();
+
         try {
             $society = (new SocietyService($this->em))->adminReviewSociety(
                 $admin['id'],
                 (int) $id,
                 $decision,
-                in_array($decision, ['rejected', 'revision_requested'], true) ? $this->postString('remarks') : ''
+                $remarks
             );
-            $this->notifySocietyCreator($society, $decision);
+            $this->notifySocietyCreator($society, $decision, $previousStatus, trim($remarks));
             SessionManager::flash('success', 'Society registration status updated.');
         } catch (WebException $e) {
             SessionManager::flash('error', $e->getMessage());
@@ -77,33 +82,47 @@ final readonly class AdminController extends Controller
         return $this->redirect('/admin');
     }
 
-    private function notifySocietyCreator(Society $society, string $decision): void
+    private function notifySocietyCreator(Society $society, string $decision, ?string $previousStatus = null, string $remarks = ''): void
     {
-        $decisionLabel = match ($decision) {
-            'approved' => 'Approved',
-            'rejected' => 'Rejected',
-            'revision_requested' => 'Revision Requested',
-            default => null,
-        };
-        if ($decisionLabel === null) {
-            return;
-        }
+        $name = $society->getName();
 
-        $message = match ($decision) {
-            'approved' => "Your society proposal '{$society->getName()}' has been approved. You can now manage your society from the Manage Society menu.",
-            'revision_requested' => "Revision requested for your society proposal '{$society->getName()}'. Please update and resubmit it from My Proposals.",
-            'rejected' => "Your society proposal '{$society->getName()}' was not approved. Check the feedback in My Proposals to edit and resubmit.",
-            default => null,
-        };
-        if ($message === null) {
-            return;
+        if ($decision === 'deactivated') {
+            $title = 'Society Deactivated';
+            $message = "Your society '{$name}' has been deactivated by an administrator.";
+            if ($remarks !== '') {
+                $message .= " Admin note: {$remarks}";
+            }
+        } elseif ($decision === 'approved' && in_array($previousStatus, ['deactivated', 'inactive', 'suspended'], true)) {
+            $title = 'Society Reactivated';
+            $message = "Your society '{$name}' has been reactivated and is now live again.";
+        } else {
+            $decisionLabel = match ($decision) {
+                'approved' => 'Approved',
+                'rejected' => 'Rejected',
+                'revision_requested' => 'Revision Requested',
+                default => null,
+            };
+            if ($decisionLabel === null) {
+                return;
+            }
+
+            $message = match ($decision) {
+                'approved' => "Your society proposal '{$name}' has been approved. You can now manage your society from the Manage Society menu.",
+                'revision_requested' => "Revision requested for your society proposal '{$name}'. Please update and resubmit it from My Proposals.",
+                'rejected' => "Your society proposal '{$name}' was not approved. Check the feedback in My Proposals to edit and resubmit.",
+                default => null,
+            };
+            if ($message === null) {
+                return;
+            }
+            $title = "Society Proposal {$decisionLabel}";
         }
 
         try {
             $response = $this->apiClient->post('/api/v1/notifications/dispatch', [
                 'targetType' => 'USERS',
                 'userIds'    => [(int) $society->getOwner()->getId()],
-                'title'      => "Society Proposal {$decisionLabel}",
+                'title'      => $title,
                 'message'    => $message,
             ]);
             if (($response['status'] ?? null) !== 'S') {

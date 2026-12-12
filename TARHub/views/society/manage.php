@@ -81,7 +81,7 @@ $roleFieldCount = max(5, count($roleNames));
 
         <div class="grid-3" style="margin-bottom:20px;">
             <div class="kpi-card">
-                <div class="kpi-label">Total Society Earnings (M4)</div>
+                <div class="kpi-label">Total Society Earnings</div>
                 <div class="kpi-value" style="color:var(--sem-success);">RM <?= $e(number_format((float) $earningsTotal, 2)) ?></div>
                 <div class="kpi-sub"><a href="/manage/<?= $sid ?>/treasury?tab=overview" style="color:var(--brand-accent);font-weight:700;">Open Treasury →</a></div>
             </div>

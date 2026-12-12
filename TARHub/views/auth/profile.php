@@ -30,20 +30,24 @@
     </div>
 
     <div class="card">
-        <h2>Verified Event Participation (Module 4 API)</h2>
-        <?php if ($history === []): ?>
-            <p class="muted">No QR-verified check-ins yet.</p>
+        <?php if ($user->getAccountRole() !== 'admin'): ?>
+            <h2>Verified Event Participation</h2>
+            <?php if ($history === []): ?>
+                <p class="muted">No verified event attendance yet.</p>
+            <?php else: ?>
+                <table class="data-table">
+                    <thead><tr><th>Event</th><th>Checked In At</th></tr></thead>
+                    <tbody>
+                    <?php foreach ($history as $h): ?>
+                        <tr><td><?= $e($h['eventTitle'] ?? '') ?></td><td class="mono"><?= $e($h['checkedInAt'] ?? '') ?></td></tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            <?php endif; ?>
+            <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-rule);">
         <?php else: ?>
-            <table class="data-table">
-                <thead><tr><th>Event</th><th>Checked In At</th></tr></thead>
-                <tbody>
-                <?php foreach ($history as $h): ?>
-                    <tr><td><?= $e($h['eventTitle'] ?? '') ?></td><td class="mono"><?= $e($h['checkedInAt'] ?? '') ?></td></tr>
-                <?php endforeach; ?>
-                </tbody>
-            </table>
+            <div>
         <?php endif; ?>
-        <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-rule);">
             <strong style="font-size:0.84rem;">Active Capabilities:</strong>
             <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
                 <?php foreach ($context->getCapabilities() as $cap): ?><span class="badge mono"><?= $e($cap) ?></span><?php endforeach; ?>

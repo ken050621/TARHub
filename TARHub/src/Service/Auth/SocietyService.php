@@ -236,7 +236,7 @@ final readonly class SocietyService
                 throw WebException::conflict('This proposal is no longer awaiting that decision.');
             }
             $society->setStatus('deactivated');
-        } elseif ($decision === 'approved' && $society->getStatus() === 'deactivated') {
+        } elseif ($decision === 'approved' && in_array($society->getStatus(), ['deactivated', 'inactive', 'suspended'], true)) {
             $society->setStatus('approved');
         } else {
             $this->applyProposalTransition(function () use ($society, $decision, $remarks): void {

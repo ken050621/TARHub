@@ -557,7 +557,7 @@ $activeVenueCount = count(array_filter(
                 </div>
                 <div class="admin-filter-group" role="group" aria-label="Filter society proposals">
                     <button type="button" class="admin-filter-button" data-proposal-filter="pending" aria-pressed="true">Pending Only</button>
-                    <button type="button" class="admin-filter-button" data-proposal-filter="all" aria-pressed="false">All Proposals</button>
+                    <button type="button" class="admin-filter-button" data-proposal-filter="all" aria-pressed="false">All Societies</button>
                 </div>
             </div>
             <div class="admin-table-wrap">
