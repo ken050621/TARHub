@@ -76,6 +76,10 @@ X-TARHUB-API-KEY: {{apiKey}}
 GET {{baseUrl}}/api/v1/events/1/attendees?requestID=M4-LIST-001&timeStamp={{ts}}
 X-TARHUB-API-KEY: {{apiKey}}
 
+# List promo codes and effective pricing summary for an event
+GET {{baseUrl}}/api/v1/events/1/promos?requestID=M4-PROMO-001&timeStamp={{ts}}
+X-TARHUB-API-KEY: {{apiKey}}
+
 ### MODULE 5 — Treasury & Financial Clearance APIs
 
 # Request idempotent financial clearance before publishing an event (1st call: replay=false)

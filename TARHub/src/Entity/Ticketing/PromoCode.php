@@ -61,6 +61,27 @@ class PromoCode
     public function getMaxUses(): int { return $this->maxUses; }
     public function getUsedCount(): int { return $this->usedCount; }
     public function getReservedCount(): int { return $this->reservedCount; }
+    public function getAvailableUses(): int
+    {
+        return max(0, $this->maxUses - $this->usedCount - $this->reservedCount);
+    }
+
+    public function isDeletable(): bool
+    {
+        return $this->usedCount === 0 && $this->reservedCount === 0;
+    }
+
+    public function resolveStatus(DateTimeImmutable $now): string
+    {
+        if ($this->expiresAt < $now) {
+            return 'expired';
+        }
+        if ($this->getAvailableUses() === 0) {
+            return 'exhausted';
+        }
+        return 'active';
+    }
+
     public function canReserve(DateTimeImmutable $now): bool
     {
         return $this->usedCount + $this->reservedCount < $this->maxUses && $this->expiresAt >= $now;

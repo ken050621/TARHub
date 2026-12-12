@@ -1,4 +1,4 @@
-/* TARHub Lightweight Progressive Enhancement */
+/* Author: TARHub Team. TARHub Lightweight Progressive Enhancement */
 const tarhubBindHeader = () => {
     const trigger = document.querySelector('[data-avatar-trigger]');
     const panel = document.querySelector('[data-avatar-panel]');
@@ -360,6 +360,7 @@ const tarhubBindPage = () => {
     });
 
     window.tarhubBindScanner?.();
+    window.tarhubBindTicketing?.();
 };
 
 const tarhubSyncNav = () => {

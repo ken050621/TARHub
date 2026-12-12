@@ -17,6 +17,7 @@ use App\Repository\AttendanceLogRepository;
 use App\Repository\PaymentRepository;
 use App\Repository\RegistrationRepository;
 use App\Router\Route;
+use App\Service\Ticketing\PromoCodeService;
 use App\Utils\MoneyMath;
 
 /**
@@ -26,6 +27,7 @@ use App\Utils\MoneyMath;
  * - GET /api/v1/attendance/verify?userId={uid}&eventId={eid}
  * - GET /api/v1/users/{userId}/event-history
  * - GET /api/v1/events/{eventId}/attendees
+ * - GET /api/v1/events/{eventId}/promos
  */
 final readonly class TicketingApiController extends ApiController
 {
@@ -150,5 +152,17 @@ final readonly class TicketingApiController extends ApiController
 
         $userIds = array_values(array_unique(array_map(static fn (Registration $r): int => (int) $r->getUser()->getId(), $regs)));
         return $this->ok(['eventId' => (int) $eventId, 'userIds' => $userIds], 'Confirmed attendees retrieved.', $reqId);
+    }
+
+    #[Route('GET', '/api/v1/events/{eventId}/promos', apiKey: true)]
+    public function promos(string $eventId): IfaResponseDTO
+    {
+        $reqId = $this->extractRequestId();
+        $payload = (new PromoCodeService($this->em))->getApiSummaryForEvent((int) $eventId);
+        if ($payload === null) {
+            return $this->fail('Event not found.', [], $reqId);
+        }
+
+        return $this->ok($payload, 'Event promo codes retrieved.', $reqId);
     }
 }
