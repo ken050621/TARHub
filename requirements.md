@@ -44,11 +44,11 @@ Implementation follows a dependency-first priority order (**P0 → P1 → P2**).
 
 | Priority | Module | MoSCoW | Rationale & Dependency Order |
 | :---: | :--- | :---: | :--- |
-| **P0 (1st)** | **Module 1: Identity, Access Control & Society Governance** | Must Have | Foundation for all roles, Guest-to-Login redirect gate, 5-step Society Draft → Admin Approval gate, Co-Organizer delegation, and Society Membership verification API. |
-| **P1 (2nd)** | **Module 3: Society Portal Event Management & Venue Scheduling** | Must Have | Produces published events (`Public` vs `Members Only`) under Admin-approved societies with Campus Venue clash detection and automatic Module 5 budget clearance/allocation. |
-| **P1 (3rd)** | **Module 2: Meetup Discovery, Personal Feed & Society Community Hub** | Must Have | Delivers Guest Home (`/`), Logged-In Home (`/home`), dual-segment Search, 20-category Discover, Society Community Hub (`/community/{id}` with Group Chat, Events, Members), and Notification Observer hub. |
-| **P1 (4th)** | **Module 4: RSVP, Paid Ticketing, Waitlist & QR Attendance** | Must Have | Powers event attendance, Members-Only gating, Paid Ticket checkout (generating live Society Earnings), Waitlist automation, and HMAC-SHA256 QR door check-in. |
-| **P2 (5th)** | **Module 5: Society Portal Treasury, Earnings, Budgets & Reconciliation** | Must Have | Consumes Module 3 published events and Module 4 live Society Earnings to power the 5-tab Treasury Suite and Society Community member Expense Claims workflow. |
+| **P0 (1st)** | **Module 1: Accounts, Authentication and Administration (Sin Yung)** | Must Have | Provides authentication, account access, and the Admin Console used to review submitted society proposals. |
+| **P1 (2nd)** | **Module 3: Society Proposal, Society and Event Management (Yen Hong)** | Must Have | Owns the society directory, proposal wizard and tracker, society profiles, membership and organizer portal. Produces published events (`Public` vs `Members Only`) under Admin-approved societies with Campus Venue clash detection and automatic Module 5 budget clearance/allocation. |
+| **P1 (3rd)** | **Module 2: Discovery, Community and Notifications (Tai Seng)** | Must Have | Delivers Guest Home (`/`), Logged-In Home (`/home`), dual-segment Search, 20-category Discover, Society Community Hub (`/community/{id}` with Group Chat, Events, Members), and Notification Observer hub. |
+| **P1 (4th)** | **Module 4: Ticketing and Attendance (Jun Hong)** | Must Have | Powers event attendance, Members-Only gating, Paid Ticket checkout (generating live Society Earnings), Waitlist automation, and HMAC-SHA256 QR door check-in. |
+| **P2 (5th)** | **Module 5: Treasury and Claims (Kai Sheng)** | Must Have | Consumes Module 3 published events and Module 4 live Society Earnings to power the 5-tab Treasury Suite and Society Community member Expense Claims workflow. |
 
 ---
 
@@ -95,13 +95,11 @@ flowchart TD
 
 ---
 
-### Module 1: Identity, Access Control & Society Governance
+### Module 1: Accounts, Authentication and Administration (Sin Yung)
 
 - **Implemented Functions:**
   - **FR-M1-01 (Guest Gate & Split-Screen Auth):** Register with Name, unique TAR UMT email (`@student.tarc.edu.my` / `@tarc.edu.my` with live AJAX `GET /auth/check-email` check), Password, and Confirm Password; Login with redirect preservation (`?redirect=...`); Logout. Uses minimalist Auth Header.
   - **FR-M1-02 (Profile & Attendance History):** Edit bio, contact details, and interest tags (`/profile`); view verified event attendance history (via Module 4 API).
-  - **FR-M1-03 (5-Step Society Creation Wizard & Proposal Tracker):** Any logged-in `User` creates societies via `/societies/create` (5-step Meetup-style wizard: Name, Category, Location, Description, Review & Save Draft/Submit) and tracks them in `/societies/proposals` (Edit Draft, Submit for Review, Unsubmit back to Draft, Delete Draft). **Admin Draft Privacy Guard:** Admin only views/controls submitted (`pending_approval`) or reviewed proposals. Drafts remain private to the creator. Creators can edit and resubmit rejected proposals for review. On rejection, the proposer receives an in-app notification containing the admin comment when one was supplied.
-  - **FR-M1-04 (Roster Approval, Co-Organizer Delegation & Manage Portal):** Users apply to join approved societies (`pending`); Owners/Co-Organizers approve (`active`) or reject (`rejected`) in `/manage/{societyId}` (unified portal with persistent left sidebar & multi-society switcher). Society Owners appoint or revoke **Co-Organizers**.
   - **FR-M1-05 (Admin Governance Console):** Admin (`/admin`) suspends/reactivates student accounts, approves, requests revision of, or rejects submitted society proposals, can add an optional review comment, configures society semester budget pool caps, and manages global categories & campus venues. Suspended accounts lose access on their next request. A revision request sets `revision_requested` and notifies the proposer, who can edit and resubmit. Deactivated venues stay on historical records and cannot be used to publish new on-campus events.
 - **ORM Entity Classes (Object References):** `User`, `Society` (`owner: User`), `SocietyMembership` (`user: User`, `society: Society`), `SocietyApprovalLog` (`society: Society`, `actor: User`).
 - **Unique Design Pattern — Factory Method:** `AccountContextFactory` instantiates `GuestContext`, `MemberContext`, `SocietyOwnerContext`, or `AdminContext` to dynamically provide role-scoped navigation capabilities.
@@ -114,7 +112,7 @@ flowchart TD
 
 ---
 
-### Module 2: Discovery, Personal Feed & Society Community Hub
+### Module 2: Discovery, Community and Notifications (Tai Seng)
 
 - **Implemented Functions:**
   - **FR-M2-01 (Split Guest & Logged-In Home Pages):** Guest Home (`/`) with editorial hero, *Events near TAR UMT*, *Online Events*, 20 *Explore Top Categories* cards with custom icons, and *How TARHub Works*. Logged-In Home (`/home`) with left sidebar (`Going / Saved / Past` + **`Society Communities`** clickable list of joined societies + `Pending Approval`), consolidated proposal banner, `For You`, and `From Your Societies`.
@@ -137,9 +135,11 @@ flowchart TD
 
 ---
 
-### Module 3: Society Portal Event Management & Campus Venue Scheduling
+### Module 3: Society Proposal, Society and Event Management (Yen Hong)
 
 - **Implemented Functions:**
+  - **FR-M3-10 (5-Step Society Creation Wizard & Proposal Tracker):** Any logged-in `User` creates societies via `/societies/create` (5-step Meetup-style wizard: Name, Category, Location, Description, Review & Save Draft/Submit) and tracks them in `/societies/proposals` (Edit Draft, Submit for Review, Unsubmit back to Draft, Delete Draft). **Admin Draft Privacy Guard:** Admin only views/controls submitted (`pending_approval`) or reviewed proposals. Drafts remain private to the creator. Creators can edit and resubmit rejected proposals for review. On rejection, the proposer receives an in-app notification containing the admin comment when one was supplied.
+  - **FR-M3-11 (Roster Approval, Co-Organizer Delegation & Manage Portal):** Users apply to join approved societies (`pending`); Owners/Co-Organizers approve (`active`) or reject (`rejected`) in `/manage/{societyId}` (unified portal with persistent left sidebar & multi-society switcher). Society Owners appoint or revoke **Co-Organizers**.
   - **FR-M3-01 (Society-Scoped Event Draft & Creation):** Owners and Co-Organizers of an Admin-approved society create draft or immediately-published events via the **`+ Create Event` modal** accessible from anywhere in the Manage Society Portal left sidebar (`/manage/{societyId}/events`). Organizers can reopen and edit their society's draft events before publishing.
   - **FR-M3-02 (Audience Access Policy & Pricing):** Configure each event as `Public (All TAR UMT Students)` or `Members Only (Approved Society Members Only)`, `On-Campus` or `Online`, and `Free` or `Paid`. Online events can publish without a campus venue.
   - **FR-M3-03 (Campus Venue Registry & Clash Detection):** Admin maintains the TAR UMT Campus Venue Registry. An on-campus event needs an active venue with sufficient capacity. `VenueClashHandler` rechecks overlaps under a venue row lock before publication. Online events do not reserve a venue slot.
@@ -156,7 +156,7 @@ flowchart TD
 
 ---
 
-### Module 4: RSVP, Paid Ticketing, Waitlist & QR Attendance Check-In
+### Module 4: Ticketing and Attendance (Jun Hong)
 
 - **Implemented Functions:**
   - **FR-M4-01 (Members-Only & Login Gate Enforcement):** Guests clicking Attend/Buy redirect to `/login`; for `members_only` events, the server verifies active membership via Module 1 (`membership-check`) before permitting registration.
@@ -174,7 +174,7 @@ flowchart TD
 
 ---
 
-### Module 5: Society Portal Treasury, Earnings, Budgets & Reconciliation
+### Module 5: Treasury and Claims (Kai Sheng)
 
 - **Implemented Functions:**
   - **FR-M5-01 (Treasury Overview & Society Earnings):** 4 KPI cards (Live BCMath Balance, Allocated Event Budgets, Cash Sponsorships, Pending Expense Claims), Monthly Inflows vs. Cash Outflows bar chart, Pool Health utilization donut, Event Budget Snapshots, and explicit `ticket_settlement` bank deposit recording.
@@ -257,7 +257,9 @@ All paths below are relative to the `TARHub/` application root.
 | Shared Components | `views/_component/navbar.php`, `footer.php`, `flash.php`, `icons.php`, `illustrations.php`, `portal_sidebar.php` | Top navigation bar, footer, snackbars centered below the header that dismiss automatically after 5 seconds, pause on hover or focus, and support manual dismissal with status icons and screen reader announcements, SVG icon & illustration registries, shared Manage Society left sidebar + Create Event modal |
 | Shared Styles & JS | `public/static/styles/tokens.css`, `reset.css`, `layout.css`, `components.css`; `public/static/js/app.js`, `ajax.js` | OKLCH design tokens, base layout, reusable UI primitives, header dropdowns, zero-refresh AJAX navigation & live chat polling |
 
-### 8.2 Module 1 — Identity, Access Control & Society Governance
+### 8.2 Module 1 — Accounts, Authentication and Administration (Sin Yung)
+
+Module 1 owns the account screens and Admin Console. Module 3 owns the society pages, proposal lifecycle and membership workflows implemented alongside authentication in the existing files below.
 
 Existing v2 databases must apply `database/migrations/20261211_society_location.sql` before deploying the updated wizard. Existing societies keep their records and receive the default TAR UMT Setapak location. New databases created from Doctrine metadata already include the column.
 
@@ -277,7 +279,7 @@ Societies with legacy null role quotas are treated as having no role-specific li
 | Entities | `src/Entity/Auth/User.php`, `Society.php`, `SocietyMembership.php`, `SocietyApprovalLog.php` | Doctrine ORM entities with Object References |
 | Views & Assets | `views/auth/login.php`, `register.php`, `profile.php`; `views/society/index.php`, `detail.php`, `create.php`, `proposals.php`, `manage.php`; `views/admin/index.php`; `public/static/styles/auth.css`, `wizard.css` | Split-screen auth pages, 5-step Society Wizard, Proposal Tracker, Manage Society roster, Admin Console |
 
-### 8.3 Module 2 — Discovery, Personal Feed & Society Community Hub
+### 8.3 Module 2 — Discovery, Community and Notifications (Tai Seng)
 
 Set `GEOAPIFY_API_KEY` on the PHP server or supply `geoapify_key` in the gitignored `config/locations.local.php` file. Docker Compose forwards the environment variable. The server caps provider calls at 5 per second and 3,000 in a rolling 24-hour period using one file under private `storage/`. Use one key per deployment with a shared storage directory across its PHP workers. The search field keeps campus shortcuts and manual entry available when the key is missing, the provider is unavailable, or the quota is exhausted.
 
@@ -295,7 +297,7 @@ Set `GEOAPIFY_API_KEY` on the PHP server or supply `geoapify_key` in the gitigno
 | Entities | `src/Entity/Discovery/Category.php`, `Bookmark.php`, `ChatMessage.php`, `EventComment.php`, `EventReview.php`, `EventPhoto.php`, `Notification.php` | Doctrine ORM entities with Object References |
 | Views & Assets | `views/discovery/guest_home.php`, `user_home.php`, `events.php`, `detail.php`, `notifications.php`, `chat.php`; `views/community/show.php`; `views/_component/event_card.php`, `community_chat.php`, `community_events.php`, `community_members.php`; `public/static/styles/discover.css`, `search.css`, `community.css`; `public/static/js/search.js` | Meetup-style Guest/User Home, dual-segment Search Bar, Discover pages, Society Community Hub UI |
 
-### 8.4 Module 3 — Society Portal Event Management & Campus Venue Scheduling
+### 8.4 Module 3 — Society Proposal, Society and Event Management (Yen Hong)
 
 Existing v2 databases must apply `database/migrations/20261211_online_event_venue.sql` before deploying online event creation. It makes the campus venue optional for online events and retains existing venue links. Fresh Doctrine schemas already support the nullable column.
 
@@ -312,7 +314,7 @@ Existing v2 databases must apply `database/migrations/20261211_online_event_venu
 | Entities | `src/Entity/Proposal/Event.php`, `Venue.php`, `EventAuditLog.php` | Doctrine ORM entities with Object References |
 | View | `views/proposal/index.php` *(+ Create Event modal in `views/_component/portal_sidebar.php`)* | Manage Events directory table & global Create Event modal |
 
-### 8.5 Module 4 — RSVP, Paid Ticketing, Waitlist & QR Attendance Check-In
+### 8.5 Module 4 — Ticketing and Attendance (Jun Hong)
 
 | Layer | File Path | Responsibility / Function |
 | :--- | :--- | :--- |
@@ -326,7 +328,7 @@ Existing v2 databases must apply `database/migrations/20261211_online_event_venu
 | Entities | `src/Entity/Ticketing/Registration.php`, `Ticket.php`, `PromoCode.php`, `AttendanceLog.php` | Doctrine ORM entities with Object References |
 | Views | `views/ticketing/my_tickets.php`, `views/ticketing/scanner.php` | Student QR ticket wallet & organizer QR door scanner |
 
-### 8.6 Module 5 — Society Portal Treasury, Earnings, Budgets & Reconciliation
+### 8.6 Module 5 — Treasury and Claims (Kai Sheng)
 
 | Layer | File Path | Responsibility / Function |
 | :--- | :--- | :--- |
