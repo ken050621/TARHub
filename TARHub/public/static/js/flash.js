@@ -25,7 +25,7 @@
 
     const bindDismissal = (flash) => {
         const button = flash.querySelector('[data-flash-dismiss]');
-        const delay = ['warning', 'error'].includes(flash.dataset.flash) ? 10000 : 6000;
+        const delay = 5000;
         let timer;
         const pause = () => clearTimeout(timer);
         const resume = () => {
