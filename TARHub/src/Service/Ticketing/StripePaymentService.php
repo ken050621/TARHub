@@ -37,21 +37,30 @@ final readonly class StripePaymentService
 
     public function createCheckout(Registration $registration): string
     {
+        $currency = strtolower((string) ($this->config['stripe_currency'] ?? 'myr'));
+        $amount = MoneyMath::toMinorUnits($registration->getAmountPaid());
         /** @var Payment|null $existing */
         $existing = $this->em->getRepository(Payment::class)->findOneBy(['registration' => $registration]);
         if ($existing !== null && !$existing->isPaid()) {
+            $oldSession = null;
             try {
                 $oldSession = $this->stripe->checkout->sessions->retrieve($existing->getCheckoutSessionId());
-                if ($oldSession->status === 'open' && is_string($oldSession->url) && $oldSession->url !== '') {
-                    return $oldSession->url;
-                }
             } catch (\Throwable $e) {
                 error_log('Stale Stripe Checkout session replaced: ' . $e->getMessage());
             }
+            if ($oldSession !== null && $oldSession->status === 'open') {
+                if ((int) ($oldSession->amount_total ?? 0) === $amount
+                    && strtolower((string) $oldSession->currency) === $currency
+                    && is_string($oldSession->url)
+                    && $oldSession->url !== '') {
+                    $existing->replaceCheckoutSession($oldSession->id, $registration->getAmountPaid(), $currency);
+                    $this->em->flush();
+                    return $oldSession->url;
+                }
+                $this->stripe->checkout->sessions->expire($oldSession->id);
+            }
         }
 
-        $currency = strtolower((string) ($this->config['stripe_currency'] ?? 'myr'));
-        $amount = MoneyMath::toMinorUnits($registration->getAmountPaid());
         $session = $this->stripe->checkout->sessions->create([
             'mode' => 'payment',
             'line_items' => [[
@@ -69,7 +78,7 @@ final readonly class StripePaymentService
         ]);
 
         if ($existing !== null && !$existing->isPaid()) {
-            $existing->replaceCheckoutSession($session->id);
+            $existing->replaceCheckoutSession($session->id, $registration->getAmountPaid(), $currency);
         } else {
             $payment = new Payment($registration, $session->id, $registration->getAmountPaid(), $currency, $this->mode());
             $this->em->persist($payment);

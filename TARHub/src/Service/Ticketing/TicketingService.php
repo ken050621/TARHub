@@ -20,6 +20,7 @@ use App\Entity\Ticketing\PromoCode;
 use App\Entity\Ticketing\Registration;
 use App\Entity\Ticketing\Ticket;
 use App\Exception\WebException;
+use App\Pattern\Strategy\PromoCodePricingStrategy;
 use App\Pattern\Strategy\TicketPricingResolver;
 use App\Repository\AttendanceLogRepository;
 use App\Repository\EventRepository;
@@ -62,7 +63,7 @@ final readonly class TicketingService
 
         $existing = $this->em->getRepository(Registration::class)->findOneBy(['event' => $event, 'user' => $user]);
         if ($existing instanceof Registration && $existing->getStatus() === 'pending_payment') {
-            $this->reacquirePromoReservation($existing);
+            $this->updatePendingPayment($existing, $promoCodeInput);
             return $existing;
         }
         if ($existing instanceof Registration && $existing->getStatus() === 'cancelled') {
@@ -369,14 +370,48 @@ final readonly class TicketingService
         $registration->setPromoReservationStatus('released');
     }
 
-    private function reacquirePromoReservation(Registration $registration): void
+    private function updatePendingPayment(Registration $registration, string $promoCodeInput): void
     {
-        if ($registration->getPromoCode() === null || $registration->getPromoReservationStatus() === 'reserved') return;
-        $this->em->wrapInTransaction(function () use ($registration): void {
-            $promo = $this->lockPromo($registration->getEvent(), $registration->getPromoCode());
-            $this->assertPromoAvailable($promo, $registration->getEvent(), $registration->getUser());
-            $promo->reserve();
-            $registration->setPromoReservationStatus('reserved');
+        $event = $registration->getEvent();
+        $user = $registration->getUser();
+        $promoCode = strtoupper(trim($promoCodeInput));
+        $sameReservedPromo = $promoCode !== ''
+            && $promoCode === $registration->getPromoCode()
+            && $registration->getPromoReservationStatus() === 'reserved';
+
+        if ($promoCode !== '' && !$sameReservedPromo) {
+            $this->findValidPromo($event, $user, $promoCode);
+        }
+
+        $this->em->wrapInTransaction(function () use ($registration, $event, $user, $promoCode, $sameReservedPromo): void {
+            $previousCode = $registration->getPromoCode();
+            $previouslyReserved = $registration->getPromoReservationStatus() === 'reserved';
+            $sameReservedPromo = $sameReservedPromo && $previousCode === $promoCode && $previouslyReserved;
+
+            if ($previouslyReserved && !$sameReservedPromo) {
+                $this->releasePromoReservationLocked($registration);
+            }
+
+            $promo = null;
+            $reservationStatus = 'none';
+            if ($promoCode !== '') {
+                $promo = $this->lockPromo($event, $promoCode);
+                if (!$sameReservedPromo) {
+                    $this->assertPromoAvailable($promo, $event, $user);
+                    $promo->reserve();
+                }
+                $reservationStatus = 'reserved';
+            }
+
+            $strategy = $sameReservedPromo
+                ? new PromoCodePricingStrategy()
+                : TicketPricingResolver::resolve($event, $promo);
+            $registration->repricePendingPayment(
+                $strategy->calculate($event, $promo),
+                $strategy->getName(),
+                $promo?->getCode(),
+                $reservationStatus
+            );
             $this->em->flush();
         });
     }

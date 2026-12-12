@@ -16,7 +16,9 @@ use App\Entity\Auth\User;
 use App\Entity\Discovery\Category;
 use App\Entity\Proposal\Event;
 use App\Entity\Proposal\Venue;
+use App\Entity\Ticketing\Payment;
 use App\Entity\Ticketing\PromoCode;
+use App\Entity\Ticketing\Registration;
 use App\Exception\WebException;
 use App\Pattern\Strategy\PromoCodePricingStrategy;
 use App\Pattern\Strategy\TicketPricingResolver;
@@ -71,6 +73,32 @@ final class PromoCodeTest extends TestCase
         $this->assertSame(20, $dto->usagePercent);
         $this->assertFalse($dto->deletable);
         $this->assertSame('active', $dto->status);
+    }
+
+    public function testPendingRegistrationAndPaymentTrackRepricedPromoTotal(): void
+    {
+        $now = Clock::now();
+        $event = $this->makeEvent($now);
+        $user = new User('Lim', 'lim@student.tarc.edu.my', '25WMR1', 'h', 'user');
+        $registration = new Registration($event, $user, 'pending_payment', '100.00', 'standard');
+        $payment = new Payment($registration, 'cs_old', '100.00', 'myr', 'test');
+        $promo = new PromoCode($event, 'SAVE20', 20, 10, $now->modify('+2 days'));
+        $strategy = TicketPricingResolver::resolve($event, $promo);
+
+        $registration->repricePendingPayment(
+            $strategy->calculate($event, $promo),
+            $strategy->getName(),
+            $promo->getCode(),
+            'reserved'
+        );
+        $payment->replaceCheckoutSession('cs_new', $registration->getAmountPaid(), 'myr');
+
+        $this->assertSame('80.00', $registration->getAmountPaid());
+        $this->assertSame('SAVE20', $registration->getPromoCode());
+        $this->assertSame('reserved', $registration->getPromoReservationStatus());
+        $this->assertSame('80.00', $payment->getAmountExpected());
+        $this->assertSame('SAVE20', $payment->getPromoCode());
+        $this->assertSame('cs_new', $payment->getCheckoutSessionId());
     }
 
     public function testCreatePromoCodeRequestDtoValidatesMytFutureDate(): void

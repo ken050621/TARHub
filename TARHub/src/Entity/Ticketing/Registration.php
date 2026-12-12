@@ -85,6 +85,16 @@ class Registration
         $this->promoReservationStatus = $promoCode === null ? 'none' : ($status === 'pending_payment' ? 'reserved' : 'consumed');
         $this->paymentDueAt = null;
     }
+    public function repricePendingPayment(string $amountPaid, string $pricingStrategy, ?string $promoCode, string $promoReservationStatus): void
+    {
+        if ($this->status !== 'pending_payment') {
+            throw new \LogicException('Only pending payments can be repriced.');
+        }
+        $this->amountPaid = $amountPaid;
+        $this->pricingStrategy = $pricingStrategy;
+        $this->promoCode = $promoCode;
+        $this->promoReservationStatus = $promoReservationStatus;
+    }
     public function getPaymentDueAt(): ?DateTimeImmutable { return $this->paymentDueAt; }
     public function setPaymentDueAt(?DateTimeImmutable $due): void { $this->paymentDueAt = $due; }
     public function getCreatedAt(): DateTimeImmutable { return $this->createdAt; }

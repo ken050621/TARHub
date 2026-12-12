@@ -76,7 +76,13 @@ class Payment
     public function getPromoCode(): ?string { return $this->promoCode; }
     public function getStatus(): string { return $this->status; }
     public function isPaid(): bool { return $this->status === 'paid'; }
-    public function replaceCheckoutSession(string $sessionId): void { $this->checkoutSessionId = $sessionId; }
+    public function replaceCheckoutSession(string $sessionId, string $amount, string $currency): void
+    {
+        $this->checkoutSessionId = $sessionId;
+        $this->amountExpected = $amount;
+        $this->currency = strtolower($currency);
+        $this->promoCode = $this->registration->getPromoCode();
+    }
     public function markPaid(string $paymentIntentId, string $amountReceived): void
     {
         $this->paymentIntentId = $paymentIntentId;
