@@ -17,12 +17,12 @@ require_once dirname(__DIR__) . '/_component/illustrations.php';
 </div>
 
 <?php
-$items = [];
-foreach (array_merge([''], $categories) as $name) {
-    $params = array_filter(['q' => $q, 'location' => $location, 'category' => $name], static fn ($value) => $value !== '');
-    $items[] = [$name ?: 'All societies', $name ?: 'all_societies', '/societies?' . http_build_query($params), strcasecmp($category, $name) === 0];
-}
-echo $view->renderPartial('_component/directory_rail', ['railLabel' => 'Society categories', 'items' => $items]);
+echo $view->renderPartial('_component/directory_rail', [
+    'railLabel' => 'Society categories', 'allLabel' => 'All societies', 'categories' => $categories,
+    'selected' => $category, 'categoryUrl' => static fn ($name) => '/societies?' . http_build_query([
+        'q' => $q, 'location' => $location, 'category' => $name,
+    ]),
+]);
 ?>
 
 <?php if ($societies === []): ?>

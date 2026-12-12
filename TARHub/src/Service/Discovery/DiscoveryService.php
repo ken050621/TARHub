@@ -83,7 +83,7 @@ final readonly class DiscoveryService
         string $day = '',
         string $access = '',
     ): bool {
-        if ($category !== '' && strcasecmp((string) ($ev['category'] ?? ''), $category) !== 0) {
+        if ($category !== '' && !DirectoryCategory::matches($category, (string) ($ev['category'] ?? ''))) {
             return false;
         }
         if ($mode !== '' && strcasecmp((string) ($ev['mode'] ?? ''), $mode) !== 0) {

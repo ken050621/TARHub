@@ -23,6 +23,7 @@ use App\Router\Route;
 use App\Security\SessionManager;
 use App\Service\Auth\SocietyService;
 use App\Service\Discovery\DiscoveryService;
+use App\Service\Discovery\DirectoryCategory;
 
 final readonly class SocietyController extends Controller
 {
@@ -37,13 +38,11 @@ final readonly class SocietyController extends Controller
         $socRepo = $this->em->getRepository(Society::class);
         $all = $socRepo->findApprovedOrdered();
         $category = $this->queryString('category');
-        $categories = array_unique(array_merge(SocietyService::SUGGESTED_CATEGORIES, array_map(
-            static fn (Society $society): string => $society->getCategory(), $all
-        )));
+        $categories = $this->em->getRepository(\App\Entity\Discovery\Category::class)->findBy([], ['name' => 'ASC']);
         $societies = array_values(array_filter(
             $all,
             static fn (Society $s): bool => mb_stripos($s->getName() . ' ' . $s->getDescription() . ' ' . $s->getCategory(), $q, 0, 'UTF-8') !== false
-                && ($category === '' || strcasecmp($category, $s->getCategory()) === 0)
+                && ($category === '' || DirectoryCategory::matches($category, $s->getCategory()))
                 && DiscoveryService::matchesPlace($s->getLocation(), $locationFilter)
         ));
 

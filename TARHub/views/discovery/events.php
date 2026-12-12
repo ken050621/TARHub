@@ -36,14 +36,6 @@ $buildUrl = static function (array $overrides) use ($q, $activeCategory, $active
 $hasCustomLoc = $loc !== '' && strcasecmp($loc, 'All Locations') !== 0;
 $hasActiveFilters = $q !== '' || $activeCategory !== '' || $activeMode !== '' || $day !== '' || $access !== '' || $scope !== '' || $hasCustomLoc;
 
-// Show the 20 Meetup-style topic categories in the rail (skip legacy short duplicates if full name exists)
-$railCategories = [];
-$skipAliases = ['career', 'cultural', 'sports', 'design'];
-foreach ($categories as $cat) {
-    if (!in_array(strtolower($cat->getName()), $skipAliases, true)) {
-        $railCategories[] = $cat;
-    }
-}
 ?>
 <div class="discover-mode-tabs">
     <a class="discover-mode-tab active" href="/events">Events</a>
@@ -90,18 +82,10 @@ foreach ($categories as $cat) {
 </div>
 
 <?php
-$items = [
-    ['All events', 'all', $buildUrl(['category' => '', 'scope' => '']), $activeCategory === '' && $scope === ''],
-    ['New Societies', 'new_groups', '/societies', false],
-];
-if ($authUser !== null) {
-    $items[] = ['From your Societies', 'from_your_groups', $buildUrl(['scope' => 'my_societies', 'category' => '']), $scope === 'my_societies'];
-}
-foreach ($railCategories as $cat) {
-    $name = $cat->getName();
-    $items[] = [$name, $name, $buildUrl(['category' => $name, 'scope' => '']), strcasecmp($activeCategory, $name) === 0];
-}
-echo $view->renderPartial('_component/directory_rail', ['railLabel' => 'Event categories', 'items' => $items]);
+echo $view->renderPartial('_component/directory_rail', [
+    'railLabel' => 'Event categories', 'allLabel' => 'All events', 'categories' => $categories,
+    'selected' => $activeCategory, 'categoryUrl' => static fn ($name) => $buildUrl(['category' => $name, 'scope' => '']),
+]);
 ?>
 
 <?php if ($hasActiveFilters): ?>
