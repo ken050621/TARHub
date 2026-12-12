@@ -40,6 +40,16 @@ When a `User` creates a society via the **5-Step Society Creation Wizard** (`/so
 
 ## 2. Module & Feature Priority Matrix
 
+| Module owner | Assigned application pages |
+| --- | --- |
+| 1 · Sin Yung | Login, Register, Profile & Interests, Admin Console |
+| 2 · Tai Seng | Guest Home, My Home Feed, Event Search, Event Details, Society Community, Notifications |
+| 3 · Yen Hong | Society Directory, Society Details, Create/Edit Society, My Society Proposals, Manage Society, Manage Events |
+| 4 · Jun Hong | My Tickets & QR Passes, Scanner Hub, Event Scanner, Manage Promo Codes |
+| 5 · Kai Sheng | Society Treasury Dashboard, My Expense Claims |
+
+These 22 pages include shared workflows. Module 1 owns the admin review controls, Module 3 owns proposal decisions and resubmission, and Module 2 delivers notifications. Module 4 handles registration and payment from Event Details. Module 5 handles claims reached through Society Community.
+
 Implementation follows a dependency-first priority order (**P0 → P1 → P2**). Begin with Module 1 in the existing v2 codebase and preserve existing databases. No v1 data migration is required. Verify Module 5 clearance, budget allocation, and budget release alongside Module 3. Deliver the full treasury suite in P2.
 
 | Priority | Module | MoSCoW | Rationale & Dependency Order |
@@ -101,13 +111,13 @@ flowchart TD
   - **FR-M1-01 (Guest Gate & Split-Screen Auth):** Register with Name, unique TAR UMT email (`@student.tarc.edu.my` / `@tarc.edu.my` with live AJAX `GET /auth/check-email` check), Password, and Confirm Password; Login with redirect preservation (`?redirect=...`); Logout. Uses minimalist Auth Header.
   - **FR-M1-02 (Profile & Attendance History):** Edit bio, contact details, and interest tags (`/profile`); view verified event attendance history (via Module 4 API).
   - **FR-M1-05 (Admin Governance Console):** Admin (`/admin`) suspends/reactivates student accounts, approves, requests revision of, or rejects submitted society proposals, can add an optional review comment, configures society semester budget pool caps, and manages global categories & campus venues. Suspended accounts lose access on their next request. A revision request sets `revision_requested` and notifies the proposer, who can edit and resubmit. Deactivated venues stay on historical records and cannot be used to publish new on-campus events.
-- **ORM Entity Classes (Object References):** `User`, `Society` (`owner: User`), `SocietyMembership` (`user: User`, `society: Society`), `SocietyApprovalLog` (`society: Society`, `actor: User`).
+- **ORM Entity Classes (Object References):** `User`. The Admin Console submits review decisions to the Module 3 society workflow.
 - **Unique Design Pattern — Factory Method:** `AccountContextFactory` instantiates `GuestContext`, `MemberContext`, `SocietyOwnerContext`, or `AdminContext` to dynamically provide role-scoped navigation capabilities.
 - **Software Security (2 Unique Mitigations):**
   1. *Credential Stuffing / Brute-Force Attacks* → `Argon2id` password hashing (`Argon2Hasher`) paired with sliding-window login attempt rate limiting (`LoginRateLimiter`).
   2. *Privilege Escalation / Session Hijacking* → RBAC route/portal middleware + strict `session_regenerate_id(true)` on login/privilege change + `HttpOnly`/`SameSite=Lax` cookies (`SessionManager`).
 - **Web Services (IFA):**
-  - **Exposes:** `GET /api/v1/users/{userId}/context`, `GET /api/v1/societies/{societyId}/membership-check?userId={uid}`.
+  - **Exposes:** `GET /api/v1/users/{userId}/context`.
   - **Consumes:** Module 4 (`GET /api/v1/users/{userId}/event-history`), Module 2 (`POST /api/v1/notifications/dispatch`).
 
 ---
@@ -116,7 +126,7 @@ flowchart TD
 
 - **Implemented Functions:**
   - **FR-M2-01 (Split Guest & Logged-In Home Pages):** Guest Home (`/`) with editorial hero, *Events near TAR UMT*, *Online Events*, 20 *Explore Top Categories* cards with custom icons, and *How TARHub Works*. Logged-In Home (`/home`) with left sidebar (`Going / Saved / Past` + **`Society Communities`** clickable list of joined societies + `Pending Approval`), consolidated proposal banner, `For You`, and `From Your Societies`.
-  - **FR-M2-02 (Dual-Segment Search & Directories):** Public `/events` and `/societies` directories featuring dual-segment **Keyword + Location** search (strict `AND` filtering, `All Locations` default, worldwide Geoapify autocomplete via `GET /locations/suggest` with Malaysian results prioritized), category pills, date range, mode (`on-campus` / `online`), and access filters. Suggestions are independent of event locations. Offer TAR UMT campuses and Online as quick picks, use the Geoapify free tier within its usage limits with attribution, and accept manual location text when autocomplete is unavailable. A place with no matching events shows an empty result.
+  - **FR-M2-02 (Dual-Segment Search & Directories):** Module 2 supplies search and location controls to its public `/events` directory and the Module 3 `/societies` directory, including dual-segment **Keyword + Location** search (strict `AND` filtering, `All Locations` default, worldwide Geoapify autocomplete via `GET /locations/suggest` with Malaysian results prioritized), category pills, date range, mode (`on-campus` / `online`), and access filters. Suggestions are independent of event locations. Offer TAR UMT campuses and Online as quick picks, use the Geoapify free tier within its usage limits with attribution, and accept manual location text when autocomplete is unavailable. A place with no matching events shows an empty result.
   - **FR-M2-03 (Bookmarks & Personal Calendar):** Logged-in users bookmark/save events (`POST /events/{id}/bookmark`) and track `Going`, `Saved`, and `Past` events on `/home`.
   - **FR-M2-04 (Society Community Hub & Live Group Chat):** Entered directly from `/home` left sidebar (`GET /community/{societyId}`; legacy `/chat` routes redirect seamlessly). Strictly restricted to **approved members, Society Owners, Co-Organizers, or Admin** (`403 Forbidden` for non-members/pending). Includes:
     - **Group Chat** (`?tab=chat`): Protected room with 5-second AJAX live polling and instant message posting (`POST /community/{id}/chat`).
@@ -145,21 +155,21 @@ flowchart TD
   - **FR-M3-03 (Campus Venue Registry & Clash Detection):** Admin maintains the TAR UMT Campus Venue Registry. An on-campus event needs an active venue with sufficient capacity. `VenueClashHandler` rechecks overlaps under a venue row lock before publication. Online events do not reserve a venue slot.
   - **FR-M3-04 (Financial Clearance, Auto-Budget & Cancellation Release):** Publishing validates uncommitted funds via Module 5's idempotent `POST /api/v1/financial-clearance` and commits the `EventBudget` with the publication. Cancelling a published event records the cancellation, notifies attendees (Module 2), and releases the uncommitted budget (`POST /api/v1/treasury/events/{eventId}/release-budget`) in one transaction. Repeating a successful publish or cancel leaves the original result intact.
   - **FR-M3-05 (Event Audit Trail):** Every draft creation, publication (with clearance status), and cancellation writes an immutable `EventAuditLog`.
-- **ORM Entity Classes (Object References):** `Event` (`society: Society`, `venue: Venue`, `category: Category`, `createdBy: User`), `Venue`, `EventAuditLog` (`event: Event`, `actor: User`).
+- **ORM Entity Classes (Object References):** `Society`, `SocietyMembership`, `SocietyApprovalLog`, `Event` (`society: Society`, `venue: Venue`, `category: Category`, `createdBy: User`), `Venue`, `EventAuditLog` (`event: Event`, `actor: User`).
 - **Unique Design Pattern — Chain of Responsibility:** Routes every publish request sequentially through `SocietyOwnershipHandler` → `VenueClashHandler` → `FinancialClearanceHandler` → `EventPublishHandler`.
 - **Software Security (2 Unique Mitigations):**
   1. *Cross-Site Request Forgery (CSRF)* → Synchronizer anti-CSRF tokens (`CsrfGuard`) verified on all state-changing Society Portal and Admin `POST` forms.
   2. *Insecure Direct Object Reference (IDOR)* → Server-side society ownership verification (`SocietyOwnershipHandler` / `SocietyService::assertOrganizer`) preventing cross-society event tampering.
 - **Web Services (IFA):**
-  - **Exposes:** `GET /api/v1/events/published`, `GET /api/v1/events/{eventId}/policy`.
-  - **Consumes:** Module 1 (`GET /api/v1/societies/{societyId}/membership-check`), Module 2 (`POST /api/v1/notifications/dispatch`), Module 5 (`POST /api/v1/financial-clearance`, `POST /api/v1/treasury/events/{eventId}/release-budget`).
+  - **Exposes:** `GET /api/v1/societies/{societyId}/membership-check`, `GET /api/v1/events/published`, `GET /api/v1/events/{eventId}/policy`.
+  - **Consumes:** Module 2 (`POST /api/v1/notifications/dispatch`), Module 5 (`POST /api/v1/financial-clearance`, `POST /api/v1/treasury/events/{eventId}/release-budget`).
 
 ---
 
 ### Module 4: Ticketing and Attendance (Jun Hong)
 
 - **Implemented Functions:**
-  - **FR-M4-01 (Members-Only & Login Gate Enforcement):** Guests clicking Attend/Buy redirect to `/login`; for `members_only` events, the server verifies active membership via Module 1 (`membership-check`) before permitting registration.
+  - **FR-M4-01 (Members-Only & Login Gate Enforcement):** Guests clicking Attend/Buy redirect to `/login`; for `members_only` events, the server verifies active membership via Module 3 (`membership-check`) before permitting registration.
   - **FR-M4-02 (Free RSVP & Auto-Waitlist):** One-click RSVP for free events; full events place students on the waitlist. Cancelling a confirmed free RSVP auto-promotes the next waitlisted student, issues their QR ticket, and dispatches a Module 2 notification.
   - **FR-M4-03 (Paid Ticketing, Promos & Earnings):** Supports Standard, Early Bird, and Promo Code pricing (`TicketPricingResolver`). For the demo, use Stripe Checkout and Connect in test mode. Resolve the destination from the event's society using the Stripe connected account ID linked by its owner. After the server verifies Stripe's payment confirmation and matches the paid session, amount, and currency to the order, record the payment and issue the ticket once, even if Stripe sends the notification again. Display the result as **Paid (test)** and exclude test payments from live earnings and treasury totals. For live sales, support static DuitNow QR with manual verification against the receiving account only when the society's provider confirms zero fees. Expose verified live event and society gross ticket earnings to Module 5.
   - **FR-M4-04 (Signed QR Pass & Door Scanner):** Generates tamper-resistant `HMAC-SHA256` signed QR tickets (`/tickets`) and provides an organizer QR Door Scanner (`/manage/{societyId}/scanner`) with atomic check-in and attendance CSV export.
@@ -170,7 +180,7 @@ flowchart TD
   2. *Client-Side Price & Promo Tampering* → Authoritative server-side recalculation of ticket totals and promo eligibility inside checkout, ignoring client-supplied prices.
 - **Web Services (IFA):**
   - **Exposes:** `GET /api/v1/tickets/revenue/{eventId}`, `GET /api/v1/tickets/society-earnings/{societyId}`, `GET /api/v1/attendance/verify?userId={uid}&eventId={eid}`, `GET /api/v1/users/{userId}/event-history`, `GET /api/v1/events/{eventId}/attendees`.
-  - **Consumes:** Module 1 (`GET /api/v1/societies/{societyId}/membership-check`), Module 2 (`POST /api/v1/notifications/dispatch`), Module 3 (`GET /api/v1/events/{eventId}/policy`).
+  - **Consumes:** Module 3 (`GET /api/v1/societies/{societyId}/membership-check`), Module 2 (`POST /api/v1/notifications/dispatch`), Module 3 (`GET /api/v1/events/{eventId}/policy`).
 
 ---
 
@@ -191,7 +201,7 @@ flowchart TD
   2. *Exposure of Sensitive Sponsorship and Claimant Banking Information* → **AES-256-GCM Authenticated Encryption, Key Isolation, Masking & Authorized Decryption** (`AesGcmCipher` + `DataMasker`: fresh 12-byte IV + 16-byte tag + record-bound AAD, out-of-webroot `config/encryption.key`, masked UI display, Owner-only `POST` AJAX decryption returning `403` for Co-Organizers).
 - **Web Services (IFA):**
   - **Exposes:** `POST /api/v1/financial-clearance`, `GET /api/v1/clearance-logs`, `POST /api/v1/treasury/events/{eventId}/release-budget`.
-  - **Consumes:** Module 1 (`membership-check`), Module 2 (`notifications/dispatch`), Module 3 (`events/published`), Module 4 (`tickets/revenue/{eventId}`, `tickets/society-earnings/{societyId}`).
+  - **Consumes:** Module 3 (`membership-check`), Module 2 (`notifications/dispatch`), Module 3 (`events/published`), Module 4 (`tickets/revenue/{eventId}`, `tickets/society-earnings/{societyId}`).
 
 > **Future Enhancements (Out of Current Scope):** Event photo gallery upload UI (`EventPhoto` entity already modeled), organizer pinned chat announcements, editing/rescheduling already-published events, and Admin-triggered password resets.
 
@@ -216,11 +226,11 @@ flowchart TD
 
 | Module | Exposed REST APIs (JSON, IFA) | Consumed REST APIs (JSON, IFA) |
 | :--- | :--- | :--- |
-| **Module 1** | `GET /api/v1/users/{userId}/context`<br>`GET /api/v1/societies/{societyId}/membership-check` | **M4:** `GET /api/v1/users/{userId}/event-history`<br>**M2:** `POST /api/v1/notifications/dispatch` |
+| **Module 1** | `GET /api/v1/users/{userId}/context` | **M4:** `GET /api/v1/users/{userId}/event-history`<br>**M2:** `POST /api/v1/notifications/dispatch` |
 | **Module 2** | `POST /api/v1/notifications/dispatch` | **M1:** `GET /api/v1/users/{userId}/context`<br>**M3:** `GET /api/v1/events/published`<br>**M4:** `GET /api/v1/attendance/verify`, `GET /api/v1/events/{eventId}/attendees` |
-| **Module 3** | `GET /api/v1/events/published`<br>`GET /api/v1/events/{eventId}/policy` | **M1:** `GET /api/v1/societies/{societyId}/membership-check`<br>**M2:** `POST /api/v1/notifications/dispatch`<br>**M5:** `POST /api/v1/financial-clearance`, `POST /api/v1/treasury/events/{eventId}/release-budget` |
-| **Module 4** | `GET /api/v1/tickets/revenue/{eventId}`<br>`GET /api/v1/tickets/society-earnings/{societyId}`<br>`GET /api/v1/attendance/verify`<br>`GET /api/v1/users/{userId}/event-history`<br>`GET /api/v1/events/{eventId}/attendees` | **M1:** `GET /api/v1/societies/{societyId}/membership-check`<br>**M2:** `POST /api/v1/notifications/dispatch`<br>**M3:** `GET /api/v1/events/{eventId}/policy` |
-| **Module 5** | `POST /api/v1/financial-clearance`<br>`GET /api/v1/clearance-logs`<br>`POST /api/v1/treasury/events/{eventId}/release-budget` | **M1:** `GET /api/v1/societies/{societyId}/membership-check`<br>**M2:** `POST /api/v1/notifications/dispatch`<br>**M3:** `GET /api/v1/events/published`<br>**M4:** `GET /api/v1/tickets/revenue/{eventId}`, `GET /api/v1/tickets/society-earnings/{societyId}` |
+| **Module 3** | `GET /api/v1/societies/{societyId}/membership-check`<br>`GET /api/v1/events/published`<br>`GET /api/v1/events/{eventId}/policy` | **M2:** `POST /api/v1/notifications/dispatch`<br>**M5:** `POST /api/v1/financial-clearance`, `POST /api/v1/treasury/events/{eventId}/release-budget` |
+| **Module 4** | `GET /api/v1/tickets/revenue/{eventId}`<br>`GET /api/v1/tickets/society-earnings/{societyId}`<br>`GET /api/v1/attendance/verify`<br>`GET /api/v1/users/{userId}/event-history`<br>`GET /api/v1/events/{eventId}/attendees` | **M3:** `GET /api/v1/societies/{societyId}/membership-check`<br>**M2:** `POST /api/v1/notifications/dispatch`<br>**M3:** `GET /api/v1/events/{eventId}/policy` |
+| **Module 5** | `POST /api/v1/financial-clearance`<br>`GET /api/v1/clearance-logs`<br>`POST /api/v1/treasury/events/{eventId}/release-budget` | **M3:** `GET /api/v1/societies/{societyId}/membership-check`<br>**M2:** `POST /api/v1/notifications/dispatch`<br>**M3:** `GET /api/v1/events/published`<br>**M4:** `GET /api/v1/tickets/revenue/{eventId}`, `GET /api/v1/tickets/society-earnings/{societyId}` |
 
 ---
 
@@ -259,25 +269,18 @@ All paths below are relative to the `TARHub/` application root.
 
 ### 8.2 Module 1 — Accounts, Authentication and Administration (Sin Yung)
 
-Module 1 owns the account screens and Admin Console. Module 3 owns the society pages, proposal lifecycle and membership workflows implemented alongside authentication in the existing files below.
-
-Existing v2 databases must apply `database/migrations/20261211_society_location.sql` before deploying the updated wizard. Existing societies keep their records and receive the default TAR UMT Setapak location. New databases created from Doctrine metadata already include the column.
-
-Societies with legacy null role quotas are treated as having no role-specific limits. Docker normalizes these records after schema setup. For a database managed outside Docker, apply `database/migrations/20261212_normalize_society_role_quotas.sql` after `20261211_society_capacity_roles.sql`. The repair preserves any configured quotas.
-
 | Layer | File Path | Responsibility / Function |
 | :--- | :--- | :--- |
 | Web Controllers | `src/Controller/Web/AuthController.php` | Login, Register, Logout, Profile (`GET /auth/check-email` live uniqueness API) |
-| Web Controllers | `src/Controller/Web/SocietyController.php` | Public Societies directory/detail, 5-step Create Wizard, Proposal Tracker (Edit/Submit/Unsubmit/Delete), Join Society, Manage Society roster & Co-Organizer delegation |
 | Web Controllers | `src/Controller/Web/AdminController.php` | Admin Console (`/admin`): User suspend/reactivate, submitted society proposal approval (draft-private), pool caps, categories, campus venues |
-| API Controller | `src/Controller/Api/UserApiController.php` | `GET /api/v1/users/{userId}/context`, `GET /api/v1/societies/{societyId}/membership-check` |
-| DTOs | `src/DTO/Request/RegisterRequestDTO.php`, `CreateSocietyRequestDTO.php`; `src/DTO/Response/MembershipCheckResponseDTO.php` | Validated registration & society creation inputs; IFA membership check response |
-| Services | `src/Service/Auth/AuthService.php`, `SocietyService.php` | Argon2id auth, rate-limited login, society draft/submit/unsubmit/delete/review, Co-Organizer delegation, organizer assertions |
+| API Controller | `src/Controller/Api/UserApiController.php` | Account context endpoint. Module 3 owns the membership-check action in this shared controller. |
+| DTOs | `src/DTO/Request/RegisterRequestDTO.php` | Registration input |
+| Services | `src/Service/Auth/AuthService.php` | Registration, login, account status and profile |
 | Design Pattern (Factory) | `src/Pattern/Factory/AccountContextInterface.php`, `AccountContextFactory.php`, `GuestContext.php`, `MemberContext.php`, `SocietyOwnerContext.php`, `AdminContext.php` | Role-scoped navigation & capability contexts |
 | Security | `src/Security/Argon2Hasher.php`, `LoginRateLimiter.php`, `SessionManager.php` | Argon2id hashing, brute-force sliding window, session regeneration & cookie hardening |
-| Repositories | `src/Repository/UserRepository.php`, `SocietyRepository.php`, `SocietyMembershipRepository.php` | User lookup, approved/draft/submitted society queries, active/pending membership lookups |
-| Entities | `src/Entity/Auth/User.php`, `Society.php`, `SocietyMembership.php`, `SocietyApprovalLog.php` | Doctrine ORM entities with Object References |
-| Views & Assets | `views/auth/login.php`, `register.php`, `profile.php`; `views/society/index.php`, `detail.php`, `create.php`, `proposals.php`, `manage.php`; `views/admin/index.php`; `public/static/styles/auth.css`, `wizard.css` | Split-screen auth pages, 5-step Society Wizard, Proposal Tracker, Manage Society roster, Admin Console |
+| Repositories | `src/Repository/UserRepository.php` | User lookup |
+| Entities | `src/Entity/Auth/User.php` | Platform account |
+| Views & Assets | `views/auth/`, `views/admin/index.php`, `public/static/styles/auth.css` | Account screens and Admin Console |
 
 ### 8.3 Module 2 — Discovery, Community and Notifications (Tai Seng)
 
@@ -299,10 +302,19 @@ Set `GEOAPIFY_API_KEY` on the PHP server or supply `geoapify_key` in the gitigno
 
 ### 8.4 Module 3 — Society Proposal, Society and Event Management (Yen Hong)
 
+Existing v2 databases must apply `database/migrations/20261211_society_location.sql` before deploying the updated wizard. Existing societies keep their records and receive the default TAR UMT Setapak location. New databases created from Doctrine metadata already include the column.
+
+Societies with legacy null role quotas are treated as having no role-specific limits. Docker normalizes these records after schema setup. For a database managed outside Docker, apply `database/migrations/20261212_normalize_society_role_quotas.sql` after `20261211_society_capacity_roles.sql`. The repair preserves any configured quotas.
+
 Existing v2 databases must apply `database/migrations/20261211_online_event_venue.sql` before deploying online event creation. It makes the campus venue optional for online events and retains existing venue links. Fresh Doctrine schemas already support the nullable column.
 
 | Layer | File Path | Responsibility / Function |
 | :--- | :--- | :--- |
+| Web Controllers | `src/Controller/Web/SocietyController.php` | Public Societies directory/detail, 5-step Create Wizard, Proposal Tracker (Edit/Submit/Unsubmit/Delete), Join Society, Manage Society roster & Co-Organizer delegation |
+| API Controller | `src/Controller/Api/UserApiController.php` | Society membership-check action |
+| Services and DTOs | `src/Service/Auth/SocietyService.php`, `src/Service/Auth/ProposalState/`, `src/DTO/Request/CreateSocietyRequestDTO.php`, `src/DTO/Response/MembershipCheckResponseDTO.php` | Proposal lifecycle, membership and organizer authority |
+| Entities and repositories | `src/Entity/Auth/` (Society, SocietyMembership, SocietyApprovalLog), `src/Repository/SocietyRepository.php`, `src/Repository/SocietyMembershipRepository.php` | Society records, roster and proposal decisions |
+| Views | `views/society/`, `public/static/styles/wizard.css` | Society directory, details, wizard, tracker and management |
 | Web Controller | `src/Controller/Web/ProposalController.php` | `/manage/{societyId}/events`, create and edit draft events (`POST`), publish draft, cancel & release budget |
 | API Controller | `src/Controller/Api/EventApiController.php` | `GET /api/v1/events/published`, `GET /api/v1/events/{eventId}/policy` |
 | DTOs | `src/DTO/Request/CreateEventRequestDTO.php`; `src/DTO/Response/EventSummaryResponseDTO.php` | Validated event creation payload & IFA event summary DTO |
