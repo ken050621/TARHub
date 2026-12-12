@@ -6,25 +6,30 @@
  */
 ?>
 <div class="scanner-header">
-    <div>
-        <div class="portal-eyebrow">Module 4 · Door Check-In</div>
-        <h1 class="scanner-title">QR Door Scanner</h1>
-        <p class="muted" style="margin:4px 0 0;">Select a published event you organize to launch the live camera check-in desk.</p>
+    <div class="scanner-hub-heading">
+        <h1 class="scanner-title">Check in your guests</h1>
+        <p class="muted">Choose an event to open its live door check-in desk.</p>
     </div>
-    <a href="/home" class="btn btn-outline btn-sm">Back to Home</a>
+    <a href="/home" class="btn btn-outline btn-sm scanner-home-link">Back to home</a>
 </div>
 
 <?php if ($eventCards === []): ?>
     <div class="card scanner-empty-hub">
-        <h2>No Published Events to Scan</h2>
-        <p class="muted">Only Society Owners and Co-Organizers with published events can operate the QR door scanner.</p>
-        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px;">
-            <a href="/societies/proposals" class="btn btn-outline btn-sm">My Proposals</a>
-            <a href="/home" class="btn btn-primary btn-sm">Explore Events</a>
+        <span class="scanner-empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+                <path d="M5 10V6a1 1 0 0 1 1-1h4m12 0h4a1 1 0 0 1 1 1v4M5 22v4a1 1 0 0 0 1 1h4m12 0h4a1 1 0 0 0 1-1v-4M11 11h10v10H11z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M14 14h4v4h-4z" fill="currentColor"/>
+            </svg>
+        </span>
+        <h2>No events ready for check-in</h2>
+        <p class="muted">Published events you organize will show up here when it is time to welcome guests.</p>
+        <div class="scanner-empty-actions">
+            <a href="/societies/proposals" class="btn btn-outline btn-sm">View my proposals</a>
+            <a href="/home" class="btn btn-primary btn-sm">Explore events</a>
         </div>
     </div>
 <?php else: ?>
-    <div class="grid-3">
+    <div class="scanner-hub-grid">
         <?php foreach ($eventCards as $row):
             $ev = $row['event'];
             $soc = $row['society'];
@@ -34,17 +39,35 @@
         ?>
             <article class="card scanner-hub-card">
                 <div class="scanner-hub-top">
-                    <span class="badge badge-teal"><?= $e($soc->getName()) ?></span>
-                    <span class="mono scanner-hub-ratio"><?= $checked ?>/<?= $confirmed ?></span>
+                    <span class="scanner-hub-society"><?= $e($soc->getName()) ?></span>
+                    <span class="scanner-hub-state"><span aria-hidden="true"></span> Ready to scan</span>
                 </div>
                 <h2 class="scanner-hub-name"><?= $e($ev->getTitle()) ?></h2>
-                <p class="muted mono" style="font-size:0.78rem;margin:0 0 12px;">
-                    <?= $e($ev->getStartTime()->format('D, d M Y · H:i')) ?> · <?= $e($ev->getVenueName()) ?>
-                </p>
-                <div class="p-bar" style="margin-bottom:14px;"><span style="width:<?= $pct ?>%;"></span></div>
-                <div style="display:flex;gap:8px;margin-top:auto;">
-                    <a href="/events/<?= (int) $ev->getId() ?>/scanner" class="btn btn-primary btn-sm" style="flex:1;">Open Camera Scanner</a>
-                    <a href="/events/<?= (int) $ev->getId() ?>/attendance/export" class="btn btn-outline btn-sm" data-no-ajax>CSV</a>
+                <dl class="scanner-hub-details">
+                    <div>
+                        <dt>Date &amp; time</dt>
+                        <dd><?= $e($ev->getStartTime()->format('D, d M Y · H:i')) ?></dd>
+                    </div>
+                    <div>
+                        <dt>Location</dt>
+                        <dd><?= $e($ev->getVenueName()) ?></dd>
+                    </div>
+                </dl>
+                <div class="scanner-hub-progress">
+                    <div>
+                        <span>Guest arrivals</span>
+                        <strong class="mono tabular"><?= $checked ?> <span>/ <?= $confirmed ?></span></strong>
+                    </div>
+                    <div class="scanner-kpi-track"><span style="width:<?= $pct ?>%;"></span></div>
+                </div>
+                <div class="scanner-hub-actions">
+                    <a href="/events/<?= (int) $ev->getId() ?>/scanner" class="btn btn-primary btn-sm">Open check-in desk</a>
+                    <a href="/events/<?= (int) $ev->getId() ?>/attendance/export" class="btn btn-outline btn-sm" data-no-ajax aria-label="Export attendance for <?= $e($ev->getTitle()) ?>">
+                        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+                            <path d="M10 2.5v9m0 0 3.2-3.2M10 11.5 6.8 8.3M3.5 12.5v3A1.5 1.5 0 0 0 5 17h10a1.5 1.5 0 0 0 1.5-1.5v-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        CSV
+                    </a>
                 </div>
             </article>
         <?php endforeach; ?>

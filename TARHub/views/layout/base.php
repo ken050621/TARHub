@@ -34,7 +34,8 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
     <link rel="stylesheet" href="/static/styles/auth.css">
     <link rel="stylesheet" href="/static/styles/portal.css?v=2">
     <link rel="stylesheet" href="/static/styles/community.css?v=1">
-    <link rel="stylesheet" href="/static/styles/scanner.css?v=1">
+    <link rel="stylesheet" href="/static/styles/scanner.css?v=2">
+    <link rel="stylesheet" href="/static/styles/scanner-hub.css?v=1">
     <link rel="stylesheet" href="/static/styles/ticketing.css?v=2">
     <link rel="stylesheet" href="/static/styles/components.css">
     <script src="/static/js/app.js?v=2" defer></script>

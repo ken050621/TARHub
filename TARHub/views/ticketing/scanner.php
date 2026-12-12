@@ -26,7 +26,7 @@ $pct = $confirmedCount > 0 ? min(100, (int) round(($checkedInCount / $confirmedC
                 <span aria-hidden="true">/</span>
                 <a href="/events/<?= $eid ?>">Event Details</a>
                 <span aria-hidden="true">/</span>
-                <span>Door Scanner</span>
+                <span aria-current="page">Check-in desk</span>
             </div>
             <h1 class="scanner-title"><?= $e($event->getTitle()) ?></h1>
             <p class="scanner-subtitle mono">
@@ -35,16 +35,22 @@ $pct = $confirmedCount > 0 ? min(100, (int) round(($checkedInCount / $confirmedC
         </div>
 
         <div class="scanner-header-actions">
-            <div class="scanner-kpi-pill" aria-live="polite">
-                <div>
-                    <span class="scanner-kpi-label">Checked In</span>
-                    <strong class="mono tabular" data-scan-counter><?= $checkedInCount ?> / <?= $confirmedCount ?></strong>
+            <div class="scanner-attendance" aria-live="polite">
+                <div class="scanner-attendance-copy">
+                    <span class="scanner-kpi-label">Guest arrivals</span>
+                    <strong class="mono tabular" data-scan-counter><?= $checkedInCount ?> <span>/ <?= $confirmedCount ?></span></strong>
                 </div>
                 <div class="scanner-kpi-track">
                     <span data-scan-progress style="width:<?= $pct ?>%;"></span>
                 </div>
+                <span class="scanner-attendance-note">checked in</span>
             </div>
-            <a href="/events/<?= $eid ?>/attendance/export" class="btn btn-outline btn-sm" data-no-ajax>Export CSV</a>
+            <a href="/events/<?= $eid ?>/attendance/export" class="btn btn-outline btn-sm scanner-export" data-no-ajax>
+                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+                    <path d="M10 2.5v9m0 0 3.2-3.2M10 11.5 6.8 8.3M3.5 12.5v3A1.5 1.5 0 0 0 5 17h10a1.5 1.5 0 0 0 1.5-1.5v-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Export attendance
+            </a>
         </div>
     </div>
 
@@ -53,14 +59,29 @@ $pct = $confirmedCount > 0 ? min(100, (int) round(($checkedInCount / $confirmedC
             <div class="card scanner-card">
                 <div class="scanner-toolbar">
                     <div class="scanner-toolbar-left">
-                        <button type="button" class="btn btn-primary btn-sm" data-cam-toggle>
+                        <div class="scanner-camera-heading">
+                            <span class="scanner-camera-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none">
+                                    <path d="M4 7.5h3l1.5-2h7l1.5 2h3A1.5 1.5 0 0 1 21.5 9v9A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                                    <circle cx="12" cy="13.5" r="3.5" stroke="currentColor" stroke-width="1.6"/>
+                                </svg>
+                            </span>
+                            <span>
+                                <strong>Scan a guest pass</strong>
+                                <small>Hold the QR code inside the frame</small>
+                            </span>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-sm scanner-start" data-cam-toggle>
                             <span data-cam-toggle-label>Start Camera</span>
                         </button>
-                        <button type="button" class="btn btn-outline btn-sm" data-cam-pause hidden>Pause</button>
+                        <button type="button" class="btn btn-outline btn-sm" data-cam-pause hidden>Pause scanning</button>
                         <select class="scanner-cam-select" aria-label="Select camera device" data-cam-select hidden></select>
                     </div>
                     <div class="scanner-toolbar-right">
-                        <button type="button" class="btn btn-outline btn-sm" data-sound-toggle aria-pressed="true" title="Toggle verification chime">
+                        <button type="button" class="scanner-sound-toggle" data-sound-toggle aria-pressed="true" title="Toggle verification chime">
+                            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+                                <path d="M3 8v4h3l4 3V5L6 8H3Zm10-.5a4 4 0 0 1 0 5m2-7a7 7 0 0 1 0 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
                             Sound: On
                         </button>
                     </div>
@@ -91,30 +112,38 @@ $pct = $confirmedCount > 0 ? min(100, (int) round(($checkedInCount / $confirmedC
                                     <circle cx="12" cy="13" r="4"/>
                                 </svg>
                             </div>
-                            <h2 data-overlay-title>Camera Permission Required</h2>
-                            <p data-overlay-desc>Allow camera access to verify HMAC-SHA256 attendee passes at the door in real time.</p>
+                            <h2 data-overlay-title>Ready when you are</h2>
+                            <p data-overlay-desc>Turn on the camera to scan a guest's signed event pass. Camera access stays on this device.</p>
                             <button type="button" class="btn btn-primary btn-sm" data-cam-start-overlay>Enable Camera &amp; Scan</button>
                         </div>
                     </div>
                 </div>
 
                 <div class="scanner-verdict" data-verdict data-tone="neutral" role="status" aria-live="polite">
-                    <div class="scanner-verdict-badge" data-verdict-badge>READY</div>
+                    <span class="scanner-verdict-mark" aria-hidden="true">
+                        <svg viewBox="0 0 20 20" fill="none">
+                            <path d="M4 10h12m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </span>
                     <div class="scanner-verdict-body">
-                        <strong data-verdict-title>Awaiting QR ticket scan</strong>
-                        <span data-verdict-meta>Point the camera at an attendee's digital pass, or upload/paste a token below.</span>
+                        <strong data-verdict-title>Waiting for the first scan</strong>
+                        <span data-verdict-meta>Start the camera, or use an image or ticket code below.</span>
                     </div>
+                    <span class="scanner-verdict-badge" data-verdict-badge>READY</span>
                 </div>
             </div>
 
             <div class="card scanner-fallback-card">
                 <div class="scanner-fallback-head">
                     <div>
-                        <h3>Manual Token &amp; Image Fallback</h3>
-                        <p class="muted">Use if the attendee's screen is cracked or no webcam is attached.</p>
+                        <h2>Camera not available?</h2>
+                        <p class="muted">Scan a saved ticket image or enter its code instead.</p>
                     </div>
                     <label class="btn btn-outline btn-sm scanner-file-btn">
-                        Scan Image File
+                        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+                            <path d="M10 13V3m0 0L6.5 6.5M10 3l3.5 3.5M4 11.5v3A1.5 1.5 0 0 0 5.5 16h9a1.5 1.5 0 0 0 1.5-1.5v-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Upload ticket image
                         <input type="file" accept="image/*" hidden data-qr-file>
                     </label>
                 </div>
@@ -122,14 +151,15 @@ $pct = $confirmedCount > 0 ? min(100, (int) round(($checkedInCount / $confirmedC
                 <form action="/events/<?= $eid ?>/scan" method="POST" data-qr-manual-form>
                     <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
                     <div class="scanner-manual-row">
+                        <label class="sr-only" for="qr_payload">Signed ticket code</label>
                         <textarea id="qr_payload"
                                   name="qr_payload"
                                   class="form-control mono"
                                   rows="2"
                                   required
                                   data-qr-input
-                                  placeholder="Paste signed HMAC-SHA256 QR payload..."></textarea>
-                        <button type="submit" class="btn btn-dark" data-manual-submit>Verify &amp; Check In</button>
+                                  placeholder="Paste or type the signed ticket code"></textarea>
+                        <button type="submit" class="btn btn-dark scanner-manual-submit" data-manual-submit>Verify ticket</button>
                     </div>
                 </form>
             </div>
@@ -139,15 +169,24 @@ $pct = $confirmedCount > 0 ? min(100, (int) round(($checkedInCount / $confirmedC
             <div class="card scanner-log-card">
                 <div class="scanner-log-head">
                     <div>
-                        <h2>Attendance Log (<span class="tabular" data-log-count><?= $checkedInCount ?></span>)</h2>
-                        <p class="muted">Atomic replay-protected check-ins</p>
+                        <div class="scanner-log-title-row">
+                            <h2>Checked-in guests</h2>
+                            <span class="scanner-log-count tabular" data-log-count><?= $checkedInCount ?></span>
+                        </div>
+                        <p class="muted">Latest arrivals appear first</p>
                     </div>
+                </div>
+                <label class="scanner-search">
+                    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+                        <circle cx="8.75" cy="8.75" r="5.75" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="m13 13 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
                     <input type="search"
                            class="form-control scanner-log-search"
-                           placeholder="Filter name, ID, #ticket..."
+                           placeholder="Find a guest or ticket"
                            aria-label="Filter checked-in attendees"
                            data-log-filter>
-                </div>
+                </label>
 
                 <div class="table-wrap scanner-log-scroll">
                     <table class="data-table">
@@ -178,7 +217,10 @@ $pct = $confirmedCount > 0 ? min(100, (int) round(($checkedInCount / $confirmedC
                         <?php endforeach; ?>
                         <?php if ($logs === []): ?>
                             <tr data-log-empty>
-                                <td colspan="3" class="scanner-log-empty">No attendees checked in yet. Ready for first scan.</td>
+                                <td colspan="3" class="scanner-log-empty">
+                                    <span>No arrivals yet</span>
+                                    <small>Your guest list will update with every verified scan.</small>
+                                </td>
                             </tr>
                         <?php endif; ?>
                         </tbody>

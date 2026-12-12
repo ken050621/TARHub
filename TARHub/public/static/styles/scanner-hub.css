@@ -1,0 +1,39 @@
+/* Author: TARHub Team (Module 4 — Scanner Event Picker). */
+.scanner-hub-heading p { margin: 7px 0 0; font-size: 0.84rem; }
+.scanner-home-link { flex: 0 0 auto; }
+.scanner-hub-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.scanner-hub-card { display: flex; min-width: 0; flex-direction: column; gap: 15px; padding: 18px; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.scanner-hub-top, .scanner-hub-state, .scanner-hub-progress > div:first-child, .scanner-hub-actions { display: flex; align-items: center; }
+.scanner-hub-top, .scanner-hub-progress > div:first-child { justify-content: space-between; gap: 10px; }
+.scanner-hub-society { color: var(--brand-accent); font-size: 0.74rem; font-weight: 700; }
+.scanner-hub-state { gap: 6px; color: var(--ink-muted); font-size: 0.68rem; white-space: nowrap; }
+.scanner-hub-state span { width: 7px; height: 7px; border-radius: 50%; background: var(--sem-success); }
+.scanner-hub-name { margin: 0; font-size: 1.08rem; line-height: 1.3; }
+.scanner-hub-details { display: grid; gap: 10px; margin: 0; }
+.scanner-hub-details dt { margin-bottom: 2px; color: var(--ink-muted); font-size: 0.66rem; font-weight: 700; text-transform: uppercase; }
+.scanner-hub-details dd { margin: 0; font-size: 0.78rem; }
+.scanner-hub-progress { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+.scanner-hub-progress > div:first-child { font-size: 0.75rem; }
+.scanner-hub-progress strong { font-size: 0.84rem; }
+.scanner-hub-actions { gap: 8px; }
+.scanner-hub-actions .btn { display: inline-flex; align-items: center; gap: 7px; }
+.scanner-hub-actions .btn:first-child { flex: 1; }
+.scanner-hub-actions .btn:last-child { padding-inline: 10px; }
+.scanner-hub-actions svg { width: 17px; height: 17px; flex: 0 0 auto; }
+.scanner-empty-hub { max-width: 540px; margin: 36px auto; padding: 34px 28px; text-align: center; }
+.scanner-empty-icon { display: grid; width: 56px; height: 56px; margin: 0 auto 15px; place-items: center; border-radius: 15px; background: var(--brand-accent-soft); color: var(--brand-accent); }
+.scanner-empty-icon svg { width: 32px; height: 32px; }
+.scanner-empty-hub h2 { margin: 0 0 8px; font-size: 1.15rem; }
+.scanner-empty-hub p { margin: 0 auto; font-size: 0.84rem; }
+.scanner-empty-actions { display: flex; justify-content: center; gap: 9px; margin-top: 20px; }
+
+@media (max-width: 1080px) {
+    .scanner-hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 600px) {
+    .scanner-hub-grid { grid-template-columns: 1fr; }
+    .scanner-hub-heading p { max-width: 35ch; }
+    .scanner-empty-hub { margin: 22px auto; padding: 28px 18px; }
+    .scanner-empty-actions { flex-direction: column; }
+}
