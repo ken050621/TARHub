@@ -53,7 +53,7 @@
     align-items: center;
     gap: 6px;
     padding: 0 12px;
-    height: 36px;
+    height: 44px;
     border-radius: var(--radius-pill);
     border: 1px solid var(--border-strong);
     background: var(--bg-card);
@@ -71,7 +71,38 @@
     color: inherit;
     outline: none;
     cursor: pointer;
-    padding-right: 4px;
+    min-height: 42px;
+    padding-inline: 2px 6px;
+}
+
+.filter-select-pill:focus-within { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+.filter-select-pill:has(option:checked:not([value=""])) {
+    background: var(--brand-accent-soft);
+    color: var(--brand-accent-hover);
+    border-color: var(--brand-accent);
+}
+@supports (appearance: base-select) {
+    .filter-select-pill select, .filter-select-pill select::picker(select) { appearance: base-select; }
+    .filter-select-pill select { align-items: center; gap: 10px; }
+    .filter-select-pill select::picker(select) {
+        margin-block-start: 6px;
+        padding: 4px;
+        border: 1px solid var(--border-rule);
+        border-radius: var(--radius-md);
+        background: var(--bg-card);
+        box-shadow: var(--shadow-md);
+    }
+    .filter-select-pill option { padding: 9px 12px; border-radius: var(--radius-sm); }
+    .filter-select-pill option:checked { background: var(--brand-accent-soft); }
+}
+.society-card-desc {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 0.87rem;
+    margin: 0;
+    line-height: 1.5;
 }
 
 /* Horizontal Category Icon Strip (Meetup-Style) */

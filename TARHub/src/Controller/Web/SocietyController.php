@@ -36,15 +36,22 @@ final readonly class SocietyController extends Controller
         /** @var SocietyRepository $socRepo */
         $socRepo = $this->em->getRepository(Society::class);
         $all = $socRepo->findApprovedOrdered();
+        $category = $this->queryString('category');
+        $categories = array_unique(array_merge(SocietyService::SUGGESTED_CATEGORIES, array_map(
+            static fn (Society $society): string => $society->getCategory(), $all
+        )));
         $societies = array_values(array_filter(
             $all,
             static fn (Society $s): bool => mb_stripos($s->getName() . ' ' . $s->getDescription() . ' ' . $s->getCategory(), $q, 0, 'UTF-8') !== false
+                && ($category === '' || strcasecmp($category, $s->getCategory()) === 0)
                 && DiscoveryService::matchesPlace($s->getLocation(), $locationFilter)
         ));
 
         return $this->render('society/index', [
             'pageTitle' => 'Campus Societies — TARHub',
             'societies' => $societies,
+            'category' => $category,
+            'categories' => $categories,
             'q'         => $q,
             'location'  => $location,
         ]);

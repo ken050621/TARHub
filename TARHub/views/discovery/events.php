@@ -89,44 +89,20 @@ foreach ($categories as $cat) {
     </form>
 </div>
 
-<div class="cat-rail-wrap" data-cat-rail-wrap>
-    <button type="button" class="cat-rail-nav prev" aria-label="Scroll categories left" data-rail-prev hidden>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-    </button>
-
-    <nav class="cat-rail" aria-label="Event categories" data-cat-rail>
-        <a class="cat-rail-item <?= $activeCategory === '' && $scope === '' ? 'active' : '' ?>"
-           href="<?= $e($buildUrl(['category' => '', 'scope' => ''])) ?>">
-            <img class="cat-rail-icon" src="<?= $e(tarhub_category_icon('all')) ?>" alt="" width="40" height="40">
-            <span>All events</span>
-        </a>
-        <a class="cat-rail-item" href="/societies">
-            <img class="cat-rail-icon" src="<?= $e(tarhub_category_icon('new_groups')) ?>" alt="" width="40" height="40">
-            <span>New Societies</span>
-        </a>
-        <?php if ($authUser !== null): ?>
-            <a class="cat-rail-item <?= $scope === 'my_societies' ? 'active' : '' ?>"
-               href="<?= $e($buildUrl(['scope' => 'my_societies', 'category' => ''])) ?>">
-                <img class="cat-rail-icon" src="<?= $e(tarhub_category_icon('from_your_groups')) ?>" alt="" width="40" height="40">
-                <span>From your Societies</span>
-            </a>
-        <?php endif; ?>
-
-        <?php foreach ($railCategories as $cat):
-            $isSel = strcasecmp($activeCategory, $cat->getName()) === 0;
-        ?>
-            <a class="cat-rail-item <?= $isSel ? 'active' : '' ?>"
-               href="<?= $e($buildUrl(['category' => $cat->getName(), 'scope' => ''])) ?>">
-                <img class="cat-rail-icon" src="<?= $e(tarhub_category_icon($cat->getName())) ?>" alt="" width="40" height="40" loading="lazy">
-                <span><?= $e($cat->getName()) ?></span>
-            </a>
-        <?php endforeach; ?>
-    </nav>
-
-    <button type="button" class="cat-rail-nav next" aria-label="Scroll categories right" data-rail-next>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-    </button>
-</div>
+<?php
+$items = [
+    ['All events', 'all', $buildUrl(['category' => '', 'scope' => '']), $activeCategory === '' && $scope === ''],
+    ['New Societies', 'new_groups', '/societies', false],
+];
+if ($authUser !== null) {
+    $items[] = ['From your Societies', 'from_your_groups', $buildUrl(['scope' => 'my_societies', 'category' => '']), $scope === 'my_societies'];
+}
+foreach ($railCategories as $cat) {
+    $name = $cat->getName();
+    $items[] = [$name, $name, $buildUrl(['category' => $name, 'scope' => '']), strcasecmp($activeCategory, $name) === 0];
+}
+echo $view->renderPartial('_component/directory_rail', ['railLabel' => 'Event categories', 'items' => $items]);
+?>
 
 <?php if ($hasActiveFilters): ?>
     <div class="active-filters-bar" aria-label="Active search filters">
