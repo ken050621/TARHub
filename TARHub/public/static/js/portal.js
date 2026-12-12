@@ -51,6 +51,12 @@
             updateVenue();
         }
 
+        const preopenedModal = document.querySelector('.p-modal-backdrop:not([hidden])');
+        if (preopenedModal) {
+            document.body.style.overflow = 'hidden';
+            preopenedModal.querySelector('input:not([type="hidden"]), textarea, select')?.focus({ preventScroll: true });
+        }
+
         // 2. Society Switcher Dropdown in Sidebar
         document.querySelectorAll('[data-portal-switch]').forEach((sel) => {
             if (sel.dataset.bound) return;

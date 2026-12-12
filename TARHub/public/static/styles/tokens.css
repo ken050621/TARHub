@@ -20,6 +20,7 @@
     --ink-on-dark-muted: oklch(72.0% 0.008 260);
 
     --border-rule: oklch(17% 0.010 260 / 0.09);
+    --border-subtle: oklch(17% 0.010 260 / 0.06);
     --border-strong: oklch(17% 0.010 260 / 0.18);
 
     /* 10% Signature Brand Accent — TARHub Rose (#F64060) */

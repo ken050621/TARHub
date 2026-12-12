@@ -16,6 +16,13 @@ $pendingMembers = (int) ($portalCtx['pendingMembers'] ?? 0);
 $roleLabel = (string) ($portalCtx['roleLabel'] ?? 'Organizer');
 $venues = $portalCtx['venues'] ?? [];
 $categories = $portalCtx['categories'] ?? [];
+$editingEvent ??= null;
+$eventFormAction = $editingEvent instanceof \App\Entity\Proposal\Event
+    ? '/manage/' . $sid . '/events/' . (int) $editingEvent->getId() . '/edit'
+    : '/manage/' . $sid . '/events';
+$eventFormTitle = $editingEvent instanceof \App\Entity\Proposal\Event ? 'Edit Event Draft' : 'Create New Event';
+$eventStartValue = $editingEvent?->getStartTime()->format('Y-m-d\TH:i') ?? '';
+$eventEndValue = $editingEvent?->getEndTime()->format('Y-m-d\TH:i') ?? '';
 $csrf = $csrfToken ?? \App\Security\CsrfGuard::token();
 ?>
 <aside class="portal-sidebar" aria-label="Society Management Navigation">
@@ -122,49 +129,49 @@ $csrf = $csrfToken ?? \App\Security\CsrfGuard::token();
 </aside>
 
 <!-- Global Create Event Modal -->
-<div class="p-modal-backdrop" id="modal-create-event" hidden aria-hidden="true">
+<div class="p-modal-backdrop" id="modal-create-event" <?= $editingEvent instanceof \App\Entity\Proposal\Event ? '' : 'hidden' ?> aria-hidden="<?= $editingEvent instanceof \App\Entity\Proposal\Event ? 'false' : 'true' ?>">
     <div class="p-modal" role="dialog" aria-modal="true" aria-labelledby="ce-modal-title">
         <div class="p-modal-head">
             <div>
                 <div class="portal-eyebrow">Module 3 · Event Proposal &amp; Venue Clash Check</div>
-                <h3 id="ce-modal-title" style="margin:2px 0 0;font-size:1.18rem;">Create New Event</h3>
+                <h3 id="ce-modal-title" style="margin:2px 0 0;font-size:1.18rem;"><?= $e($eventFormTitle) ?></h3>
             </div>
             <button type="button" class="p-modal-close" data-p-close aria-label="Close">×</button>
         </div>
-        <form method="POST" action="/manage/<?= $sid ?>/events">
+        <form method="POST" action="<?= $e($eventFormAction) ?>">
             <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
             <div class="p-modal-body">
                 <div class="form-row">
-                    <label>Event Title</label>
-                    <input class="input" type="text" name="title" maxlength="180" required placeholder="e.g. TAR UMT Cloud & AI Hackathon 2026">
+                    <label for="event-title">Event Title</label>
+                    <input id="event-title" class="input" type="text" name="title" maxlength="180" required placeholder="e.g. TAR UMT Cloud & AI Hackathon 2026" value="<?= $e($editingEvent?->getTitle() ?? '') ?>">
                 </div>
                 <div class="form-row">
-                    <label>Description</label>
-                    <textarea class="textarea" name="description" rows="2" required placeholder="Agenda, speakers, and what attendees will gain..."></textarea>
+                    <label for="event-description">Description</label>
+                    <textarea id="event-description" class="textarea" name="description" rows="2" required placeholder="Agenda, speakers, and what attendees will gain..."><?= $e($editingEvent?->getDescription() ?? '') ?></textarea>
                 </div>
                 <div class="grid-2">
                     <div class="form-row">
-                        <label>Category</label>
-                        <select class="select" name="category_id">
+                        <label for="event-category">Category</label>
+                        <select id="event-category" class="select" name="category_id">
                             <?php foreach ($categories as $c): ?>
-                                <option value="<?= (int) $c->getId() ?>"><?= $e($c->getName()) ?></option>
+                                <option value="<?= (int) $c->getId() ?>" <?= $editingEvent !== null && $editingEvent->getCategory()->getId() === $c->getId() ? 'selected' : '' ?>><?= $e($c->getName()) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
                     <div class="form-row">
-                        <label>Audience Access</label>
-                        <select class="select" name="access_policy">
-                            <option value="public">Public (All TAR UMT Students)</option>
-                            <option value="members_only">Members Only (Approved Society Members)</option>
+                        <label for="event-access-policy">Audience Access</label>
+                        <select id="event-access-policy" class="select" name="access_policy">
+                            <option value="public" <?= $editingEvent?->getAccessPolicy() === 'public' ? 'selected' : '' ?>>Public (All TAR UMT Students)</option>
+                            <option value="members_only" <?= $editingEvent?->getAccessPolicy() === 'members_only' ? 'selected' : '' ?>>Members Only (Approved Society Members)</option>
                         </select>
                     </div>
                 </div>
                 <div class="grid-2">
                     <div class="form-row">
-                        <label>Mode</label>
-                        <select class="select" name="mode">
-                            <option value="on-campus">On-Campus</option>
-                            <option value="online">Online</option>
+                        <label for="event-mode">Mode</label>
+                        <select id="event-mode" class="select" name="mode">
+                            <option value="on-campus" <?= $editingEvent?->getMode() !== 'online' ? 'selected' : '' ?>>On-Campus</option>
+                            <option value="online" <?= $editingEvent?->getMode() === 'online' ? 'selected' : '' ?>>Online</option>
                         </select>
                     </div>
                     <div class="form-row" data-event-venue-row>
@@ -172,26 +179,26 @@ $csrf = $csrfToken ?? \App\Security\CsrfGuard::token();
                         <select id="event-campus-venue" class="select" name="venue_id" required>
                             <option value="">Choose a venue</option>
                             <?php foreach ($venues as $v): ?>
-                                <option value="<?= (int) $v->getId() ?>"><?= $e($v->getName()) ?> (Cap <?= $v->getCapacity() ?>)</option>
+                                <option value="<?= (int) $v->getId() ?>" <?= $editingEvent?->getVenue()?->getId() === $v->getId() ? 'selected' : '' ?>><?= $e($v->getName()) ?> (Cap <?= $v->getCapacity() ?>)</option>
                             <?php endforeach; ?>
                         </select>
                     </div>
                 </div>
                 <p class="muted">Dates and times use Malaysia time.</p>
                 <div class="grid-2">
-                    <div class="form-row"><label>Start Date &amp; Time</label><input class="input" type="datetime-local" name="start_time" required></div>
-                    <div class="form-row"><label>End Date &amp; Time</label><input class="input" type="datetime-local" name="end_time" required></div>
+                    <div class="form-row"><label for="event-start-time">Start Date &amp; Time</label><input id="event-start-time" class="input" type="datetime-local" name="start_time" value="<?= $e($eventStartValue) ?>" required></div>
+                    <div class="form-row"><label for="event-end-time">End Date &amp; Time</label><input id="event-end-time" class="input" type="datetime-local" name="end_time" value="<?= $e($eventEndValue) ?>" required></div>
                 </div>
                 <div class="grid-3">
-                    <div class="form-row"><label>Capacity</label><input class="input mono" type="number" name="capacity" value="100" min="1" required></div>
-                    <div class="form-row"><label>Ticket Price (RM)</label><input class="input mono" type="number" step="0.01" name="ticket_price" value="0.00" min="0"></div>
-                    <div class="form-row"><label>Budget Ceiling (RM)</label><input class="input mono" type="number" step="0.01" name="requested_budget" value="500.00" min="0"></div>
+                    <div class="form-row"><label for="event-capacity">Capacity</label><input id="event-capacity" class="input mono" type="number" name="capacity" value="<?= $e($editingEvent?->getCapacity() ?? 100) ?>" min="1" required></div>
+                    <div class="form-row"><label for="event-ticket-price">Ticket Price (RM)</label><input id="event-ticket-price" class="input mono" type="number" step="0.01" name="ticket_price" value="<?= $e($editingEvent?->getTicketPrice() ?? '0.00') ?>" min="0"></div>
+                    <div class="form-row"><label for="event-budget-ceiling">Budget Ceiling (RM)</label><input id="event-budget-ceiling" class="input mono" type="number" step="0.01" name="requested_budget" value="<?= $e($editingEvent?->getRequestedBudget() ?? '500.00') ?>" min="0"></div>
                 </div>
             </div>
             <div class="p-modal-foot">
                 <button type="button" class="btn btn-outline btn-sm" data-p-close>Cancel</button>
-                <button type="submit" name="submit_mode" value="draft" class="btn btn-outline btn-sm">Save Draft</button>
-                <button type="submit" name="submit_mode" value="publish" class="btn btn-primary btn-sm">Validate &amp; Publish</button>
+                <button type="submit" name="submit_mode" value="draft" class="btn btn-outline btn-sm"><?= $editingEvent !== null ? 'Save Changes' : 'Save Draft' ?></button>
+                <button type="submit" name="submit_mode" value="publish" class="btn btn-primary btn-sm"><?= $editingEvent !== null ? 'Save &amp; Publish' : 'Validate &amp; Publish' ?></button>
             </div>
         </form>
     </div>

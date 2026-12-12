@@ -33,6 +33,14 @@ final readonly class ProposalController extends Controller
 
         /** @var EventRepository $eventRepo */
         $eventRepo = $this->em->getRepository(Event::class);
+        $editingEvent = null;
+        $editId = $this->queryInt('edit');
+        if ($editId > 0) {
+            $editingEvent = $eventRepo->findOneBy(['id' => $editId, 'society' => $society]);
+            if (!$editingEvent instanceof Event || $editingEvent->getStatus() !== 'draft') {
+                throw WebException::notFound('Draft event not found.');
+            }
+        }
 
         return $this->render('proposal/index', [
             'pageTitle'  => 'Manage Events — ' . $society->getName(),
@@ -41,6 +49,7 @@ final readonly class ProposalController extends Controller
             'venues'     => $this->em->getRepository(Venue::class)->findBy(['isActive' => true], ['name' => 'ASC']),
             'categories' => $this->em->getRepository(Category::class)->findBy([], ['name' => 'ASC']),
             'portalCtx'  => $this->buildPortalContext($user, $society),
+            'editingEvent' => $editingEvent,
         ]);
     }
 
@@ -55,6 +64,23 @@ final readonly class ProposalController extends Controller
             SessionManager::flash('success', $dto->publishNow
                 ? 'Event passed Venue Clash & Module 5 Financial Clearance and is now live!'
                 : 'Event saved as draft.');
+        } catch (WebException $e) {
+            SessionManager::flash('error', $e->getMessage());
+        }
+        return $this->redirect('/manage/' . $sid . '/events');
+    }
+
+    #[Route('POST', '/manage/{societyId}/events/{eventId}/edit', auth: true, csrf: true)]
+    public function updateDraft(string $societyId, string $eventId): null
+    {
+        $user = $this->requireUser();
+        $sid = (int) $societyId;
+        try {
+            $dto = CreateEventRequestDTO::fromPost($_POST, $user['id'], $sid);
+            (new ProposalService($this->em, $this->apiClient))->updateDraft((int) $eventId, $dto);
+            SessionManager::flash('success', $dto->publishNow
+                ? 'Event changes passed clearance and the event is now live!'
+                : 'Event draft updated.');
         } catch (WebException $e) {
             SessionManager::flash('error', $e->getMessage());
         }

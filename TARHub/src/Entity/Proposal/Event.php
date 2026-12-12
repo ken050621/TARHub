@@ -137,7 +137,33 @@ class Event
     public function getEarlyBirdUntil(): ?DateTimeImmutable { return $this->earlyBirdUntil; }
     public function getRequestedBudget(): string { return $this->requestedBudget; }
     public function getStatus(): string { return $this->status; }
+    public function getCreatedAt(): DateTimeImmutable { return $this->createdAt; }
     public function setStatus(string $status): void { $this->status = $status; }
+    public function updateDraftDetails(
+        ?Venue $venue,
+        Category $category,
+        string $title,
+        string $description,
+        string $mode,
+        string $accessPolicy,
+        DateTimeImmutable $startTime,
+        DateTimeImmutable $endTime,
+        int $capacity,
+        string $ticketPrice,
+        string $requestedBudget,
+    ): void {
+        $this->venue = $venue;
+        $this->category = $category;
+        $this->title = $title;
+        $this->description = $description;
+        $this->mode = $mode;
+        $this->accessPolicy = $accessPolicy;
+        $this->startTime = $startTime;
+        $this->endTime = $endTime;
+        $this->capacity = $capacity;
+        $this->ticketPrice = $ticketPrice;
+        $this->requestedBudget = $requestedBudget;
+    }
     public function isFeatured(): bool { return $this->isFeatured; }
     public function setFeatured(bool $featured): void { $this->isFeatured = $featured; }
     public function isPaid(): bool { return bccomp($this->ticketPrice, '0.00', 2) > 0; }

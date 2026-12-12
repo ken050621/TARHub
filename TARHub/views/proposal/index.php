@@ -12,6 +12,7 @@
 $sid = (int) $society->getId();
 $publishedCount = count(array_filter($events, static fn ($ev): bool => $ev->getStatus() === 'published'));
 $draftCount = count(array_filter($events, static fn ($ev): bool => $ev->getStatus() === 'draft'));
+$editingEvent ??= null;
 ?>
 <div class="portal-shell">
     <?= $view->renderPartial('_component/portal_sidebar', [
@@ -19,6 +20,7 @@ $draftCount = count(array_filter($events, static fn ($ev): bool => $ev->getStatu
         'portalCtx' => $portalCtx,
         'activeNav' => 'events',
         'csrfToken' => $csrf(),
+        'editingEvent' => $editingEvent,
     ]) ?>
 
     <section class="portal-main">
@@ -90,6 +92,7 @@ $draftCount = count(array_filter($events, static fn ($ev): bool => $ev->getStatu
                                             <button class="btn btn-outline btn-sm" style="color:var(--brand-primary);">Cancel &amp; Release</button>
                                         </form>
                                     <?php elseif ($ev->getStatus() === 'draft'): ?>
+                                        <a href="/manage/<?= $sid ?>/events?edit=<?= (int) $ev->getId() ?>" class="btn btn-outline btn-sm">Edit</a>
                                         <form action="/manage/<?= $sid ?>/events/<?= (int) $ev->getId() ?>/publish" method="POST">
                                             <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
                                             <button class="btn btn-primary btn-sm">Publish</button>

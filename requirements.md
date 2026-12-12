@@ -140,7 +140,7 @@ flowchart TD
 ### Module 3: Society Portal Event Management & Campus Venue Scheduling
 
 - **Implemented Functions:**
-  - **FR-M3-01 (Society-Scoped Event Creation Modal):** Owners and Co-Organizers of an Admin-approved society create draft or immediately-published events via the **`+ Create Event` modal** accessible from anywhere in the Manage Society Portal left sidebar (`/manage/{societyId}/events`).
+  - **FR-M3-01 (Society-Scoped Event Draft & Creation):** Owners and Co-Organizers of an Admin-approved society create draft or immediately-published events via the **`+ Create Event` modal** accessible from anywhere in the Manage Society Portal left sidebar (`/manage/{societyId}/events`). Organizers can reopen and edit their society's draft events before publishing.
   - **FR-M3-02 (Audience Access Policy & Pricing):** Configure each event as `Public (All TAR UMT Students)` or `Members Only (Approved Society Members Only)`, `On-Campus` or `Online`, and `Free` or `Paid`. Online events can publish without a campus venue.
   - **FR-M3-03 (Campus Venue Registry & Clash Detection):** Admin maintains the TAR UMT Campus Venue Registry. An on-campus event needs an active venue with sufficient capacity. `VenueClashHandler` rechecks overlaps under a venue row lock before publication. Online events do not reserve a venue slot.
   - **FR-M3-04 (Financial Clearance, Auto-Budget & Cancellation Release):** Publishing validates uncommitted funds via Module 5's idempotent `POST /api/v1/financial-clearance` and commits the `EventBudget` with the publication. Cancelling a published event records the cancellation, notifies attendees (Module 2), and releases the uncommitted budget (`POST /api/v1/treasury/events/{eventId}/release-budget`) in one transaction. Repeating a successful publish or cancel leaves the original result intact.
@@ -299,10 +299,10 @@ Existing v2 databases must apply `database/migrations/20261211_online_event_venu
 
 | Layer | File Path | Responsibility / Function |
 | :--- | :--- | :--- |
-| Web Controller | `src/Controller/Web/ProposalController.php` | `/manage/{societyId}/events`, create event (`POST`), publish draft, cancel & release budget |
+| Web Controller | `src/Controller/Web/ProposalController.php` | `/manage/{societyId}/events`, create and edit draft events (`POST`), publish draft, cancel & release budget |
 | API Controller | `src/Controller/Api/EventApiController.php` | `GET /api/v1/events/published`, `GET /api/v1/events/{eventId}/policy` |
 | DTOs | `src/DTO/Request/CreateEventRequestDTO.php`; `src/DTO/Response/EventSummaryResponseDTO.php` | Validated event creation payload & IFA event summary DTO |
-| Service | `src/Service/Proposal/ProposalService.php` | Event creation, Chain of Responsibility publish pipeline, auto-allocation of `EventBudget`, cancellation + budget release |
+| Service | `src/Service/Proposal/ProposalService.php` | Event creation and draft updates, Chain of Responsibility publish pipeline, auto-allocation of `EventBudget`, cancellation + budget release |
 | Service | `src/Service/Proposal/VenueService.php` | Campus venue creation and activation controls used by the Admin Console |
 | Design Pattern (Chain) | `src/Pattern/Chain/AbstractProposalHandler.php`, `ProposalContext.php`, `SocietyOwnershipHandler.php`, `VenueClashHandler.php`, `FinancialClearanceHandler.php`, `EventPublishHandler.php` | Sequential validation pipeline before publishing |
 | Security | `src/Security/CsrfGuard.php` | Synchronizer anti-CSRF token generation, verification, and rotation (paired with IDOR ownership guard) |

@@ -91,6 +91,51 @@ final readonly class ProposalService
         return $event;
     }
 
+    public function updateDraft(int $eventId, CreateEventRequestDTO $dto): Event
+    {
+        [$event, $actor] = $this->findAuthorizedEvent($eventId, $dto->actorId, $dto->societyId);
+        $this->assertDraft($event);
+
+        /** @var Venue|null $venue */
+        $venue = $dto->mode === 'on-campus' && $dto->venueId !== null
+            ? $this->em->find(Venue::class, $dto->venueId)
+            : null;
+        /** @var Category|null $category */
+        $category = $this->em->find(Category::class, $dto->categoryId);
+        if ($category === null || ($dto->mode === 'on-campus' && $venue === null)) {
+            throw WebException::notFound('Campus venue or category not found.');
+        }
+        if ($venue !== null && (!$venue->isActive() || $dto->capacity > $venue->getCapacity())) {
+            throw WebException::unprocessable("Choose an active venue with room for {$dto->capacity} attendees.");
+        }
+
+        $event->updateDraftDetails(
+            $venue,
+            $category,
+            $dto->title,
+            $dto->description,
+            $dto->mode,
+            $dto->accessPolicy,
+            $dto->startTime,
+            $dto->endTime,
+            $dto->capacity,
+            $dto->ticketPrice,
+            $dto->requestedBudget,
+        );
+        $this->em->persist(new EventAuditLog($event, $actor, 'draft_updated', 'Event draft updated in Society Portal.'));
+        $this->em->flush();
+
+        if ($dto->publishNow) {
+            try {
+                $this->publishEvent($eventId, $dto->actorId, $dto->societyId);
+            } catch (WebException $e) {
+                throw WebException::conflict('Event changes were saved as a draft. ' . $e->getMessage());
+            }
+        }
+
+        return $event;
+    }
+
     public function publishEvent(int $eventId, int $actorId, int $societyId): Event
     {
         [$event, $actor] = $this->findAuthorizedEvent($eventId, $actorId, $societyId);
