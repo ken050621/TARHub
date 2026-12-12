@@ -254,7 +254,7 @@ All paths below are relative to the `TARHub/` application root.
 | Base Controllers | `src/Controller/Controller.php`, `src/Controller/Api/ApiController.php` | Shared web helpers (`render`, `buildPortalContext`, AJAX JSON) & IFA JSON base controller |
 | Shared DTO & Exception | `src/DTO/Response/IfaResponseDTO.php`, `src/Exception/WebException.php` | Standardized IFA `{status, timeStamp, requestID, message, data}` envelope & typed HTTP exceptions |
 | Shared Layout & UI | `views/layout/base.php`, `views/error.php` | Master HTML shell (App / Auth / Wizard headers) & error view |
-| Shared Components | `views/_component/navbar.php`, `footer.php`, `flash.php`, `icons.php`, `illustrations.php`, `portal_sidebar.php` | Top navigation bar, footer, compact dismissible snackbars with status icons and screen reader announcements, SVG icon & illustration registries, shared Manage Society left sidebar + Create Event modal |
+| Shared Components | `views/_component/navbar.php`, `footer.php`, `flash.php`, `icons.php`, `illustrations.php`, `portal_sidebar.php` | Top navigation bar, footer, bottom-right snackbars that dismiss automatically (6 seconds for updates and success, 10 seconds for warnings and errors), pause on hover or focus, and support manual dismissal with status icons and screen reader announcements, SVG icon & illustration registries, shared Manage Society left sidebar + Create Event modal |
 | Shared Styles & JS | `public/static/styles/tokens.css`, `reset.css`, `layout.css`, `components.css`; `public/static/js/app.js`, `ajax.js` | OKLCH design tokens, base layout, reusable UI primitives, header dropdowns, zero-refresh AJAX navigation & live chat polling |
 
 ### 8.2 Module 1 — Identity, Access Control & Society Governance

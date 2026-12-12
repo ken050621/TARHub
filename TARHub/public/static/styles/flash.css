@@ -1,11 +1,18 @@
 .flash-stack {
+    --flash-inset: clamp(12px, 3vw, 24px);
+    position: fixed;
+    right: max(var(--flash-inset), env(safe-area-inset-right));
+    bottom: max(var(--flash-inset), env(safe-area-inset-bottom));
+    z-index: 100;
     display: grid;
-    justify-items: start;
+    justify-items: end;
     gap: 8px;
-    margin-block-end: 16px;
+    max-inline-size: calc(100% - max(var(--flash-inset), env(safe-area-inset-left)) - max(var(--flash-inset), env(safe-area-inset-right)));
+    pointer-events: none;
 }
 
 .flash {
+    pointer-events: auto;
     --flash-color: var(--brand-accent);
     display: grid;
     grid-template-columns: 18px minmax(0, 1fr) 44px;
