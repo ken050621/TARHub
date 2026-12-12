@@ -44,11 +44,15 @@
         const endpoint = stream?.dataset.chatMessages;
         if (!endpoint) return;
         chatPollTimer = setInterval(async () => {
-            if (document.hidden || chatPollRequest) return;
+            if (document.hidden || chatPollRequest || stream.dataset.chatSearchTerm) return;
             const request = new AbortController();
             chatPollRequest = request;
             try {
-                const res = await fetch(endpoint, {
+                const latest = stream.querySelector('[data-chat-message-id]:last-of-type');
+                const latestId = latest?.dataset.chatMessageId || '0';
+                const pollUrl = new URL(endpoint, window.location.origin);
+                pollUrl.searchParams.set('after_id', latestId);
+                const res = await fetch(pollUrl, {
                     headers: { 'X-Requested-With': 'XMLHttpRequest' },
                     credentials: 'same-origin',
                     signal: request.signal,
@@ -62,9 +66,13 @@
                 }
                 if (!res.ok) return;
                 const html = await res.text();
-                if (stream.isConnected && html.trim() !== stream.innerHTML.trim()) {
+                const responseDoc = parser.parseFromString(html, 'text/html');
+                const newMessages = [...responseDoc.querySelectorAll('[data-chat-message-id]')];
+                if (stream.isConnected && newMessages.length > 0) {
                     const nearBottom = stream.scrollHeight - stream.scrollTop - stream.clientHeight < 40;
-                    stream.innerHTML = html;
+                    const history = stream.querySelector('[data-chat-history]');
+                    stream.querySelector('[data-chat-empty]')?.remove();
+                    newMessages.forEach((message) => history?.appendChild(message));
                     if (nearBottom) scrollChatBottom();
                 }
             } catch (_) {
@@ -74,6 +82,151 @@
             }
         }, 5000);
     };
+
+    document.addEventListener('click', async (e) => {
+        const button = e.target.closest('[data-chat-load-older]');
+        if (!button || button.disabled) return;
+        e.preventDefault();
+        const stream = button.closest('[data-chat-messages]');
+        const status = stream?.querySelector('[data-chat-history-status]');
+        const history = stream?.querySelector('[data-chat-history]');
+        if (!stream || !history) return;
+
+        button.disabled = true;
+        if (status) {
+            status.hidden = true;
+            status.textContent = '';
+        }
+        const showError = (message) => {
+            button.disabled = false;
+            if (status) {
+                status.textContent = message;
+                status.hidden = false;
+            }
+        };
+        try {
+            const res = await fetch(button.dataset.chatLoadOlder, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+            });
+            if (res.redirected || res.status === 403) {
+                stream.textContent = 'You no longer have access to this group chat.';
+                return;
+            }
+            if (!res.ok) {
+                showError('Unable to load older messages.');
+                return;
+            }
+
+            const html = await res.text();
+            const responseDoc = parser.parseFromString(html, 'text/html');
+            const page = responseDoc.querySelector('[data-chat-page]');
+            if (!page) {
+                showError('The server returned an invalid message-history response.');
+                return;
+            }
+
+            const existingIds = new Set(
+                [...history.querySelectorAll('[data-chat-message-id]')].map((message) => message.dataset.chatMessageId)
+            );
+            const olderMessages = [...page.querySelectorAll('[data-chat-message-id]')]
+                .filter((message) => !existingIds.has(message.dataset.chatMessageId));
+            const previousHeight = stream.scrollHeight;
+            const fragment = document.createDocumentFragment();
+            olderMessages.forEach((message) => fragment.appendChild(message));
+            history.insertBefore(fragment, history.firstChild);
+
+            const nextButton = page.querySelector('[data-chat-load-older]');
+            const currentButton = stream.querySelector('[data-chat-load-older]');
+            if (nextButton) currentButton?.replaceWith(nextButton);
+            else currentButton?.remove();
+            stream.scrollTop += stream.scrollHeight - previousHeight;
+        } catch (error) {
+            showError(error.message || 'Unable to load older messages. Please try again.');
+        }
+    });
+
+    const searchChat = async (form, searchTerm) => {
+        const stream = document.querySelector('[data-chat-messages]');
+        const endpoint = stream?.dataset.chatMessages;
+        const history = stream?.querySelector('[data-chat-page]');
+        const status = stream?.querySelector('[data-chat-history-status]');
+        if (!stream || !endpoint || !history) return;
+
+        const input = form.elements.namedItem('q');
+        const clearButton = form.querySelector('[data-chat-search-clear]');
+        const submitButton = form.querySelector('button[type="submit"]');
+        const previousSearchTerm = stream.dataset.chatSearchTerm || '';
+        stream.dataset.chatSearchTerm = searchTerm;
+        chatPollRequest?.abort();
+        if (submitButton) submitButton.disabled = true;
+        if (clearButton) clearButton.disabled = true;
+        if (status) {
+            status.hidden = true;
+            status.textContent = '';
+        }
+        const showError = (message) => {
+            stream.dataset.chatSearchTerm = previousSearchTerm;
+            if (status) {
+                status.textContent = message;
+                status.hidden = false;
+            }
+        };
+
+        try {
+            const url = new URL(endpoint, window.location.origin);
+            if (searchTerm !== '') url.searchParams.set('q', searchTerm);
+            const res = await fetch(url, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+            });
+            if (res.redirected || res.status === 403) {
+                stream.textContent = 'You no longer have access to this group chat.';
+                return;
+            }
+            if (!res.ok) {
+                showError('Unable to search message history.');
+                return;
+            }
+
+            const html = await res.text();
+            const responseDoc = parser.parseFromString(html, 'text/html');
+            const page = responseDoc.querySelector('[data-chat-page]');
+            if (!page) {
+                showError('The server returned an invalid message-history response.');
+                return;
+            }
+
+            history.replaceWith(page);
+            if (input) input.value = searchTerm;
+            if (clearButton) clearButton.hidden = searchTerm === '';
+            stream.scrollTop = stream.scrollHeight;
+            const pageUrl = new URL(window.location.href);
+            pageUrl.searchParams.set('tab', 'chat');
+            if (searchTerm) pageUrl.searchParams.set('q', searchTerm);
+            else pageUrl.searchParams.delete('q');
+            window.history.replaceState(window.history.state, '', pageUrl.pathname + pageUrl.search + pageUrl.hash);
+        } catch (error) {
+            showError(error.message || 'Unable to search message history. Please try again.');
+        } finally {
+            if (submitButton) submitButton.disabled = false;
+            if (clearButton) clearButton.disabled = false;
+        }
+    };
+
+    document.addEventListener('submit', (e) => {
+        const form = e.target.closest('[data-chat-search]');
+        if (!form) return;
+        e.preventDefault();
+        searchChat(form, form.elements.namedItem('q').value.trim());
+    });
+
+    document.addEventListener('click', (e) => {
+        const clearButton = e.target.closest('[data-chat-search-clear]');
+        if (!clearButton) return;
+        const form = clearButton.closest('[data-chat-search]');
+        if (form) searchChat(form, '');
+    });
 
     const swapDocument = (html, finalUrl, pushHistory) => {
         const doc = parser.parseFromString(html, 'text/html');

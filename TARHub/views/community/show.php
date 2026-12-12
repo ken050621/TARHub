@@ -9,7 +9,8 @@
  * @var ?\App\Entity\Auth\SocietyMembership $myMembership
  * @var list<\App\Entity\Auth\Society> $joinedSocieties
  * @var string $activeTab
- * @var list<\App\Entity\Discovery\ChatMessage> $messages
+ * @var array{messages: list<\App\Entity\Discovery\ChatMessage>, hasOlder: bool, beforeId: ?int}|null $messagePage
+ * @var string|null $searchTerm
  * @var list<\App\Entity\Proposal\Event> $events
  * @var list<\App\Entity\Auth\SocietyMembership> $members
  * @var list<\App\Entity\Treasury\EventBudget> $budgets
@@ -94,7 +95,8 @@ $roleLabel = $myMembership === null
         <?php if ($activeTab === 'chat'): ?>
             <?= $view->renderPartial('_component/community_chat', [
                 'society'  => $society,
-                'messages' => $messages,
+                'messagePage' => $messagePage,
+                'searchTerm' => $searchTerm,
                 'authUser' => $authUser,
                 'members'  => $members,
             ]) ?>

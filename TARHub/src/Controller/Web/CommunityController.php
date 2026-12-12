@@ -34,7 +34,17 @@ final readonly class CommunityController extends Controller
         $user = $this->requireUser();
         $sid = (int) $societyId;
         $chatSvc = new ChatService($this->em, $this->apiClient);
-        $chatSvc->assertRoomAccess($user['id'], $sid);
+        $tab = $this->queryString('tab', 'chat');
+        $validTabs = ['chat', 'events', 'members', 'claims'];
+        $activeTab = in_array($tab, $validTabs, true) ? $tab : 'chat';
+        $search = $this->queryString('q');
+        $searchTerm = $activeTab === 'chat' && $search !== '' ? $search : null;
+        $messagePage = null;
+        if ($activeTab === 'chat') {
+            $messagePage = $chatSvc->getRoomMessagePage($user['id'], $sid, null, $searchTerm);
+        } else {
+            $chatSvc->assertRoomAccess($user['id'], $sid);
+        }
 
         /** @var Society|null $society */
         $society = $this->em->find(Society::class, $sid);
@@ -85,18 +95,14 @@ final readonly class CommunityController extends Controller
             }
         }
 
-        $tab = $this->queryString('tab', 'chat');
-        $validTabs = ['chat', 'events', 'members', 'claims'];
-        $activeTab = in_array($tab, $validTabs, true) ? $tab : 'chat';
-        $messages = $activeTab === 'chat' ? $chatSvc->getRoomMessages($user['id'], $sid) : [];
-
         return $this->render('community/show', [
             'pageTitle'          => $society->getName() . ' Community — TARHub',
             'society'            => $society,
             'myMembership'       => $myMembership,
             'joinedSocieties'    => $joinedSocieties,
             'activeTab'          => $activeTab,
-            'messages'           => $messages,
+            'messagePage'        => $messagePage,
+            'searchTerm'         => $searchTerm,
             'events'             => $events,
             'members'            => $members,
             'budgets'            => $budgets,
@@ -113,8 +119,42 @@ final readonly class CommunityController extends Controller
     {
         $user = $this->requireUser();
         header('Cache-Control: private, no-store');
-        $messages = (new ChatService($this->em, $this->apiClient))->getRoomMessages($user['id'], (int) $societyId);
-        return $this->view->renderPartial('_component/community_chat_messages', ['messages' => $messages, 'viewerId' => $user['id']]);
+        $before = $this->queryString('before_id');
+        $after = $this->queryString('after_id');
+        $search = $this->queryString('q');
+        if ($after !== '' && ($before !== '' || $search !== '')) {
+            throw WebException::badRequest('Message polling cannot be combined with history search or pagination.');
+        }
+        $service = new ChatService($this->em, $this->apiClient);
+        if ($after !== '') {
+            $afterId = filter_var($after, FILTER_VALIDATE_INT);
+            if ($afterId === false || $afterId < 0) {
+                throw WebException::badRequest('Message polling cursor must be a non-negative integer.');
+            }
+            $messages = $service->getNewRoomMessages($user['id'], (int) $societyId, $afterId);
+            return $this->view->renderPartial('_component/community_chat_messages', [
+                'messages' => $messages,
+                'viewerId' => $user['id'],
+            ]);
+        }
+
+        $beforeId = null;
+        if ($before !== '') {
+            $beforeId = filter_var($before, FILTER_VALIDATE_INT);
+            if ($beforeId === false || $beforeId <= 0) {
+                throw WebException::badRequest('Message history cursor must be a positive integer.');
+            }
+        }
+        $searchTerm = $search === '' ? null : $search;
+        $page = $service->getRoomMessagePage($user['id'], (int) $societyId, $beforeId, $searchTerm);
+        return $this->view->renderPartial('_component/community_chat_page', [
+            'messages' => $page['messages'],
+            'hasOlder' => $page['hasOlder'],
+            'beforeId' => $page['beforeId'],
+            'societyId' => (int) $societyId,
+            'viewerId' => $user['id'],
+            'searchTerm' => $searchTerm,
+        ]);
     }
 
     #[Route('POST', '/community/{societyId}/chat', auth: true, csrf: true)]

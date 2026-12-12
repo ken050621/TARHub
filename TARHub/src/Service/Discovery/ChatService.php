@@ -20,6 +20,8 @@ use Doctrine\ORM\EntityManagerInterface;
 
 final readonly class ChatService
 {
+    private const MESSAGE_PAGE_SIZE = 50;
+
     public function __construct(
         private EntityManagerInterface $em,
         private InternalApiClient $apiClient,
@@ -62,14 +64,54 @@ final readonly class ChatService
     }
 
     /**
-     * @return list<ChatMessage>
+     * @return array{messages: list<ChatMessage>, hasOlder: bool, beforeId: ?int}
      */
-    public function getRoomMessages(int $userId, int $societyId): array
+    public function getRoomMessagePage(
+        int $userId,
+        int $societyId,
+        ?int $beforeId = null,
+        ?string $searchTerm = null,
+    ): array
     {
         $this->assertRoomAccess($userId, $societyId);
+        if ($beforeId !== null && $beforeId <= 0) {
+            throw WebException::badRequest('Message history cursor must be a positive ID.');
+        }
+        if ($searchTerm !== null && (
+            $searchTerm === ''
+            || !mb_check_encoding($searchTerm, 'UTF-8')
+            || mb_strlen($searchTerm, 'UTF-8') > 100
+        )) {
+            throw WebException::badRequest('Search must be 1 to 100 characters.');
+        }
+
         /** @var ChatMessageRepository $chatRepo */
         $chatRepo = $this->em->getRepository(ChatMessage::class);
-        return $chatRepo->findBySocietyRoom($societyId);
+        $rows = $beforeId === null
+            ? $chatRepo->findLatestForSociety($societyId, self::MESSAGE_PAGE_SIZE + 1, $searchTerm)
+            : $chatRepo->findBeforeForSociety($societyId, $beforeId, self::MESSAGE_PAGE_SIZE + 1, $searchTerm);
+        $hasOlder = count($rows) > self::MESSAGE_PAGE_SIZE;
+        $messages = array_slice($rows, 0, self::MESSAGE_PAGE_SIZE);
+        $messages = array_reverse($messages);
+
+        return [
+            'messages' => $messages,
+            'hasOlder' => $hasOlder,
+            'beforeId' => $messages !== [] ? (int) $messages[0]->getId() : null,
+        ];
+    }
+
+    /** @return list<ChatMessage> */
+    public function getNewRoomMessages(int $userId, int $societyId, int $afterId): array
+    {
+        $this->assertRoomAccess($userId, $societyId);
+        if ($afterId < 0) {
+            throw WebException::badRequest('Message polling cursor cannot be negative.');
+        }
+
+        /** @var ChatMessageRepository $chatRepo */
+        $chatRepo = $this->em->getRepository(ChatMessage::class);
+        return $chatRepo->findAfterForSociety($societyId, $afterId, self::MESSAGE_PAGE_SIZE);
     }
 
     public function postMessage(int $userId, int $societyId, string $body, bool $pin = false): ChatMessage

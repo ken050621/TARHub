@@ -4,8 +4,10 @@
  * Author: TARHub Team (Module 2)
  * @var callable(mixed): string $e
  * @var callable(): string $csrf
+ * @var \App\Core\View $view
  * @var \App\Entity\Auth\Society $society
- * @var list<\App\Entity\Discovery\ChatMessage> $messages
+ * @var array{messages: list<\App\Entity\Discovery\ChatMessage>, hasOlder: bool, beforeId: ?int}|null $messagePage
+ * @var string|null $searchTerm
  * @var array<string, mixed> $authUser
  * @var list<\App\Entity\Auth\SocietyMembership> $members
  */
@@ -23,8 +25,28 @@ $sid = (int) $society->getId();
 </div>
 
 <div class="comm-chat-card">
-    <div class="comm-chat-stream" data-chat-messages="/community/<?= $sid ?>/chat/messages">
-        <?php $viewerId = (int) $authUser['id']; require __DIR__ . '/community_chat_messages.php'; ?>
+    <form class="comm-chat-search" action="/community/<?= $sid ?>" method="GET" data-chat-search>
+        <input type="hidden" name="tab" value="chat">
+        <label for="chat-search">Search message history</label>
+        <div class="comm-chat-search-controls">
+            <input id="chat-search" name="q" class="input" type="search" maxlength="100" value="<?= $e($searchTerm ?? '') ?>" placeholder="Search messages..." autocomplete="off">
+            <button type="submit" class="btn btn-outline btn-sm">Search</button>
+            <button type="button" class="btn btn-outline btn-sm" data-chat-search-clear <?= $searchTerm === null ? 'hidden' : '' ?>>Clear</button>
+        </div>
+    </form>
+    <div class="comm-chat-stream" data-chat-messages="/community/<?= $sid ?>/chat/messages" data-chat-search-term="<?= $e($searchTerm ?? '') ?>">
+        <?php
+        $messagePage ??= ['messages' => [], 'hasOlder' => false, 'beforeId' => null];
+        echo $view->renderPartial('_component/community_chat_page', [
+            'messages' => $messagePage['messages'],
+            'hasOlder' => $messagePage['hasOlder'],
+            'beforeId' => $messagePage['beforeId'],
+            'societyId' => $sid,
+            'viewerId' => (int) $authUser['id'],
+            'searchTerm' => $searchTerm ?? null,
+        ]);
+        ?>
+        <p data-chat-history-status role="status" aria-live="polite" hidden></p>
     </div>
 
     <form action="/community/<?= $sid ?>/chat" method="POST" class="comm-chat-composer">
