@@ -18,7 +18,7 @@ require_once dirname(__DIR__) . '/_component/illustrations.php';
 
 <?php
 echo $view->renderPartial('_component/directory_rail', [
-    'railLabel' => 'Society categories', 'allLabel' => 'All societies', 'categories' => $categories,
+    'railLabel' => 'Society categories', 'allLabel' => 'All societies', 'allIcon' => 'all_societies', 'categories' => $categories,
     'selected' => $category, 'categoryUrl' => static fn ($name) => '/societies?' . http_build_query([
         'q' => $q, 'location' => $location, 'category' => $name,
     ]),

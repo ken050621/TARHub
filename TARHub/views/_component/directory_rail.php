@@ -1,5 +1,5 @@
 <?php
-$items = [[$allLabel, 'all', $categoryUrl(''), $selected === '']];
+$items = [[$allLabel, $allIcon ?? 'all', $categoryUrl(''), $selected === '']];
 foreach ($categories as $categoryEntity) {
     $name = $categoryEntity->getName();
     if (in_array(strtolower($name), ['career', 'cultural', 'sports', 'design'], true)) {
