@@ -1,4 +1,4 @@
-# TARHub v2 — System Requirements, 5-Module Architecture & File Mapping Specification
+# TARHub — System Requirements, 5-Module Architecture & File Mapping Specification
 
 **Course:** BMIT3173 Integrative Programming (Assignment 202609)  
 **Target Organization:** Tunku Abdul Rahman University of Management and Technology (TAR UMT)  
