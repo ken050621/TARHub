@@ -235,7 +235,7 @@
 .cat-illust-title { font-family: var(--font-display); font-weight: 700; font-size: 0.92rem; line-height: 1.25; }
 .cat-illust-art { align-self: flex-end; margin-top: auto; }
 .illust-art { display: block; object-fit: contain; mix-blend-mode: multiply; user-select: none; }
-.illust-cat { width: 46px; height: 46px; transition: transform 0.18s var(--ease-out); }
+.illust-cat { width: 52px; height: 52px; transition: transform 0.18s var(--ease-out); }
 .illust-step { width: 68px; height: 68px; border-radius: 12px; }
 .illust-empty { width: 116px; height: 116px; border-radius: 14px; }
 

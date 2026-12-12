@@ -97,17 +97,17 @@ foreach ($categories as $cat) {
     <nav class="cat-rail" aria-label="Event categories" data-cat-rail>
         <a class="cat-rail-item <?= $activeCategory === '' && $scope === '' ? 'active' : '' ?>"
            href="<?= $e($buildUrl(['category' => '', 'scope' => ''])) ?>">
-            <img class="cat-rail-icon" src="<?= $e(tarhub_category_icon('all')) ?>" alt="" width="34" height="34">
+            <img class="cat-rail-icon" src="<?= $e(tarhub_category_icon('all')) ?>" alt="" width="40" height="40">
             <span>All events</span>
         </a>
         <a class="cat-rail-item" href="/societies">
-            <img class="cat-rail-icon" src="<?= $e(tarhub_category_icon('new_groups')) ?>" alt="" width="34" height="34">
+            <img class="cat-rail-icon" src="<?= $e(tarhub_category_icon('new_groups')) ?>" alt="" width="40" height="40">
             <span>New Societies</span>
         </a>
         <?php if ($authUser !== null): ?>
             <a class="cat-rail-item <?= $scope === 'my_societies' ? 'active' : '' ?>"
                href="<?= $e($buildUrl(['scope' => 'my_societies', 'category' => ''])) ?>">
-                <img class="cat-rail-icon" src="<?= $e(tarhub_category_icon('from_your_groups')) ?>" alt="" width="34" height="34">
+                <img class="cat-rail-icon" src="<?= $e(tarhub_category_icon('from_your_groups')) ?>" alt="" width="40" height="40">
                 <span>From your Societies</span>
             </a>
         <?php endif; ?>
@@ -117,7 +117,7 @@ foreach ($categories as $cat) {
         ?>
             <a class="cat-rail-item <?= $isSel ? 'active' : '' ?>"
                href="<?= $e($buildUrl(['category' => $cat->getName(), 'scope' => ''])) ?>">
-                <img class="cat-rail-icon" src="<?= $e(tarhub_category_icon($cat->getName())) ?>" alt="" width="34" height="34" loading="lazy">
+                <img class="cat-rail-icon" src="<?= $e(tarhub_category_icon($cat->getName())) ?>" alt="" width="40" height="40" loading="lazy">
                 <span><?= $e($cat->getName()) ?></span>
             </a>
         <?php endforeach; ?>

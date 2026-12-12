@@ -65,7 +65,7 @@ if (!function_exists('tarhub_category_illust')) {
         $accent = $accents[$key] ?? '#335C9E';
         return [
             'accent' => $accent,
-            'svg'    => '<img class="illust-art illust-cat" src="' . $src . '" alt="" width="56" height="56" loading="lazy" decoding="async">',
+            'svg'    => '<img class="illust-art illust-cat" src="' . $src . '" alt="" width="52" height="52" loading="lazy" decoding="async">',
         ];
     }
 }

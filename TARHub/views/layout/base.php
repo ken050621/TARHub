@@ -29,7 +29,7 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
     <link rel="stylesheet" href="/static/styles/reset.css">
     <link rel="stylesheet" href="/static/styles/layout.css">
     <link rel="stylesheet" href="/static/styles/search.css">
-    <link rel="stylesheet" href="/static/styles/discover.css">
+    <link rel="stylesheet" href="/static/styles/discover.css?v=2">
     <link rel="stylesheet" href="/static/styles/wizard.css">
     <link rel="stylesheet" href="/static/styles/auth.css">
     <link rel="stylesheet" href="/static/styles/portal.css?v=2">
@@ -37,7 +37,7 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
     <link rel="stylesheet" href="/static/styles/scanner.css?v=2">
     <link rel="stylesheet" href="/static/styles/scanner-hub.css?v=1">
     <link rel="stylesheet" href="/static/styles/ticketing.css?v=2">
-    <link rel="stylesheet" href="/static/styles/components.css">
+    <link rel="stylesheet" href="/static/styles/components.css?v=2">
     <script src="/static/js/app.js?v=2" defer></script>
     <script src="/static/js/search.js?v=2" defer></script>
     <script src="/static/js/portal.js?v=3" defer></script>
