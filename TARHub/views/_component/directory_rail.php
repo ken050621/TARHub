@@ -16,7 +16,7 @@ foreach ($categories as $categoryEntity) {
     <nav class="cat-rail" aria-label="<?= $e($railLabel) ?>" data-cat-rail>
         <?php foreach ($items as [$label, $icon, $url, $active]): ?>
             <a class="cat-rail-item <?= $active ? 'active' : '' ?>" href="<?= $e($url) ?>" <?= $active ? 'aria-current="true"' : '' ?>>
-                <img class="cat-rail-icon" src="<?= $e(tarhub_category_icon($icon)) ?>" alt="" width="40" height="40">
+                <img class="cat-rail-icon" src="<?= $e(tarhub_category_icon($icon)) ?>" alt="" width="46" height="46">
                 <span><?= $e($label) ?></span>
             </a>
         <?php endforeach; ?>
