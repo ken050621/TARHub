@@ -4,10 +4,10 @@
 /** @var callable(): string $csrf */
 /** @var array<string, mixed>|null $authUser */
 /** @var int|null $managedSocietiesCount */
-/** @var int|null $pendingProposalsCount */
+/** @var int|null $unreadCount */
 require_once __DIR__ . '/icons.php';
 $managedCount = (int) ($managedSocietiesCount ?? 0);
-$pendingCount = (int) ($pendingProposalsCount ?? 0);
+$unread = (int) ($unreadCount ?? 0);
 ?>
 <header class="topbar" data-header-mode="app">
     <div class="container topbar-inner">
@@ -118,14 +118,6 @@ $pendingCount = (int) ($pendingProposalsCount ?? 0);
                     <span>Start a Society</span>
                 </a>
 
-                <?php if ($pendingCount > 0): ?>
-                    <a class="nav-proposal-btn<?= $isActive('/societies/proposals') ?>" href="/societies/proposals" data-nav-prefix="/societies/proposals">
-                        <span class="nav-status-dot"></span>
-                        <span>Proposals</span>
-                        <span class="nav-proposal-count"><?= $pendingCount ?></span>
-                    </a>
-                <?php endif; ?>
-
                 <?php if ($managedCount > 0): ?>
                     <a class="nav-manage-btn<?= $isActive('/manage') ?>" href="/manage" data-nav-prefix="/manage">
                         <?= tarhub_icon('building', 'icon icon-sm') ?>
@@ -136,8 +128,9 @@ $pendingCount = (int) ($pendingProposalsCount ?? 0);
                     </a>
                 <?php endif; ?>
 
-                <a class="nav-icon-btn<?= $isActive('/notifications') ?>" href="/notifications" data-nav-prefix="/notifications" title="Notifications" aria-label="Notifications">
+                <a class="nav-icon-btn<?= $isActive('/notifications') ?>" href="/notifications" data-nav-prefix="/notifications" data-notification-bell aria-label="<?= $unread ? "Notifications, $unread unread" : 'Notifications' ?>">
                     <?= tarhub_icon('bell') ?>
+                    <span class="bell-count" aria-hidden="true" <?= $unread ? '' : 'hidden' ?>><?= $unread > 99 ? '99+' : $unread ?></span>
                 </a>
 
                 <div class="avatar-menu">

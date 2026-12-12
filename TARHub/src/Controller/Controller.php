@@ -16,7 +16,7 @@ use App\Exception\WebException;
 use App\Repository\ExpenseClaimRepository;
 use App\Repository\SocietyAccountRepository;
 use App\Repository\SocietyMembershipRepository;
-use App\Repository\SocietyRepository;
+use App\Entity\Discovery\Notification;
 use App\Security\SessionManager;
 use App\Service\Auth\SocietyService;
 use App\Utils\MoneyMath;
@@ -40,21 +40,26 @@ abstract readonly class Controller
      */
     protected function render(string $template, array $data = [], ?string $layout = 'layout/base'): string
     {
-        if (!array_key_exists('managedSocietiesCount', $data) || !array_key_exists('pendingProposalsCount', $data)) {
+        if (!array_key_exists('managedSocietiesCount', $data) || !array_key_exists('unreadCount', $data)) {
             $user = SessionManager::user();
             if ($user !== null) {
                 /** @var SocietyMembershipRepository $memRepo */
                 $memRepo = $this->em->getRepository(SocietyMembership::class);
-                /** @var SocietyRepository $socRepo */
-                $socRepo = $this->em->getRepository(Society::class);
                 $data['managedSocietiesCount'] = count($memRepo->findApprovedSocietiesForUser($user['id'], true));
-                $data['pendingProposalsCount'] = count($socRepo->findPendingDraftsByOwner($user['id']));
+                $data['unreadCount'] = $this->unreadCount($user['id']);
             } else {
                 $data['managedSocietiesCount'] = 0;
-                $data['pendingProposalsCount'] = 0;
+                $data['unreadCount'] = 0;
             }
         }
         return $this->view->render($template, $data, $layout);
+    }
+
+    protected function unreadCount(int $userId): int
+    {
+        return $this->em->getRepository(Notification::class)->count([
+            'recipient' => $userId, 'channel' => 'in_app', 'isRead' => false,
+        ]);
     }
 
     protected function redirect(string $url): null

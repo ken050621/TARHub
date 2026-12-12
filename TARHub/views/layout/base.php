@@ -10,7 +10,7 @@
 /** @var bool|null $wizardLayout */
 /** @var string|null $authPage */
 /** @var int|null $managedSocietiesCount */
-/** @var int|null $pendingProposalsCount */
+/** @var int|null $unreadCount */
 require_once dirname(__DIR__) . '/_component/icons.php';
 $isAuthLayout = (bool) ($authLayout ?? false);
 $isWizardLayout = (bool) ($wizardLayout ?? false);
@@ -28,6 +28,7 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
     <link rel="stylesheet" href="/static/styles/tokens.css">
     <link rel="stylesheet" href="/static/styles/reset.css">
     <link rel="stylesheet" href="/static/styles/layout.css">
+    <link rel="stylesheet" href="/static/styles/notification-bell.css">
     <link rel="stylesheet" href="/static/styles/search.css">
     <link rel="stylesheet" href="/static/styles/discover.css?v=2">
     <link rel="stylesheet" href="/static/styles/wizard.css">
@@ -40,13 +41,14 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
     <link rel="stylesheet" href="/static/styles/components.css?v=3">
     <link rel="stylesheet" href="/static/styles/flash.css?v=6">
     <script src="/static/js/flash.js?v=5" defer></script>
+    <script src="/static/js/notification-bell.js" defer></script>
     <script src="/static/js/app.js?v=3" defer></script>
     <script src="/static/js/search.js?v=2" defer></script>
     <script src="/static/js/portal.js?v=3" defer></script>
     <script src="/static/js/vendor/jsqr.js" defer></script>
     <script src="/static/js/scanner.js?v=1" defer></script>
     <script src="/static/js/ticketing.js?v=2" defer></script>
-    <script src="/static/js/ajax.js?v=4" defer></script>
+    <script src="/static/js/ajax.js?v=5" defer></script>
 </head>
 <body>
     <?php if ($isAuthLayout): ?>
@@ -86,7 +88,7 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
         <?= $view->renderPartial('_component/navbar', [
             'authUser'              => $authUser,
             'managedSocietiesCount' => (int) ($managedSocietiesCount ?? 0),
-            'pendingProposalsCount' => (int) ($pendingProposalsCount ?? 0),
+            'unreadCount' => (int) ($unreadCount ?? 0),
         ]) ?>
     <?php endif; ?>
     <div class="sr-only" role="status" aria-atomic="true" data-flash-status></div>

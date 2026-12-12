@@ -211,15 +211,26 @@ final readonly class DiscoveryController extends Controller
         return $this->redirect('/events/' . (int) $id);
     }
 
+    #[Route('GET', '/notifications/unread-count', auth: true)]
+    public function notificationCount(): string
+    {
+        header('Cache-Control: no-store');
+        return $this->jsonResponse(['count' => $this->unreadCount($this->requireUser()['id'])]);
+    }
+
     #[Route('GET', '/notifications', auth: true)]
     public function notifications(): string
     {
         $user = $this->requireUser();
         $list = $this->em->getRepository(Notification::class)->findBy(
             ['recipient' => $user['id'], 'channel' => 'in_app'],
-            ['createdAt' => 'DESC'],
+            ['isRead' => 'ASC', 'createdAt' => 'DESC', 'id' => 'DESC'],
             30
         );
+        foreach ($list as $notification) {
+            $notification->markRead();
+        }
+        $this->em->flush();
         return $this->render('discovery/notifications', [
             'pageTitle'     => 'Notifications — TARHub',
             'notifications' => $list,

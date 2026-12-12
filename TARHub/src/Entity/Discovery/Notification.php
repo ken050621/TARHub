@@ -55,6 +55,7 @@ class Notification
     public function getChannel(): string { return $this->channel; }
     public function getTitle(): string { return $this->title; }
     public function getMessage(): string { return $this->message; }
+    public function markRead(): void { $this->isRead = true; }
     public function isRead(): bool { return $this->isRead; }
     public function getCreatedAt(): DateTimeImmutable { return $this->createdAt; }
 }

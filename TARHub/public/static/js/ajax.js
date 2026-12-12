@@ -392,6 +392,9 @@
             curHeader.replaceWith(nextHeader);
             window.tarhubBindHeader?.();
         }
+        const nextBell = nextHeader?.querySelector('[data-notification-bell]');
+        const currentBell = document.querySelector('[data-notification-bell]');
+        if (nextBell && currentBell && nextBell !== currentBell) currentBell.replaceWith(nextBell);
         const nextFooter = doc.querySelector('footer');
         const curFooter = document.querySelector('footer');
         if (modeChanged && nextFooter && curFooter) {

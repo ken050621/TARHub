@@ -125,7 +125,7 @@ flowchart TD
     - **Society Events** (`?tab=events`): All published `Public` & `Members Only` events hosted by the society with `View & RSVP →`.
     - **Members Directory** (`?tab=members`): Approved members list with role pills (`Society Owner`, `Co-Organizer`, `Member`) and live client-side search.
     - **Expense Claims** (`?tab=claims`): Integrates Module 5's member-only claim submission modal and 2-pane status tracker.
-  - **FR-M2-05 (Event Q&A, Verified Reviews & Notifications):** Event Q&A discussion (auto-locked at `end_time + 24h`), QR-verified post-event star ratings & reviews (verified via Module 4 API), and in-app Notifications center (`/notifications`).
+  - **FR-M2-05 (Event Q&A, Verified Reviews & Notifications):** Event Q&A discussion (auto-locked at `end_time + 24h`), QR-verified post-event star ratings & reviews (verified via Module 4 API), and in-app Notifications center (`/notifications`). The header bell displays the unread in-app count and refreshes while the page is open. Opening the center marks displayed updates as read. My Society Proposals is available in the account dropdown.
 - **ORM Entity Classes (Object References):** `Category`, `Bookmark` (`user: User`, `event: Event`), `ChatMessage` (`society: Society`, `sender: User`), `EventComment` (`event: Event`, `author: User`), `EventReview` (`event: Event`, `reviewer: User`), `EventPhoto` (`event: Event`, `uploader: User`), `Notification` (`recipient: User`).
 - **Unique Design Pattern — Observer:** `NotificationDispatcher` (Subject) notifies attached `InAppNotificationObserver` and `EmailOutboxObserver` whenever `POST /api/v1/notifications/dispatch` is invoked.
 - **Software Security (2 Unique Mitigations):**

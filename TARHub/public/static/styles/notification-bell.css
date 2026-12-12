@@ -1,0 +1,15 @@
+[data-notification-bell] { position: relative; }
+[data-notification-bell]:has(.bell-count:not([hidden])) { background: var(--brand-primary-soft); color: var(--brand-primary-hover); }
+.bell-count {
+    position: absolute;
+    top: -3px;
+    right: -5px;
+    min-width: 18px;
+    padding: 1px 4px;
+    border: 2px solid var(--bg-card);
+    border-radius: var(--radius-pill);
+    background: var(--brand-primary-hover);
+    color: white;
+    font: 700 11px/14px var(--font-sans);
+    text-align: center;
+}
