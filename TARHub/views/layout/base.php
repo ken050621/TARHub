@@ -37,8 +37,10 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
     <link rel="stylesheet" href="/static/styles/scanner.css?v=2">
     <link rel="stylesheet" href="/static/styles/scanner-hub.css?v=1">
     <link rel="stylesheet" href="/static/styles/ticketing.css?v=2">
-    <link rel="stylesheet" href="/static/styles/components.css?v=2">
-    <script src="/static/js/app.js?v=2" defer></script>
+    <link rel="stylesheet" href="/static/styles/components.css?v=3">
+    <link rel="stylesheet" href="/static/styles/flash.css">
+    <script src="/static/js/flash.js" defer></script>
+    <script src="/static/js/app.js?v=3" defer></script>
     <script src="/static/js/search.js?v=2" defer></script>
     <script src="/static/js/portal.js?v=3" defer></script>
     <script src="/static/js/vendor/jsqr.js" defer></script>
@@ -87,7 +89,9 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
             'pendingProposalsCount' => (int) ($pendingProposalsCount ?? 0),
         ]) ?>
     <?php endif; ?>
-    <main class="page-main">
+    <div class="sr-only" role="status" aria-atomic="true" data-flash-status></div>
+    <div class="sr-only" role="alert" aria-atomic="true" data-flash-alert></div>
+    <main class="page-main" tabindex="-1">
         <div class="container">
             <?= $view->renderPartial('_component/flash', ['flashes' => $flashes]) ?>
             <?= $content ?>

@@ -17,23 +17,6 @@ const tarhubBindHeader = () => {
     window.tarhubBindSearch?.();
 };
 
-const tarhubBindFlashBanners = () => {
-    document.querySelectorAll('.flash[data-flash]').forEach((flash) => {
-        if (flash.dataset.bound) return;
-        flash.dataset.bound = '1';
-
-        const dismiss = () => {
-            if (!flash.isConnected || flash.dataset.dismissed) return;
-            flash.dataset.dismissed = '1';
-            flash.classList.add('is-dismissing');
-            window.setTimeout(() => flash.remove(), 180);
-        };
-
-        flash.querySelector('[data-flash-dismiss]')?.addEventListener('click', dismiss);
-        window.setTimeout(dismiss, 5000);
-    });
-};
-
 const tarhubSetAdminTab = (selected, remember = false) => {
     const root = document.querySelector('[data-admin-console]');
     if (!root) return;
@@ -107,7 +90,7 @@ const tarhubBindAdminConsole = () => {
 };
 
 const tarhubBindPage = () => {
-    tarhubBindFlashBanners();
+    window.tarhubBindFlashes?.();
     tarhubBindAdminConsole();
 
     document.querySelectorAll('[data-demo-email]').forEach((btn) => {
