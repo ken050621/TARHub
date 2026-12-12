@@ -15,10 +15,7 @@ require_once __DIR__ . '/icons.php';
         ?>
             <div class="flash flash-<?= $e($tone) ?>" data-flash="<?= $e($tone) ?>">
                 <span class="flash-icon"><?= tarhub_icon($icon) ?></span>
-                <div class="flash-content" data-flash-content>
-                    <strong class="flash-label"><?= $e($label) ?></strong>
-                    <p class="flash-message"><?= $e($flash['message']) ?></p>
-                </div>
+                <p class="flash-message" data-flash-content><span class="sr-only"><?= $e($label) ?>. </span><?= $e($flash['message']) ?></p>
                 <button type="button" class="flash-dismiss" data-flash-dismiss aria-label="Dismiss <?= $e(strtolower($label)) ?> message" hidden>
                     <?= tarhub_icon('close') ?>
                 </button>

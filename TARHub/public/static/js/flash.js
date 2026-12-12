@@ -18,7 +18,7 @@
         requestAnimationFrame(() => {
             region.textContent = messages
                 .filter((flash) => flash.isConnected)
-                .map((flash) => flash.querySelector('[data-flash-content]').innerText.trim())
+                .map((flash) => flash.querySelector('[data-flash-content]').textContent.trim())
                 .join('\n');
         });
     };
