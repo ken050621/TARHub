@@ -51,23 +51,23 @@
     position: relative;
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: 34px;
     border-radius: var(--radius-md);
     border: 1px solid var(--border-strong);
     background: var(--bg-card);
     color: var(--ink-secondary);
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     font-weight: 600;
 }
 .filter-select-pill > .icon {
     position: absolute;
-    left: 12px;
+    left: 9px;
     pointer-events: none;
 }
 .filter-select-pill select {
     width: 100%;
-    min-height: 44px;
-    padding-inline: 36px 10px;
+    min-height: 34px;
+    padding-inline: 30px 8px;
     border: 0;
     border-radius: inherit;
     background: transparent;
@@ -85,7 +85,7 @@
 }
 @supports (appearance: base-select) {
     .filter-select-pill select, .filter-select-pill select::picker(select) { appearance: base-select; }
-    .filter-select-pill select { align-items: center; gap: 12px; }
+    .filter-select-pill select { align-items: center; gap: 8px; }
     .filter-select-pill select::picker-icon { font-size: 0.75rem; }
     .filter-select-pill select:open::picker-icon { rotate: 180deg; }
     .filter-select-pill select::picker(select) {
