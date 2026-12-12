@@ -41,6 +41,32 @@ final readonly class BudgetAllocationService
         return $acc;
     }
 
+    public function updateSemesterPoolCap(int $accountId, string $rawCap): SocietyAccount
+    {
+        $cap = MoneyMath::normalize($rawCap);
+        if (MoneyMath::cmp($cap, '0.00') <= 0) {
+            throw WebException::unprocessable('Semester pool cap must be greater than RM 0.00.');
+        }
+
+        return $this->em->wrapInTransaction(function () use ($accountId, $cap): SocietyAccount {
+            /** @var SocietyAccountRepository $accRepo */
+            $accRepo = $this->em->getRepository(SocietyAccount::class);
+            $acc = $accRepo->findForUpdate($accountId);
+            if ($acc === null) {
+                throw WebException::notFound('Society treasury account not found.');
+            }
+            /** @var EventBudgetRepository $budgetRepo */
+            $budgetRepo = $this->em->getRepository(EventBudget::class);
+            $reserved = $budgetRepo->sumReservedCeilings($acc);
+            if (MoneyMath::cmp($cap, $reserved) < 0) {
+                throw WebException::conflict("Semester pool cap (RM {$cap}) cannot be below reserved event budgets (RM {$reserved}).");
+            }
+            $acc->setSemesterPoolCap($cap);
+            $this->em->flush();
+            return $acc;
+        });
+    }
+
     /**
      * @return array{societyId: int, semesterPoolCap: string, allocatedTotal: string, remainingPool: string}
      */
@@ -137,6 +163,12 @@ final readonly class BudgetAllocationService
             if (MoneyMath::cmp($ceiling, $committed) < 0) {
                 throw WebException::conflict("Ceiling (RM {$ceiling}) cannot be below committed spend (RM {$committed}).");
             }
+            if ($existing !== null) {
+                $lineSum = $this->sumLineItemAllocations($existing);
+                if (MoneyMath::cmp($ceiling, $lineSum) < 0) {
+                    throw WebException::conflict("Ceiling (RM {$ceiling}) cannot be below existing category allocations (RM {$lineSum}).");
+                }
+            }
 
             if ($existing === null) {
                 $existing = new EventBudget($account, $event, $ceiling);
@@ -151,23 +183,37 @@ final readonly class BudgetAllocationService
         });
     }
 
-    public function addLineItem(int $budgetId, string $categoryName, string $amount): BudgetLineItem
+    public function addLineItem(int $budgetId, string $categoryName, string $amount, ?int $expectedSocietyId = null): BudgetLineItem
     {
+        $cat = trim($categoryName);
+        if ($cat === '' || mb_strlen($cat, 'UTF-8') > 80) {
+            throw WebException::unprocessable('Category name must be between 1 and 80 characters.');
+        }
         $cleanAmt = MoneyMath::normalize($amount);
-        return $this->em->wrapInTransaction(function () use ($budgetId, $categoryName, $cleanAmt): BudgetLineItem {
+        if (MoneyMath::cmp($cleanAmt, '0.00') <= 0) {
+            throw WebException::unprocessable('Line item allocation must be greater than RM 0.00.');
+        }
+
+        return $this->em->wrapInTransaction(function () use ($budgetId, $cat, $cleanAmt, $expectedSocietyId): BudgetLineItem {
             /** @var EventBudgetRepository $budgetRepo */
             $budgetRepo = $this->em->getRepository(EventBudget::class);
             $budget = $budgetRepo->findForUpdate($budgetId);
             if ($budget === null) {
                 throw WebException::notFound('Event budget not found.');
             }
+            if ($expectedSocietyId !== null && (int) $budget->getSocietyAccount()->getSociety()->getId() !== $expectedSocietyId) {
+                throw WebException::forbidden('Cross-society budget modification is forbidden.');
+            }
+            if ($budget->getStatus() === 'released') {
+                throw WebException::conflict('Cannot add line items to a released event budget.');
+            }
 
             /** @var list<BudgetLineItem> $lines */
             $lines = $this->em->getRepository(BudgetLineItem::class)->findBy(['eventBudget' => $budget]);
             $sum = '0.00';
             foreach ($lines as $l) {
-                if (strcasecmp($l->getCategoryName(), trim($categoryName)) === 0) {
-                    throw WebException::conflict("Line item category '{$categoryName}' already exists.");
+                if (strcasecmp($l->getCategoryName(), $cat) === 0) {
+                    throw WebException::conflict("Line item category '{$cat}' already exists.");
                 }
                 $sum = MoneyMath::add($sum, $l->getAllocatedAmount());
             }
@@ -176,11 +222,22 @@ final readonly class BudgetAllocationService
                 throw WebException::conflict('Line item total exceeds parent event budget ceiling.');
             }
 
-            $item = new BudgetLineItem($budget, $categoryName, $cleanAmt);
+            $item = new BudgetLineItem($budget, $cat, $cleanAmt);
             $this->em->persist($item);
             $this->em->flush();
             return $item;
         });
+    }
+
+    private function sumLineItemAllocations(EventBudget $budget): string
+    {
+        /** @var list<BudgetLineItem> $lines */
+        $lines = $this->em->getRepository(BudgetLineItem::class)->findBy(['eventBudget' => $budget]);
+        $sum = '0.00';
+        foreach ($lines as $l) {
+            $sum = MoneyMath::add($sum, $l->getAllocatedAmount());
+        }
+        return $sum;
     }
 
     /**

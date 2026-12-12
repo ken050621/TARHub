@@ -43,6 +43,9 @@ class ReconciliationSignoff
     #[ORM\Column(name: 'admin_signed_at', type: 'datetime_immutable', nullable: true)]
     private ?DateTimeImmutable $adminSignedAt = null;
 
+    #[ORM\Column(name: 'snapshot_hash', type: 'string', length: 64, nullable: true)]
+    private ?string $snapshotHash = null;
+
     public function __construct(SocietyAccount $societyAccount, ?EventBudget $eventBudget = null)
     {
         $this->societyAccount = $societyAccount;
@@ -53,8 +56,16 @@ class ReconciliationSignoff
     public function getSocietyAccount(): SocietyAccount { return $this->societyAccount; }
     public function getOwnerSigner(): ?User { return $this->ownerSigner; }
     public function getOwnerSignedAt(): ?DateTimeImmutable { return $this->ownerSignedAt; }
-    public function signOwner(User $owner, DateTimeImmutable $at): void { $this->ownerSigner = $owner; $this->ownerSignedAt = $at; }
+    public function signOwner(User $owner, DateTimeImmutable $at, ?string $snapshotHash = null): void
+    {
+        $this->ownerSigner = $owner;
+        $this->ownerSignedAt = $at;
+        $this->snapshotHash = $snapshotHash;
+        $this->adminSigner = null;
+        $this->adminSignedAt = null;
+    }
     public function getAdminSigner(): ?User { return $this->adminSigner; }
     public function getAdminSignedAt(): ?DateTimeImmutable { return $this->adminSignedAt; }
     public function signAdmin(User $admin, DateTimeImmutable $at): void { $this->adminSigner = $admin; $this->adminSignedAt = $at; }
+    public function getSnapshotHash(): ?string { return $this->snapshotHash; }
 }

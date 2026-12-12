@@ -73,11 +73,11 @@ foreach ($sponsorships as $sp) {
                     <tr style="border-top:1px solid var(--border-subtle);">
                         <td style="padding:12px 16px;">
                             <strong><?= $e($sp->getSponsorName()) ?></strong>
-                            <div class="mono muted" style="font-size:0.72rem;">SPN-<?= date('Y') ?>-<?= str_pad((string) $spId, 4, '0', STR_PAD_LEFT) ?></div>
+                            <div class="mono muted" style="font-size:0.72rem;"><?= $e($sp->getSponsorCode()) ?></div>
                         </td>
                         <td style="padding:12px;"><span class="badge"><?= $e(strtoupper($sp->getSponsorshipType())) ?></span></td>
                         <td style="padding:12px;">
-                            <span class="kpi-pill <?= $sp->getStatus() === 'fulfilled' ? 'green' : 'amber' ?>"><?= $e(ucfirst($sp->getStatus())) ?></span>
+                            <span class="kpi-pill <?= in_array($sp->getStatus(), ['paid', 'fulfilled'], true) ? 'green' : 'amber' ?>"><?= $e(ucfirst($sp->getStatus())) ?></span>
                         </td>
                         <td style="padding:12px;" class="mono">
                             <strong>RM <?= $e(number_format((float) $sp->getPledgedAmount(), 2)) ?></strong>
@@ -115,8 +115,8 @@ foreach ($sponsorships as $sp) {
         </div>
         <div class="p-modal-body">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-                <span class="mono muted" style="font-size:0.8rem;">Reference: SPN-<?= date('Y') ?>-<?= str_pad((string) $spId, 4, '0', STR_PAD_LEFT) ?></span>
-                <span class="kpi-pill <?= $sp->getStatus() === 'fulfilled' ? 'green' : 'amber' ?>"><?= $e(ucfirst($sp->getStatus())) ?></span>
+                <span class="mono muted" style="font-size:0.8rem;">Reference: <?= $e($sp->getSponsorCode()) ?></span>
+                <span class="kpi-pill <?= in_array($sp->getStatus(), ['paid', 'fulfilled'], true) ? 'green' : 'amber' ?>"><?= $e(ucfirst($sp->getStatus())) ?></span>
             </div>
 
             <div class="grid-2" style="gap:10px;margin-bottom:14px;">

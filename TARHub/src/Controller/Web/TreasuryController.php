@@ -128,7 +128,7 @@ final readonly class TreasuryController extends Controller
         $sid = (int) $societyId;
         (new SocietyService($this->em))->assertOrganizer($user['id'], $sid);
         try {
-            (new BudgetAllocationService($this->em))->addLineItem((int) $budgetId, $this->postString('category_name'), $this->postString('allocated_amount'));
+            (new BudgetAllocationService($this->em))->addLineItem((int) $budgetId, $this->postString('category_name'), $this->postString('allocated_amount'), $sid);
             SessionManager::flash('success', 'Expense category line item added.');
         } catch (WebException $e) {
             SessionManager::flash('error', $e->getMessage());
@@ -142,7 +142,7 @@ final readonly class TreasuryController extends Controller
         $user = $this->requireUser();
         $sid = (int) $societyId;
         try {
-            $bank = $this->makeSponsorshipService()->decryptClaimPayout((int) $id, $user['id']);
+            $bank = $this->makeSponsorshipService()->decryptClaimPayout((int) $id, $user['id'], $sid);
             if ($this->isAjaxRequest()) {
                 return $this->jsonResponse(['ok' => true, 'payoutBank' => $bank]);
             }
@@ -179,7 +179,7 @@ final readonly class TreasuryController extends Controller
         $sid = (int) $societyId;
         (new SocietyService($this->em))->assertOrganizer($user['id'], $sid);
         try {
-            $this->makeSponsorshipService()->logSponsorshipTranche((int) $id, $this->postString('amount'), $user['id']);
+            $this->makeSponsorshipService()->logSponsorshipTranche((int) $id, $this->postString('amount'), $user['id'], $sid);
             SessionManager::flash('success', 'Cash tranche logged to treasury_transactions.');
         } catch (WebException $e) {
             SessionManager::flash('error', $e->getMessage());
@@ -193,7 +193,7 @@ final readonly class TreasuryController extends Controller
         $user = $this->requireUser();
         $sid = (int) $societyId;
         try {
-            $plain = $this->makeSponsorshipService()->decryptSponsorship((int) $id, $user['id']);
+            $plain = $this->makeSponsorshipService()->decryptSponsorship((int) $id, $user['id'], $sid);
             if ($this->isAjaxRequest()) {
                 return $this->jsonResponse([
                     'ok'          => true,
@@ -216,10 +216,11 @@ final readonly class TreasuryController extends Controller
     {
         $user = $this->requireUser();
         $sid = (int) $societyId;
+        (new SocietyService($this->em))->assertOrganizer($user['id'], $sid);
         try {
             $dto = SubmitClaimRequestDTO::fromPost($_POST, $user['id']);
             $receiptDir = dirname(__DIR__, 3) . '/storage/receipts';
-            $this->makeSponsorshipService()->submitClaim($dto, $_FILES['receipt'] ?? null, $receiptDir);
+            $this->makeSponsorshipService()->submitClaim($dto, $_FILES['receipt'] ?? null, $receiptDir, $sid);
             SessionManager::flash('success', 'Post-event claim submitted.');
         } catch (WebException $e) {
             SessionManager::flash('error', $e->getMessage());
@@ -235,7 +236,7 @@ final readonly class TreasuryController extends Controller
         (new SocietyService($this->em))->assertOrganizer($user['id'], $sid);
         try {
             $receiptDir = dirname(__DIR__, 3) . '/storage/receipts';
-            $this->makeSponsorshipService()->attachReceipt((int) $id, $user['id'], $_FILES['receipt'] ?? [], $receiptDir);
+            $this->makeSponsorshipService()->attachReceipt((int) $id, $user['id'], $_FILES['receipt'] ?? [], $receiptDir, $sid);
             SessionManager::flash('success', 'Additional verified receipt attached.');
         } catch (WebException $e) {
             SessionManager::flash('error', $e->getMessage());
@@ -250,7 +251,7 @@ final readonly class TreasuryController extends Controller
         $sid = (int) $societyId;
         (new SocietyService($this->em))->assertOrganizer($user['id'], $sid);
         try {
-            $this->makeSponsorshipService()->transitionClaim((int) $id, $this->postString('target_status'), $user['id'], $this->postString('remarks'));
+            $this->makeSponsorshipService()->transitionClaim((int) $id, $this->postString('target_status'), $user['id'], $this->postString('remarks'), $sid);
             SessionManager::flash('success', 'Claim state transitioned and audit history recorded.');
         } catch (WebException $e) {
             SessionManager::flash('error', $e->getMessage());
@@ -295,14 +296,16 @@ final readonly class TreasuryController extends Controller
         if ($user['account_role'] !== 'admin') {
             (new SocietyService($this->em))->assertOrganizer($user['id'], $sid);
         }
-        $metrics = (new TreasuryLedgerService($this->em, $this->apiClient))->getDashboardMetrics($sid);
+        $eventId = $this->queryInt('event_id');
+        $rows = (new TreasuryLedgerService($this->em, $this->apiClient))->getLedgerTransactions($sid, $eventId > 0 ? $eventId : null);
+        $suffix = $eventId > 0 ? "_event_{$eventId}" : '';
 
         header('Content-Type: text/csv; charset=utf-8');
-        header('Content-Disposition: attachment; filename="treasury_ledger_society_' . $sid . '.csv"');
+        header('Content-Disposition: attachment; filename="treasury_ledger_society_' . $sid . $suffix . '.csv"');
         $out = fopen('php://output', 'w');
         if ($out !== false) {
-            fputcsv($out, ['Date', 'Type', 'Account', 'Direction', 'Amount (RM)', 'Description']);
-            foreach ($metrics['recentLedger'] as $tx) {
+            fputcsv($out, ['Date', 'Type', 'Account', 'Direction', 'Amount (RM)', 'Description'], ',', '"', '\\');
+            foreach ($rows as $tx) {
                 fputcsv($out, [
                     DataMasker::safeCsvCell($tx->getCreatedAt()->format('Y-m-d H:i:s')),
                     DataMasker::safeCsvCell($tx->getType()),
@@ -310,7 +313,7 @@ final readonly class TreasuryController extends Controller
                     DataMasker::safeCsvCell($tx->getDirection()),
                     DataMasker::safeCsvCell($tx->getAmount()),
                     DataMasker::safeCsvCell($tx->getDescription()),
-                ]);
+                ], ',', '"', '\\');
             }
             fclose($out);
         }

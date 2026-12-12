@@ -22,12 +22,22 @@ $cashOutflow = (float) ($metrics['totalOutflows'] ?? 0);
 $approvedUnpaid = (float) ($metrics['approvedUnpaid'] ?? 0);
 $allocatedTotal = (float) ($metrics['pool']['allocatedTotal'] ?? 0);
 
+$sponsorCash = 0.0;
+foreach ($sponsorships as $sp) {
+    if ($sp->getSponsorshipType() === 'cash') {
+        $sponsorCash += (float) $sp->getReceivedAmount();
+    }
+}
+$ticketEarnings = (float) ($metrics['liveEarnings'] ?? 0);
+
 if ($selectedEventId > 0) {
     foreach ($matrix as $row) {
         if ((int) $row['eventId'] === $selectedEventId) {
             $scopeLabel = $row['eventTitle'];
             $allocatedTotal = (float) $row['ceiling'];
-            $cashRevenue = (float) $row['ticketRev'];
+            $cashRevenue = (float) ($row['cashIn'] ?? 0);
+            $sponsorCash = (float) ($row['sponsorCash'] ?? 0);
+            $ticketEarnings = (float) $row['ticketRev'];
             $cashOutflow = (float) $row['settledOut'];
             $approvedUnpaid = (float) $row['unpaidAppr'];
             break;
@@ -39,19 +49,15 @@ $netSurplus = $cashRevenue - $cashOutflow;
 $committedSurplus = $cashRevenue - $committedTotal;
 $maxChart = max(1.0, $cashRevenue, $cashOutflow, $committedTotal, abs($netSurplus));
 
-$sponsorCash = 0.0;
-foreach ($sponsorships as $sp) {
-    if ($sp->getSponsorshipType() === 'cash') {
-        $sponsorCash += (float) $sp->getReceivedAmount();
-    }
-}
-$ticketEarnings = (float) ($metrics['liveEarnings'] ?? 0);
-$revDenom = max(1.0, $cashRevenue);
+$revDenom = max(1.0, $cashRevenue, $sponsorCash + $ticketEarnings);
 $commDenom = max(1.0, $committedTotal);
 $sponPct = min(100, round(($sponsorCash / $revDenom) * 100, 1));
 $tixPct = min(100, round(($ticketEarnings / $revDenom) * 100, 1));
 $outPct = min(100, round(($cashOutflow / $commDenom) * 100, 1));
 $unpaidPct = min(100, round(($approvedUnpaid / $commDenom) * 100, 1));
+$snapshotHash = (string) ($metrics['reconciliationSnapshotHash'] ?? '');
+$snapshotCurrent = $signoff !== null && $signoff->getSnapshotHash() !== null && $snapshotHash !== '' && hash_equals($signoff->getSnapshotHash(), $snapshotHash);
+$signoffStale = $signoff?->getOwnerSignedAt() !== null && !$snapshotCurrent;
 ?>
 <div class="portal-header">
     <div>
@@ -68,7 +74,7 @@ $unpaidPct = min(100, round(($approvedUnpaid / $commDenom) * 100, 1));
                 <option value="<?= $eid ?>" <?= $selectedEventId === $eid ? 'selected' : '' ?>><?= $e($b->getEvent()->getTitle()) ?></option>
             <?php endforeach; ?>
         </select>
-        <a href="/manage/<?= $sid ?>/treasury/export" data-no-ajax class="btn btn-outline btn-sm">Export CSV</a>
+        <a href="/manage/<?= $sid ?>/treasury/export<?= $selectedEventId > 0 ? '?event_id=' . $selectedEventId : '' ?>" data-no-ajax class="btn btn-outline btn-sm">Export CSV</a>
         <button type="button" class="btn btn-dark btn-sm" data-portal-print>Print / Save PDF</button>
     </div>
 </div>
@@ -154,8 +160,8 @@ $unpaidPct = min(100, round(($approvedUnpaid / $commDenom) * 100, 1));
             <strong style="font-size:0.96rem;">Profit &amp; Loss &amp; Commitment Statement</strong>
             <div class="mono muted" style="font-size:0.74rem;">Report Ref: FIN-SOC<?= $sid ?>-<?= date('Y') ?></div>
         </div>
-        <span class="kpi-pill <?= $signoff?->getOwnerSignedAt() ? 'green' : 'amber' ?>">
-            <?= $signoff?->getAdminSignedAt() ? 'Fully Verified' : ($signoff?->getOwnerSignedAt() ? 'Owner Signed' : 'Pending Sign-Off') ?>
+        <span class="kpi-pill <?= ($signoffStale || !$signoff?->getOwnerSignedAt()) ? 'amber' : 'green' ?>">
+            <?= $signoffStale ? 'Outdated — Re-sign Required' : ($signoff?->getAdminSignedAt() ? 'Fully Verified' : ($signoff?->getOwnerSignedAt() ? 'Owner Signed' : 'Pending Sign-Off')) ?>
         </span>
     </div>
     <table style="width:100%;border-collapse:collapse;font-size:0.84rem;">
@@ -239,10 +245,15 @@ $unpaidPct = min(100, round(($approvedUnpaid / $commDenom) * 100, 1));
 <!-- 2-Stage Reconciliation Sign-Off -->
 <div class="card">
     <h3 style="margin:0 0 6px;font-size:1rem;">2-Stage Reconciliation Sign-Off</h3>
+    <?php if ($signoffStale): ?>
+        <p style="color:#B45309;font-size:0.82rem;font-weight:600;margin:0 0 8px;">
+            Report figures changed since the last Society Owner sign-off. A fresh Stage 1 and Stage 2 sign-off is required for this snapshot.
+        </p>
+    <?php endif; ?>
     <p class="muted" style="font-size:0.82rem;margin:0 0 12px;">
-        Stage 1 (Society Owner): <strong><?= $signoff?->getOwnerSignedAt() ? 'Signed ' . $e($signoff->getOwnerSignedAt()->format('Y-m-d H:i')) : 'Pending' ?></strong>
+        Stage 1 (Society Owner): <strong><?= ($signoff?->getOwnerSignedAt() && !$signoffStale) ? 'Signed ' . $e($signoff->getOwnerSignedAt()->format('Y-m-d H:i')) : 'Pending' ?></strong>
         &nbsp;·&nbsp;
-        Stage 2 (Admin): <strong><?= $signoff?->getAdminSignedAt() ? 'Verified ' . $e($signoff->getAdminSignedAt()->format('Y-m-d H:i')) : 'Pending' ?></strong>
+        Stage 2 (Admin): <strong><?= ($signoff?->getAdminSignedAt() && !$signoffStale) ? 'Verified ' . $e($signoff->getAdminSignedAt()->format('Y-m-d H:i')) : 'Pending' ?></strong>
     </p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
         <?php if ($isOwner): ?>

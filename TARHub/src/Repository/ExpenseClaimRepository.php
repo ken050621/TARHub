@@ -64,4 +64,18 @@ final class ExpenseClaimRepository extends EntityRepository
             ->getQuery()->getSingleScalarResult();
         return MoneyMath::normalize($total);
     }
+
+    public function sumNonRejectedForBudget(EventBudget $budget, ?int $excludeClaimId = null): string
+    {
+        $qb = $this->createQueryBuilder('c')
+            ->select('COALESCE(SUM(c.amount), 0)')
+            ->where('c.eventBudget = :budget')
+            ->andWhere('c.status != :rejected')
+            ->setParameter('budget', $budget)
+            ->setParameter('rejected', 'rejected');
+        if ($excludeClaimId !== null) {
+            $qb->andWhere('c.id != :excluded')->setParameter('excluded', $excludeClaimId);
+        }
+        return MoneyMath::normalize($qb->getQuery()->getSingleScalarResult());
+    }
 }
