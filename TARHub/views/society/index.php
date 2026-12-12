@@ -76,7 +76,7 @@ require_once dirname(__DIR__) . '/_component/illustrations.php';
     <label class="society-filter-field">Location<input name="location" class="form-control" placeholder="e.g. TARUMT" value="<?= $e($location) ?>"></label>
     <div class="society-filter-actions">
         <button type="submit" class="btn btn-outline btn-pill">Filter</button>
-        <?php if ($q !== '' || $location !== 'TARUMT'): ?>
+        <?php if ($q !== '' || strcasecmp($location, \App\Service\Discovery\DiscoveryService::ALL_LOCATIONS) !== 0): ?>
             <a href="/societies" class="btn btn-outline btn-pill">Reset</a>
         <?php endif; ?>
     </div>

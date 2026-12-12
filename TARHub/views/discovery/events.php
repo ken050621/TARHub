@@ -14,7 +14,7 @@
 require_once dirname(__DIR__) . '/_component/icons.php';
 require_once dirname(__DIR__) . '/_component/illustrations.php';
 
-$loc = $activeLocation !== '' ? $activeLocation : 'TARUMT';
+$loc = $activeLocation;
 $day = $activeDay ?? '';
 $access = $activeAccess ?? '';
 $scope = $activeScope ?? '';

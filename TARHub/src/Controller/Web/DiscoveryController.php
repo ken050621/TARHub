@@ -111,7 +111,8 @@ final readonly class DiscoveryController extends Controller
     {
         $q = $this->queryString('q');
         $category = $this->queryString('category');
-        $location = $this->queryString('location', 'TARUMT');
+        $location = $this->queryString('location');
+        $location = $location === '' ? DiscoveryService::ALL_LOCATIONS : $location;
         $mode = $this->queryString('mode');
         $day = $this->queryString('day');
         $access = $this->queryString('access');
@@ -120,10 +121,9 @@ final readonly class DiscoveryController extends Controller
             $mode = 'online';
         }
         $viewer = SessionManager::user();
-        $locationFilter = $mode === 'online' && strcasecmp($location, 'TARUMT') === 0 ? 'Online Events' : $location;
 
         $service = new DiscoveryService($this->em, $this->apiClient);
-        $events = $service->searchPublishedEvents($q, $category, $mode, $locationFilter, $day, $access, $viewer['id'] ?? null);
+        $events = $service->searchPublishedEvents($q, $category, $mode, $location, $day, $access, $viewer['id'] ?? null);
         if ($scope === 'my_societies' && $viewer !== null) {
             $feeds = $service->personalizeFeeds($viewer['id'], $events);
             $events = $feeds['fromSocieties'];

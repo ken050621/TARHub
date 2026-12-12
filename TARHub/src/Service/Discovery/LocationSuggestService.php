@@ -10,14 +10,14 @@ final readonly class LocationSuggestService
 {
     /** @var list<array{label: string, sub: string, value: string, mode: string, badge: string, icon: string, kw: string}> */
     private const CAMPUSES = [
-        ['label' => 'TARUMT', 'sub' => 'Setapak Main Campus, Kuala Lumpur', 'value' => 'TARUMT', 'mode' => '', 'badge' => 'Default', 'icon' => 'coral', 'kw' => 'tarumt tar umt setapak main campus kuala lumpur kl'],
+        ['label' => DiscoveryService::ALL_LOCATIONS, 'sub' => 'Show every campus, city & online event', 'value' => DiscoveryService::ALL_LOCATIONS, 'mode' => '', 'badge' => 'Default', 'icon' => 'globe', 'kw' => 'all everywhere any malaysia global'],
+        ['label' => 'TARUMT', 'sub' => 'Setapak Main Campus, Kuala Lumpur', 'value' => 'TARUMT', 'mode' => '', 'badge' => 'Campus', 'icon' => 'coral', 'kw' => 'tarumt tar umt setapak main campus kuala lumpur kl'],
         ['label' => 'Online Events', 'sub' => 'Live virtual & hybrid sessions anywhere', 'value' => 'Online Events', 'mode' => 'online', 'badge' => 'Virtual', 'icon' => 'teal', 'kw' => 'online virtual remote zoom hybrid anywhere'],
         ['label' => 'TARUMT Penang Branch', 'sub' => 'Tanjung Bungah, Pulau Pinang', 'value' => 'Penang', 'mode' => '', 'badge' => 'Campus', 'icon' => 'building', 'kw' => 'tarumt penang pulau pinang tanjung bungah'],
         ['label' => 'TARUMT Perak Branch', 'sub' => 'Kampar, Perak', 'value' => 'Perak', 'mode' => '', 'badge' => 'Campus', 'icon' => 'building', 'kw' => 'tarumt perak kampar'],
         ['label' => 'TARUMT Johor Branch', 'sub' => 'Segamat, Johor', 'value' => 'Johor', 'mode' => '', 'badge' => 'Campus', 'icon' => 'building', 'kw' => 'tarumt johor segamat'],
         ['label' => 'TARUMT Pahang Branch', 'sub' => 'Kuantan, Pahang', 'value' => 'Pahang', 'mode' => '', 'badge' => 'Campus', 'icon' => 'building', 'kw' => 'tarumt pahang kuantan'],
         ['label' => 'TARUMT Sabah Branch', 'sub' => 'Kota Kinabalu, Sabah', 'value' => 'Sabah', 'mode' => '', 'badge' => 'Campus', 'icon' => 'building', 'kw' => 'tarumt sabah kota kinabalu kk'],
-        ['label' => 'All Locations', 'sub' => 'Show every campus, city & online event', 'value' => 'All Locations', 'mode' => '', 'badge' => '', 'icon' => 'globe', 'kw' => 'all everywhere any malaysia global'],
     ];
 
     /** @var list<array{label: string, sub: string, value: string}> */
@@ -55,7 +55,7 @@ final readonly class LocationSuggestService
     {
         $query = mb_check_encoding($query, 'UTF-8') ? mb_substr(trim($query), 0, 160, 'UTF-8') : '';
         $term = mb_strtolower($query, 'UTF-8');
-        $default = $term === '' || $term === 'tarumt';
+        $default = in_array($term, ['', 'all locations', 'tarumt'], true);
         $campuses = array_values(array_filter(
             self::CAMPUSES,
             static fn (array $campus): bool => $default || str_contains($campus['kw'], $term)

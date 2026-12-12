@@ -24,6 +24,8 @@ use Doctrine\ORM\EntityManagerInterface;
 
 final readonly class DiscoveryService
 {
+    public const ALL_LOCATIONS = 'All Locations';
+
     public function __construct(
         private EntityManagerInterface $em,
         private InternalApiClient $apiClient,
@@ -147,7 +149,7 @@ final readonly class DiscoveryService
     private static function matchesLocation(array $ev, string $location): bool
     {
         $loc = trim($location);
-        if ($loc === '' || strcasecmp($loc, 'All Locations') === 0) {
+        if ($loc === '' || strcasecmp($loc, self::ALL_LOCATIONS) === 0) {
             return true;
         }
         $normLoc = self::normalizeLocation($loc);

@@ -62,6 +62,7 @@
         const qOptions = Array.from(bar.querySelectorAll('[data-query-option]'));
 
         const locInput = bar.querySelector('[data-loc-input]');
+        const defaultLocation = locInput?.dataset.defaultLocation || '';
         const locClear = bar.querySelector('[data-clear-loc]');
         const locPopover = bar.querySelector('[data-loc-popover]');
         const locResults = bar.querySelector('[data-loc-results]');
@@ -76,7 +77,8 @@
             const hasQ = (qInput?.value || '').trim() !== '';
             if (qClear) qClear.hidden = !hasQ;
             if (qKbd) qKbd.hidden = hasQ;
-            if (locClear) locClear.hidden = (locInput?.value || '').trim() === '';
+            const location = locInput?.value.trim() || '';
+            if (locClear) locClear.hidden = location === '' || location === defaultLocation;
         };
 
         const closeAll = () => {
@@ -259,7 +261,7 @@
 
         bar.addEventListener('submit', () => {
             if (locInput && locInput.value.trim() === '') {
-                locInput.value = 'TARUMT';
+                locInput.value = defaultLocation;
             }
             closeAll();
         });

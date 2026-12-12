@@ -30,7 +30,8 @@ final readonly class SocietyController extends Controller
     public function index(): string
     {
         $q = $this->queryString('q');
-        $location = $this->queryString('location', 'TARUMT');
+        $location = $this->queryString('location');
+        $location = $location === '' ? DiscoveryService::ALL_LOCATIONS : $location;
         $locationFilter = strcasecmp($location, 'Online Events') === 0 ? 'online' : $location;
         /** @var SocietyRepository $socRepo */
         $socRepo = $this->em->getRepository(Society::class);
