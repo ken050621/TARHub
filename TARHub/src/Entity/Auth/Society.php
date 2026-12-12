@@ -41,9 +41,9 @@ class Society
     #[ORM\Column(name: 'max_members', type: 'integer', nullable: true)]
     private ?int $maxMembers = null;
 
-    /** @var array<string, int> */
+    /** @var array<string, int>|null Legacy databases may contain JSON null. */
     #[ORM\Column(name: 'role_quotas', type: 'json')]
-    private array $roleQuotas = [];
+    private ?array $roleQuotas = [];
 
     public const DEFAULT_LOCATION = 'TARUMT, Setapak, Kuala Lumpur';
 
@@ -81,7 +81,7 @@ class Society
     public function getMaxMembers(): ?int { return $this->maxMembers; }
     public function setMaxMembers(?int $maxMembers): void { $this->maxMembers = $maxMembers; }
     /** @return array<string, int> */
-    public function getRoleQuotas(): array { return $this->roleQuotas; }
+    public function getRoleQuotas(): array { return $this->roleQuotas ?? []; }
     /** @param array<string, int> $roleQuotas */
     public function setRoleQuotas(array $roleQuotas): void { $this->roleQuotas = $roleQuotas; }
     public function getLocation(): string { return $this->location; }

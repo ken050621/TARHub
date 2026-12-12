@@ -50,10 +50,12 @@ exit(1);
 echo "[TARHub] Syncing Doctrine ORM schema..."
 php "${APP_DIR}/bin/doctrine.php" orm:schema-tool:update --force
 
-# 6. Auto-seed demo data + 20 Meetup categories on first boot (only if users table is empty)
+# 6. Normalize legacy society quotas, then seed demo data only on first boot.
 USER_COUNT=$(php -r '
 $c = require "/var/www/html/TARHub/config/bootstrap.php";
-echo (int) $c["em"]->getConnection()->fetchOne("SELECT COUNT(*) FROM users");
+$db = $c["em"]->getConnection();
+$db->executeStatement(file_get_contents("/var/www/html/TARHub/database/migrations/20261212_normalize_society_role_quotas.sql"));
+echo (int) $db->fetchOne("SELECT COUNT(*) FROM users");
 ')
 if [ "${USER_COUNT}" = "0" ]; then
     echo "[TARHub] Fresh database detected — running seed.php & sync_categories.php..."

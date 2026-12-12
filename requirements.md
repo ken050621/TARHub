@@ -261,6 +261,8 @@ All paths below are relative to the `TARHub/` application root.
 
 Existing v2 databases must apply `database/migrations/20261211_society_location.sql` before deploying the updated wizard. Existing societies keep their records and receive the default TAR UMT Setapak location. New databases created from Doctrine metadata already include the column.
 
+Societies with legacy null role quotas are treated as having no role-specific limits. Docker normalizes these records after schema setup. For a database managed outside Docker, apply `database/migrations/20261212_normalize_society_role_quotas.sql` after `20261211_society_capacity_roles.sql`. The repair preserves any configured quotas.
+
 | Layer | File Path | Responsibility / Function |
 | :--- | :--- | :--- |
 | Web Controllers | `src/Controller/Web/AuthController.php` | Login, Register, Logout, Profile (`GET /auth/check-email` live uniqueness API) |
