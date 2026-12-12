@@ -1,6 +1,7 @@
 # Environment & Credential Files (Never commit secrets)
 .env
 .env.*
+!.env.example
 TARHub/config/*.local.php
 TARHub/config/database.local.php
 TARHub/config/security.local.php
