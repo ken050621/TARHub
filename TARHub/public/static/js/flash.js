@@ -47,7 +47,17 @@
         resume();
     };
 
+    let headerObserver;
     window.tarhubBindFlashes = () => {
+        headerObserver?.disconnect();
+        const header = document.querySelector('.topbar');
+        const stack = document.querySelector('.flash-stack');
+        if (header && stack) {
+            const align = () => stack.style.setProperty('--flash-header-height', header.getBoundingClientRect().height + 'px');
+            align();
+            headerObserver = new ResizeObserver(align);
+            headerObserver.observe(header);
+        }
         const flashes = [...document.querySelectorAll('[data-flash]:not([data-flash-bound])')];
         const alerts = [];
         const updates = [];

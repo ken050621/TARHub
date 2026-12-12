@@ -2,7 +2,7 @@
     --flash-inset: clamp(12px, 3vw, 24px);
     position: fixed;
     left: 50%;
-    top: max(var(--flash-inset), env(safe-area-inset-top));
+    top: calc(max(var(--flash-header-height, 69px), env(safe-area-inset-top)) + 8px);
     transform: translateX(-50%);
     width: max-content;
     z-index: 100;
