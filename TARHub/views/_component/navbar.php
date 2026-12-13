@@ -161,12 +161,12 @@ $unread = (int) ($unreadCount ?? 0);
                         <?php if ($managedCount > 0): ?>
                             <a class="dropdown-item" href="/manage"><?= tarhub_icon('building', 'icon icon-sm') ?> Manage Society Portal</a>
                         <?php endif; ?>
-                        <?php if ($pendingCount > 0): ?>
-                            <a class="dropdown-item" href="/societies/proposals" style="justify-content:space-between;">
-                                <span style="display:inline-flex;align-items:center;gap:10px;"><?= tarhub_icon('check', 'icon icon-sm') ?> My Society Proposals</span>
+                        <a class="dropdown-item" href="/societies/proposals" style="justify-content:space-between;">
+                            <span style="display:inline-flex;align-items:center;gap:10px;"><?= tarhub_icon('check', 'icon icon-sm') ?> My Society Proposals</span>
+                            <?php if ($pendingCount > 0): ?>
                                 <span class="comm-nav-count"><?= $pendingCount ?></span>
-                            </a>
-                        <?php endif; ?>
+                            <?php endif; ?>
+                        </a>
 
                         <?php if ($authUser['account_role'] === 'admin'): ?>
                             <div class="dropdown-sep"></div>
