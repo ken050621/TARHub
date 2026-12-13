@@ -83,25 +83,27 @@
             const amountIn = form.querySelector('input[name="amount"]');
             const catIn = form.querySelector('input[name="category_name"]');
             const descIn = form.querySelector('textarea[name="description"]');
+            const bankIn = form.querySelector('input[name="payout_bank"]');
 
             if (ex.amount && amountIn) {
                 amountIn.value = ex.amount;
                 pulseField(amountIn);
                 filled.push(`Amount (RM ${ex.amount})`);
             }
-            if (ex.category && catIn && !catIn.value.trim()) {
+            if (ex.category && catIn) {
                 catIn.value = ex.category;
                 pulseField(catIn);
                 filled.push('Category');
             }
-            if (ex.description && descIn && !descIn.value.trim()) {
+            if (ex.description && descIn) {
                 descIn.value = ex.description;
                 pulseField(descIn);
-                filled.push('Description');
+                filled.push('Justification');
             }
 
             if (filled.length > 0) {
-                setReceiptStatus(wrap, 'ok', `✓ Auto-extracted ${filled.join(', ')} — please review before submitting.`);
+                setReceiptStatus(wrap, 'ok', `✓ Auto-filled ${filled.join(', ')}. Review/edit any field and enter your Payout Bank Account.`);
+                if (bankIn && !bankIn.value.trim()) bankIn.focus();
             } else {
                 setReceiptStatus(wrap, 'warn', 'Receipt attached — could not detect fields automatically, please fill in manually.');
             }

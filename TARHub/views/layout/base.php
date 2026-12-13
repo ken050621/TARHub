@@ -31,7 +31,7 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
     <link rel="stylesheet" href="/static/styles/society-profile.css?v=8">
     <link rel="stylesheet" href="/static/styles/cover-photo.css?v=3">
     <script src="/static/js/cover-photo.js?v=3" defer></script>
-    <script src="/static/js/receipt-ocr.js?v=1" defer></script>
+    <script src="/static/js/receipt-ocr.js?v=2" defer></script>
     <link rel="stylesheet" href="/static/styles/layout.css?v=4">
     <link rel="stylesheet" href="/static/styles/notification-bell.css?v=2">
     <link rel="stylesheet" href="/static/styles/search.css">

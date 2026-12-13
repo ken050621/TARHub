@@ -212,7 +212,7 @@ final readonly class ReceiptParserService
                 }
             }
         }
-        return null;
+        return trim($text) !== '' ? 'Event Supplies & Miscellaneous' : null;
     }
 
     /**
@@ -222,17 +222,17 @@ final readonly class ReceiptParserService
     {
         $parts = [];
         if ($merchant !== null) {
-            $parts[] = 'Receipt from ' . $merchant;
+            $parts[] = 'Purchase at ' . $merchant;
         }
         if ($date !== null) {
-            $parts[] = 'dated ' . $date;
+            $parts[] = 'on ' . $date;
         }
         if ($amount !== null) {
             $parts[] = '(Total RM ' . $amount . ')';
         }
         if ($parts !== []) {
-            return implode(' ', $parts);
+            return implode(' ', $parts) . ' — society event reimbursement.';
         }
-        return $lines !== [] ? mb_substr($lines[0], 0, 120) : '';
+        return $lines !== [] ? mb_substr($lines[0], 0, 120) . ' — society event reimbursement.' : '';
     }
 }
