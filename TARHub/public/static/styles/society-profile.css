@@ -53,5 +53,14 @@
 .soc-review-text { white-space: pre-line; }
 
 .soc-rating-link { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); margin-bottom: 8px; }
-.soc-rating-link > span { color: var(--brand-primary-hover); }
+.soc-stars { display: inline-flex; gap: 1px; color: var(--border-strong); }
+.soc-stars > span { position: relative; line-height: 1; }
+.soc-stars > span::before {
+    content: '★';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--fill);
+    overflow: hidden;
+    color: var(--brand-primary-hover);
+}
 .soc-rating-link u { color: var(--ink-secondary); text-underline-offset: 3px; }

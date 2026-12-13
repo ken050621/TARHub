@@ -26,7 +26,11 @@ $current = isset($tabs[$section]) ? $section : 'about';
             <a class="soc-topic" href="/societies?category=<?= rawurlencode($society->getCategory()) ?>"><?= $e($society->getCategory()) ?></a>
             <h1><?= $e($society->getName()) ?></h1>
             <a class="soc-rating-link" href="<?= $base ?>?tab=ratings">
-                <span aria-hidden="true">★</span>
+                <span class="soc-stars" aria-hidden="true">
+                    <?php for ($index = 0; $index < 5; $index++): ?>
+                        <span style="--fill: <?= 100 * max(0, min(1, round((float) $rating['average'], 1) - $index)) ?>%">★</span>
+                    <?php endfor; ?>
+                </span>
                 <?php if ((int) $rating['total'] > 0): ?>
                     <strong><?= number_format((float) $rating['average'], 1) ?><span class="sr-only"> out of 5</span></strong>
                 <?php endif; ?>
