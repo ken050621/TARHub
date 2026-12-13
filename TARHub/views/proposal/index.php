@@ -1,7 +1,7 @@
 <?php
-/** Author: TARHub Team (Module 3 - Event Management View). */
+/** Author: TARHub Team (Module 3 - Event Management View) */
 /**
- * Manage Society Portal — Manage Events (Create Event launches modal from sidebar/header).
+ * Manage Society Portal — Manage Events (Impeccable Event Directory + Instant Filters).
  * @var callable(mixed): string $e
  * @var callable(): string $csrf
  * @var \App\Core\View $view
@@ -9,26 +9,28 @@
  * @var array<string, mixed> $portalCtx
  * @var list<\App\Entity\Proposal\Event> $events
  */
+require_once dirname(__DIR__) . '/_component/icons.php';
 $sid = (int) $society->getId();
 $publishedCount = count(array_filter($events, static fn ($ev): bool => $ev->getStatus() === 'published'));
 $draftCount = count(array_filter($events, static fn ($ev): bool => $ev->getStatus() === 'draft'));
+$cancelledCount = count(array_filter($events, static fn ($ev): bool => $ev->getStatus() === 'cancelled'));
 $editingEvent ??= null;
 ?>
 <div class="portal-shell">
     <?= $view->renderPartial('_component/portal_sidebar', [
-        'society'   => $society,
-        'portalCtx' => $portalCtx,
-        'activeNav' => 'events',
-        'csrfToken' => $csrf(),
+        'society'      => $society,
+        'portalCtx'    => $portalCtx,
+        'activeNav'    => 'events',
+        'csrfToken'    => $csrf(),
         'editingEvent' => $editingEvent,
     ]) ?>
 
-    <section class="portal-main">
+    <section class="portal-main" data-me-workspace>
         <div class="portal-header">
             <div>
-                <div class="portal-eyebrow">Module 3 · Venue Clash &amp; Financial Clearance Chain</div>
+                <div class="portal-eyebrow">Module 3 · Venue Clash &amp; Financial Clearance</div>
                 <h1>Manage Events</h1>
-                <p>Create Public or Members-Only events. Publishing automatically runs Ownership → Venue Clash → Module 5 Financial Clearance.</p>
+                <p>Create, edit, and publish campus or online events for <?= $e($society->getName()) ?>. Publishing runs automatic venue clash and treasury clearance checks.</p>
             </div>
             <div class="portal-actions">
                 <a href="/manage/<?= $sid ?>/treasury?tab=budgets" class="btn btn-outline btn-sm">Event Budgets</a>
@@ -42,9 +44,9 @@ $editingEvent ??= null;
                 <div class="kpi-sub"><span>All statuses combined</span></div>
             </div>
             <div class="kpi-card">
-                <div class="kpi-label">Live Published Events</div>
+                <div class="kpi-label">Published Live</div>
                 <div class="kpi-value" style="color:var(--sem-success);"><?= $publishedCount ?></div>
-                <div class="kpi-sub"><span>Visible on campus Discover</span></div>
+                <div class="kpi-sub"><span>Visible on Discover &amp; Society page</span></div>
             </div>
             <div class="kpi-card">
                 <div class="kpi-label">Drafts Pending Publish</div>
@@ -53,60 +55,85 @@ $editingEvent ??= null;
             </div>
         </div>
 
-        <div class="card" style="padding:0;overflow:hidden;">
-            <div style="padding:14px 18px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
-                <strong style="font-size:0.95rem;">Society Events Directory</strong>
-                <span class="muted" style="font-size:0.78rem;"><?= count($events) ?> total</span>
+        <div class="me-toolbar">
+            <div class="ms-tabs" style="margin:0;border:0;padding:0;" role="tablist" aria-label="Filter events by status">
+                <button type="button" class="ms-tab active" data-me-filter="all">All <span class="ms-tab-badge"><?= count($events) ?></span></button>
+                <button type="button" class="ms-tab" data-me-filter="published">Published <span class="ms-tab-badge"><?= $publishedCount ?></span></button>
+                <button type="button" class="ms-tab" data-me-filter="draft">Drafts <span class="ms-tab-badge"><?= $draftCount ?></span></button>
+                <?php if ($cancelledCount > 0): ?>
+                    <button type="button" class="ms-tab" data-me-filter="cancelled">Cancelled <span class="ms-tab-badge"><?= $cancelledCount ?></span></button>
+                <?php endif; ?>
             </div>
-            <div class="table-wrap">
-                <table class="data-table">
-                    <thead>
-                        <tr><th>Event &amp; Schedule</th><th>Venue</th><th>Access / Price</th><th>Status</th><th style="text-align:right;">Action</th></tr>
-                    </thead>
-                    <tbody>
-                    <?php foreach ($events as $ev): ?>
-                        <tr>
-                            <td>
-                                <strong><?= $e($ev->getTitle()) ?></strong>
-                                <div class="muted mono" style="font-size:0.76rem;"><?= $e($ev->getStartTime()->format('d M Y · H:i')) ?></div>
-                            </td>
-                            <td style="font-size:0.84rem;"><?= $e($ev->getVenueName()) ?></td>
-                            <td>
-                                <span class="badge"><?= $ev->isMembersOnly() ? 'Members Only' : 'Public' ?></span>
-                                <div class="mono" style="font-size:0.78rem;margin-top:2px;">RM <?= $e($ev->getTicketPrice()) ?></div>
-                            </td>
-                            <td>
-                                <span class="kpi-pill <?= $ev->getStatus() === 'published' ? 'green' : ($ev->getStatus() === 'cancelled' ? 'red' : 'amber') ?>">
-                                    <?= $e(ucfirst($ev->getStatus())) ?>
-                                </span>
-                            </td>
-                            <td style="text-align:right;">
-                                <div style="display:inline-flex;gap:6px;align-items:center;">
-                                    <?php if ($ev->getStatus() === 'published'): ?>
-                                        <a href="/events/<?= (int) $ev->getId() ?>/scanner" class="btn btn-teal btn-sm">QR Scanner</a>
-                                        <a href="/manage/<?= $sid ?>/events/<?= (int) $ev->getId() ?>/promos" class="btn btn-outline btn-sm">Promo Codes</a>
-                                        <a href="/events/<?= (int) $ev->getId() ?>" class="btn btn-outline btn-sm">View</a>
-                                        <form action="/manage/<?= $sid ?>/events/<?= (int) $ev->getId() ?>/cancel" method="POST" data-confirm="Cancel this event and release uncommitted budget?">
-                                            <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
-                                            <button class="btn btn-outline btn-sm" style="color:var(--brand-primary);">Cancel &amp; Release</button>
-                                        </form>
-                                    <?php elseif ($ev->getStatus() === 'draft'): ?>
-                                        <a href="/manage/<?= $sid ?>/events?edit=<?= (int) $ev->getId() ?>" class="btn btn-outline btn-sm">Edit</a>
-                                        <form action="/manage/<?= $sid ?>/events/<?= (int) $ev->getId() ?>/publish" method="POST">
-                                            <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
-                                            <button class="btn btn-primary btn-sm">Publish</button>
-                                        </form>
-                                    <?php endif; ?>
-                                </div>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                    <?php if ($events === []): ?>
-                        <tr><td colspan="5" style="padding:28px;text-align:center;color:var(--ink-muted);">No events created yet. Click <strong>+ Create Event</strong> to schedule your first campus event.</td></tr>
-                    <?php endif; ?>
-                    </tbody>
-                </table>
-            </div>
+            <label class="me-search-wrap">
+                <?= tarhub_icon('search', 'icon icon-sm') ?>
+                <input type="search" class="me-search" placeholder="Search title or venue..." data-me-search aria-label="Search events">
+            </label>
         </div>
+
+        <?php if ($events === []): ?>
+            <div class="card ms-photo-empty" style="padding:48px 24px;">
+                <h2 style="margin:0 0 6px;font-size:1.15rem;">No events created yet</h2>
+                <p class="muted" style="margin:0 0 16px;">Click <strong>+ Create Event</strong> in the sidebar to schedule your first campus or online event.</p>
+                <button type="button" class="btn btn-primary btn-sm btn-pill" data-p-open="modal-create-event">+ Create Your First Event</button>
+            </div>
+        <?php else: ?>
+            <div class="me-list">
+                <?php foreach ($events as $ev):
+                    $st = $ev->getStatus();
+                    $evId = (int) $ev->getId();
+                    $cover = $ev->getCoverUrl() ?? tarhub_event_cover($ev->getCategory()->getName(), $ev->getMode());
+                    $price = (float) $ev->getTicketPrice();
+                    $stCls = $st === 'published' ? 'green' : ($st === 'cancelled' ? 'red' : 'amber');
+                    $searchTxt = strtolower($ev->getTitle() . ' ' . $ev->getVenueName() . ' ' . $ev->getCategory()->getName() . ' ' . $st);
+                ?>
+                    <article class="me-row" data-me-row data-status="<?= $e($st) ?>" data-search="<?= $e($searchTxt) ?>">
+                        <img class="me-thumb" src="<?= $e($cover) ?>" alt="" loading="lazy">
+                        <div class="me-info">
+                            <div class="me-badges">
+                                <span class="kpi-pill <?= $stCls ?>"><?= $e(ucfirst($st)) ?></span>
+                                <span class="me-tag"><?= $e($ev->getCategory()->getName()) ?></span>
+                                <span class="me-tag"><?= $ev->isMembersOnly() ? 'Members Only' : 'Public' ?></span>
+                                <span class="me-price <?= $price > 0 ? 'is-paid' : 'is-free' ?>"><?= $price > 0 ? 'RM ' . number_format($price, 2) : 'Free' ?></span>
+                            </div>
+                            <h3 class="me-title">
+                                <?php if ($st === 'published'): ?>
+                                    <a href="/events/<?= $evId ?>"><?= $e($ev->getTitle()) ?></a>
+                                <?php else: ?>
+                                    <?= $e($ev->getTitle()) ?>
+                                <?php endif; ?>
+                            </h3>
+                            <div class="me-meta">
+                                <span class="mono"><?= $e($ev->getStartTime()->format('D, d M Y · g:i A')) ?></span>
+                                <span>·</span>
+                                <span><?= $e($ev->getVenueName()) ?></span>
+                                <span>·</span>
+                                <span class="mono"><?= $ev->getCapacity() ?> seats</span>
+                            </div>
+                        </div>
+
+                        <div class="me-actions">
+                            <?php if ($st === 'published'): ?>
+                                <a href="/events/<?= $evId ?>/scanner" class="btn btn-dark btn-sm btn-pill">QR Scanner</a>
+                                <a href="/manage/<?= $sid ?>/events/<?= $evId ?>/promos" class="btn btn-outline btn-sm btn-pill">Promos</a>
+                                <a href="/events/<?= $evId ?>" class="btn btn-outline btn-sm btn-pill">View ↗</a>
+                                <form action="/manage/<?= $sid ?>/events/<?= $evId ?>/cancel" method="POST" data-confirm="Cancel this event and release uncommitted budget?">
+                                    <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
+                                    <button class="me-cancel-btn">Cancel</button>
+                                </form>
+                            <?php elseif ($st === 'draft'): ?>
+                                <a href="/manage/<?= $sid ?>/events?edit=<?= $evId ?>" class="btn btn-outline btn-sm btn-pill">Edit Draft</a>
+                                <form action="/manage/<?= $sid ?>/events/<?= $evId ?>/publish" method="POST">
+                                    <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
+                                    <button class="btn btn-primary btn-sm btn-pill">Publish Live</button>
+                                </form>
+                            <?php endif; ?>
+                        </div>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+            <div class="card ms-photo-empty" data-me-empty hidden>
+                <p class="muted">No events match this status or search query.</p>
+            </div>
+        <?php endif; ?>
     </section>
 </div>

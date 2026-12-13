@@ -367,6 +367,30 @@
             msEd.querySelector('[data-cover-clear]')?.addEventListener('click', () => setTimeout(syncCover, 40));
             sync();
         }
+
+        // 12. Manage Events — Instant Status Filter & Search
+        const meWrap = document.querySelector('[data-me-workspace]');
+        if (meWrap && meWrap.dataset.bound !== '1') {
+            meWrap.dataset.bound = '1';
+            const tabs = Array.from(meWrap.querySelectorAll('[data-me-filter]'));
+            const rows = Array.from(meWrap.querySelectorAll('[data-me-row]'));
+            const search = meWrap.querySelector('[data-me-search]');
+            const emptyEl = meWrap.querySelector('[data-me-empty]');
+            let st = 'all';
+            const applyMe = () => {
+                const q = (search?.value || '').trim().toLowerCase();
+                let vis = 0;
+                rows.forEach((r) => {
+                    const ok = (st === 'all' || r.dataset.status === st) && (q === '' || (r.dataset.search || '').includes(q));
+                    r.hidden = !ok;
+                    if (ok) vis += 1;
+                });
+                tabs.forEach((t) => t.classList.toggle('active', t.dataset.meFilter === st));
+                if (emptyEl) emptyEl.hidden = vis > 0 || rows.length === 0;
+            };
+            tabs.forEach((t) => t.addEventListener('click', () => { st = t.dataset.meFilter || 'all'; applyMe(); }));
+            search?.addEventListener('input', applyMe);
+        }
     };
 
     window.tarhubBindPortal = bindPortal;
