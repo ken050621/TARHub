@@ -135,7 +135,7 @@ View or JSON API response returned to the client
 - Pure-PHP MVC structure & Data Mapper ORM: implemented in `TARHub`
 - Module 1 (Authentication, Society & Committee Management): implemented
 - Module 2 (Event Proposal & Approval): implemented
-- Module 5 (Society Treasury & Financial Clearance): implemented
+- Module 5 (Budget, Sponsorship & Financial Claim Management): implemented
 
 ## Module 1: Authentication, Society & Committee Management
 
@@ -213,3 +213,96 @@ service token private.
 Module 4 Activity Points / ticketing remains unintegrated because its API
 contract is not present in this repository; no ticket revenue or points data
 is produced by Module 2.
+
+## Module 5: Budget, Sponsorship & Financial Claim Management
+
+Module 5 manages society treasury accounts, semester budget allocations, corporate/alumni sponsorships, post-event expense claims, and two-stage financial reconciliation in the unified `TARHub/src/` codebase (PHP 8.4, MySQL 8.0, Doctrine ORM 3, BCMath decimal arithmetic via `App\Utils\MoneyMath`, and Docker Compose). *(The static HTML files in `module5-prototype/` are preserved solely as earlier UI mockups.)*
+
+### Database Entities (`TARHub/src/Entity/Treasury/` — 10 Tables)
+
+| Entity Class | Table Name | Purpose |
+| --- | --- | --- |
+| `SocietyAccount` | `society_accounts` | Society semester account (`academic_term`, `opening_balance`, `semester_pool_cap`) |
+| `EventBudget` | `event_budgets` | Per-event budget ceiling (`ceiling_amount`, `status`: `active` / `released`) linked 1:1 to `Event` |
+| `BudgetLineItem` | `budget_line_items` | Expense category splits under an `EventBudget` (unique per budget + category name) |
+| `Sponsorship` | `sponsorships` | `cash` or `in_kind` sponsorships (`pledged_amount`, `received_amount`, `status`), masked + AES-GCM encrypted liaison email & bank account |
+| `ExpenseClaim` | `expense_claims` | Post-event reimbursement claims (`claim_code`, `category_name`, `amount`, `status`, `category_overrun_warning`, optional masked + encrypted `payout_bank`) |
+| `ClaimReceipt` | `claim_receipts` | Uploaded receipt metadata (`original_filename`, `stored_filename`, `mime_type`, `file_size_bytes`, `sha256_checksum`) |
+| `ClaimStatusHistory` | `claim_status_history` | Immutable audit trail of every claim state transition (`from_status`, `to_status`, actor, remarks) |
+| `TreasuryTransaction` | `treasury_transactions` | Immutable ledger inflows (`sponsorship_inflow`, `ticket_settlement`) and outflows (`claim_reimbursement`) on `bank` / `petty` accounts |
+| `ReconciliationSignoff` | `reconciliation_signoffs` | Two-stage owner/admin reconciliation approval bound to a SHA-256 `snapshot_hash` |
+| `ClearanceApiLog` | `clearance_api_logs` | Idempotency and decision audit log (`request_id`, balance snapshot, `decision_status`) for the Financial Clearance API |
+
+### Core Functions & Routes (`TreasuryController` & `MemberClaimController`)
+
+1. **Treasury Dashboard (`/manage/{societyId}/treasury?tab=overview`)**
+   - Computed by `TreasuryLedgerService::getDashboardMetrics()` using `MoneyMath` (BCMath scale 2).
+   - Displays live cash balance (`opening_balance + totalInflows - totalOutflows`, split into Bank and Petty balances), committed claim spend (`approved` + `reimbursed`), pending claims (`submitted` + `amendment_requested`), semester pool reserve, sponsorship pledged vs. verified cash received, receipt verification rate, monthly ledger inflows/outflows, live Module 4 society ticket earnings, and recent `TreasuryTransaction` rows.
+2. **Event Budget Allocation (`/manage/{societyId}/treasury?tab=budgets`)**
+   - Managed by `BudgetAllocationService` (`POST /manage/{societyId}/treasury/budgets`, `POST /manage/{societyId}/treasury/budgets/{budgetId}/line-items`, `POST /manage/{societyId}/treasury/budgets/{budgetId}/line-items/{itemId}/delete`, and Admin pool cap `POST /admin/accounts/{id}/pool`).
+   - Uses `LockMode::PESSIMISTIC_WRITE` (`findForUpdate()`) to prevent active event ceilings from exceeding `society_accounts.semester_pool_cap`, rejects cancelled events and non-positive amounts, and blocks lowering a ceiling below committed claim spend or existing line-item allocations.
+   - Deleting an expense category requires client confirmation (`data-portal-confirm`) and server-side validation: `BudgetAllocationService::deleteLineItem()` enforces society ownership (`HTTP 403`) and throws `WebException::conflict` (`HTTP 409`) if any `ExpenseClaim` (by `budgetLineItem` or case-insensitive `category_name`) or `claim_reimbursement` ledger transaction references the category, with `TreasuryController::deleteLineItem()` flashing the explanation back to `?tab=budgets` so historical financial records stay intact. Unused categories delete cleanly without altering the parent event ceiling.
+   - Cancelled events release their uncommitted budget ceiling back into the society pool via `POST /api/v1/treasury/events/{eventId}/release-budget` (invoked automatically by Module 3 `ProposalService::cancelEvent()`).
+3. **Sponsorship Management (`/manage/{societyId}/treasury?tab=sponsorships`)**
+   - Managed by `SponsorshipClaimService` and `CreateSponsorshipRequestDTO` (`POST /manage/{societyId}/treasury/sponsorships`, `POST /manage/{societyId}/treasury/sponsorships/{id}/tranche`, `POST /manage/{societyId}/treasury/sponsorships/{id}/decrypt`).
+   - Supports `cash` and `in_kind` sponsorships across statuses `pledged`, `partial`, `paid`, and `cancelled`. Pledged amounts do **not** increase treasury cash until tranches are logged.
+   - `logSponsorshipTranche()` runs inside `wrapInTransaction()` under `LockMode::PESSIMISTIC_WRITE` on both `Sponsorship` and `SocietyAccount`, blocks `cancelled` sponsorships and tranches exceeding `pledged_amount`, updates status (`partial` or `paid`), and inserts one `sponsorship_inflow` (`bank`, `inflow`) `TreasuryTransaction`.
+4. **Expense Claim Workflow (`/manage/{societyId}/treasury?tab=claims`, `/claims/my`, `/community/{societyId}?tab=claims`)**
+   - Organizers review and manage claims in the society portal (`POST /manage/{societyId}/treasury/claims`, `.../claims/{id}/receipts`, `.../claims/{id}/transition`, `.../claims/{id}/decrypt-payout`), while society members submit, upload receipts to, and resubmit amended personal claims via `MemberClaimController` (`GET /claims/my`, `POST /claims/my`, `POST /claims/my/{id}/receipts`, `POST /claims/my/{id}/resubmit`) or inside `/community/{societyId}?tab=claims`.
+   - `SponsorshipClaimService` + `ClaimWorkflowGuard` enforce active society membership (`assertActiveMember()`), cumulative non-rejected claims within the event budget ceiling (`sumNonRejectedForBudget()`), optional budget line-item overrun flags (`category_overrun_warning`), and disk cleanup (`unlinkStoredReceipt()`) if DB persistence fails.
+   - Approving a claim commits budget ceiling capacity without deducting treasury cash; only transitioning to `reimbursed` checks locked cash balance (`computeLockedCashBalance()`) and writes one `claim_reimbursement` (`bank`, `outflow`) `TreasuryTransaction`. Every transition appends a `ClaimStatusHistory` entry and triggers a Module 2 notification (`POST /api/v1/notifications/dispatch`).
+5. **Financial Reconciliation (`/manage/{societyId}/treasury?tab=reconciliation`)**
+   - Renders consolidated and per-event (`?event_id=`) P&L summaries combining confirmed cash inflows (`sponsorship_inflow` and `ticket_settlement`), live Module 4 gross ticket revenue, reimbursed outflows, and approved-unpaid commitments.
+   - Supports ticket cash settlement (`POST /manage/{societyId}/treasury/ticket-settlement`), which queries Module 4 `GET /api/v1/tickets/revenue/{eventId}` and caps settled deposits at remaining unsettled ticket revenue under pessimistic account locking.
+   - Exports formula-neutralized CSV ledgers via `GET /manage/{societyId}/treasury/export` (optional `?event_id=` filter) using `DataMasker::safeCsvCell()` and explicit PHP 8.4 `fputcsv()` escape arguments.
+   - Enforces **Two-Stage Snapshot-Bound Sign-Off** (`POST /manage/{societyId}/treasury/signoff`): Stage 1 (`owner`, verified via Module 1 API) records a SHA-256 `snapshot_hash` of all metrics; Stage 2 (`admin`) requires `account_role === 'admin'`, completed Stage 1 sign-off, and exact `hash_equals()` verification against the current snapshot hash.
+
+### Claim State Pattern (`TARHub/src/Pattern/State/`)
+
+- **Classes:** `ClaimStateInterface`, `AbstractClaimState`, `ClaimStateFactory`, `SubmittedState`, `AmendmentRequestedState`, `ApprovedState`, `RejectedState`, and `ReimbursedState`. `ExpenseClaim::setStatus()` throws `LogicException` if called directly instead of `ExpenseClaim::applyStateTransition()`.
+- **Allowed Transitions:**
+  - `submitted` → `amendment_requested`, `approved`, `rejected`
+  - `amendment_requested` → `submitted` *(original claimant only)*, `rejected`
+  - `approved` → `reimbursed`
+  - `rejected` → *(terminal state)*
+  - `reimbursed` → *(terminal state)*
+- **Non-Self Review Rule:** `AbstractClaimState::transition()` rejects claim creators attempting to approve, reject, request amendments on, or reimburse their own claims (`HTTP 403`), while `ClaimWorkflowGuard::guardTransitionRules()` verifies organizer authority for review stages.
+
+### Financial Security & Access Control
+
+- **AES-256-GCM Encryption & AAD (`App\Security\AesGcmCipher`):** Sponsorship liaison email, sponsorship bank account, and optional claim payout bank account are encrypted using 12-byte CSPRNG IVs, 16-byte GCM tags, the `base64:`-prefixed 32-byte key in `TARHub/config/encryption.key`, and record-bound AAD (`sponsorship:{sponsorCode}` and `expense_claim:{claimCode}`).
+- **Data Masking & Digits-Only Bank Account Validation (`App\Utils\DataMasker`):** Masked strings (`maskBankAccount()`, `maskEmail()`) are stored for default UI display. Both backend DTOs/services (`CreateSponsorshipRequestDTO`, `SubmitClaimRequestDTO`, `SponsorshipClaimService`, `ClaimWorkflowGuard`) and client forms (`data-digits-only` in `TARHub/public/static/js/portal.js` across `treasury_sponsorships.php`, `treasury_claims_panel.php`, `my_claims.php`, and `community_claims.php`) enforce ASCII digits only (`0-9`, max 60 digits) before encryption.
+- **Role Permissions & Owner-Only Decryption:** `/manage/{societyId}/treasury*` write actions require active `owner` or `co_organizer` society membership (`SocietyService::assertOrganizer()`), while `admin` users hold read-only dashboard/export access plus pool-cap (`POST /admin/accounts/{id}/pool`) and Stage 2 reconciliation sign-off authority. Decrypting sponsorship or payout bank details requires **strict Society Owner** verification via Module 1 (`TreasuryLedgerService::verifyOwnerViaModule1()`); Co-Organizers receive `HTTP 403`.
+- **Receipt Upload Security & Authorized Streaming (`App\Security\FileUploadGuard` & `GET /receipts/{id}`):** Uploads validate `UPLOAD_ERR_OK`, max 5 MB size, null-byte and `..` path traversal rejection, blocked executable/double extensions (`php`, `phtml`, `phar`, `exe`, `js`, `html`, `htm`, `svg`, `htaccess`), `finfo` MIME detection (`application/pdf`, `image/jpeg`, `image/png`), magic-byte signatures (`%PDF-`, JPEG `\xFF\xD8\xFF`, PNG `\x89PNG\r\n\x1A\n`), `getimagesize()` image checks, SHA-256 checksums, and random filenames saved outside webroot in `TARHub/storage/receipts/`. `TreasuryController::streamReceipt()` permits only the claimant, society organizer, or `admin`, setting `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store, max-age=0`, and `Content-Security-Policy: sandbox` for PDFs.
+
+### Inter-Module IFA Web Services (`X-TARHUB-API-KEY`)
+
+All `/api/v1/*` endpoints in `TARHub/src/Router/Router.php` validate the `X-TARHUB-API-KEY` header against `TARHub/config/security.php` (`internal_api_key` / `TARHUB_INTERNAL_API_KEY`) and enforce IFA tracking metadata (`requestID` or `timeStamp`), returning `IfaResponseDTO` (`status` `"S"`/`"F"`/`"E"`, `requestID`, `timeStamp`, `message`, `data`).
+
+- **Exposed by Module 5 (`App\Controller\Api\TreasuryApiController`):**
+  - **`POST /api/v1/financial-clearance`:** Consumed by **Module 3** (`App\Pattern\Chain\FinancialClearanceHandler`) before publishing events with `requested_amount > 0`. Accepts `requestID`/`timeStamp`, `request_id` (max 64 chars), `external_society_id`, optional `external_event_id`, and `requested_amount`. Evaluates `semester_pool_cap - sumReservedCeilings` under `LockMode::PESSIMISTIC_WRITE` with idempotency stored in `clearance_api_logs`. Returns `HTTP 200` with `status: "S"` and `decision_status: "approved"` when funds suffice, or `HTTP 200` with `status: "F"` and `decision_status: "insufficient_funds"` when uncommitted pool funds are insufficient (`ClearanceResultResponseDTO`). Invalid payloads return `HTTP 422`, missing society accounts `HTTP 404`, conflicting `request_id` payload reuse `HTTP 409`, missing IFA headers `HTTP 400`, and bad API keys `HTTP 401`.
+  - **`GET /api/v1/clearance-logs`:** Returns the latest 50 `clearance_api_logs` audit records.
+  - **`POST /api/v1/treasury/events/{eventId}/release-budget`:** Called by **Module 3** (`App\Service\Proposal\ProposalService::cancelEvent()`) to release uncommitted ceiling balance back to the society pool when a published event is cancelled.
+- **Consumed by Module 5 (`App\Core\InternalApiClient`):**
+  - **Module 4 Ticket Revenue APIs (`TicketingApiController`):**
+    - `GET /api/v1/tickets/revenue/{eventId}` — returns `eventId`, `grossTicketRevenue`, `paidTicketsCount`, and `ticketAmounts` for per-event reconciliation and ticket-settlement limits.
+    - `GET /api/v1/tickets/society-earnings/{societyId}` — returns `societyId`, `totalEarnings`, `paidTicketsCount`, and `ticketAmounts` (`SocietyEarningsResponseDTO`) for dashboard and consolidated P&L reporting.
+    *(Module 5 consumes these dedicated Module 4 ticket revenue endpoints; it does not consume an Activity Points API.)*
+  - **Module 1 Membership Verification (`UserApiController`):** `GET /api/v1/societies/{societyId}/membership-check?userId={uid}` for strict Society Owner checks before vault decryption and Stage 1 sign-off.
+  - **Module 2 Notifications (`NotificationApiController`):** `POST /api/v1/notifications/dispatch` on claim state transitions.
+  - **Module 3 Published Events (`EventApiController`):** `GET /api/v1/events/published` to populate society events on the treasury portal.
+
+### Module 5 Setup, Seeded Actors & Testing (`TARHub-verify` / Docker)
+
+- **Docker Environment (`docker-compose.yml` & `docker/entrypoint.sh`):** Start the unified stack with `docker compose up -d --build` (serves Apache/PHP 8.4 at `http://localhost:8000`, MySQL 8.0 on port `3307`, and phpMyAdmin at `http://localhost:8081`). On startup, `docker/entrypoint.sh` creates `TARHub/storage/receipts/`, generates a valid `base64:` 32-byte `TARHub/config/encryption.key`, syncs Doctrine tables via `php TARHub/bin/doctrine.php orm:schema-tool:update --force`, and seeds demo records via `php TARHub/scripts/seed.php` on an empty database.
+- **Seeded Test Accounts for Module 5 (`TARHub/scripts/seed.php`, password: `password`):**
+  - `owner@student.tarc.edu.my` (`user`, CS Society `owner` — full treasury management, vault decryption, Stage 1 sign-off)
+  - `coorg@student.tarc.edu.my` (`user`, CS Society `co_organizer` — budgets, sponsorships, claim review/settlement; `HTTP 403` on vault decryption and owner sign-off)
+  - `student@student.tarc.edu.my` (`user`, CS Society active `member` & Music Club `owner` — member claims at `/claims/my` and `/community/1?tab=claims`)
+  - `admin@tarc.edu.my` (`admin` — semester pool cap updates and Stage 2 reconciliation sign-off)
+- **Verification Commands:**
+  ```bash
+  docker exec tarhub-app php /var/www/html/TARHub/bin/doctrine.php orm:validate-schema
+  docker exec tarhub-app php /var/www/html/TARHub/vendor/bin/phpunit --configuration /var/www/html/TARHub/phpunit.xml
+  docker exec tarhub-app php /var/www/html/TARHub/vendor/bin/phpunit --configuration /var/www/html/TARHub/phpunit.xml /var/www/html/TARHub/tests/Module5RegressionTest.php
+  ```
