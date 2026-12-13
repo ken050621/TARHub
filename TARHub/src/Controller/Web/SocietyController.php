@@ -15,6 +15,7 @@ use App\Entity\Auth\Society;
 use App\Entity\Auth\SocietyApprovalLog;
 use App\Entity\Auth\SocietyMembership;
 use App\Entity\Auth\User;
+use App\Entity\Discovery\Bookmark;
 use App\Entity\Discovery\SocietyBookmark;
 use App\Entity\Proposal\Event;
 use App\Exception\WebException;
@@ -262,16 +263,25 @@ final readonly class SocietyController extends Controller
         $pastEvents = in_array($section, ['events', 'photos'], true)
             ? $eventRepo->findUpcomingVisibleBySociety($society, $now, $canSeeMembersOnly, true) : [];
 
+        $isSaved = $authUser !== null && $this->em->getRepository(SocietyBookmark::class)->findOneBy([
+            'user' => $authUser['id'], 'society' => $society,
+        ]) !== null;
+        $savedEventIds = $authUser !== null
+            ? array_map(static fn (Bookmark $b): int => (int) $b->getEvent()->getId(), $this->em->getRepository(Bookmark::class)->findBy(['user' => $authUser['id']]))
+            : [];
+
         return $this->render('society/detail', [
-            'pageTitle'    => $society->getName() . ' — TARHub',
-            'society'      => $society,
-            'members'      => $members,
-            'events'       => $events,
-            'myMembership' => $myMembership,
-            'section' => $section,
-            'pastEvents' => $pastEvents,
-            'reviews' => $reviews,
-            'rating' => $rating,
+            'pageTitle'     => $society->getName() . ' — TARHub',
+            'society'       => $society,
+            'members'       => $members,
+            'events'        => $events,
+            'myMembership'  => $myMembership,
+            'section'       => $section,
+            'pastEvents'    => $pastEvents,
+            'reviews'       => $reviews,
+            'rating'        => $rating,
+            'isSaved'       => $isSaved,
+            'savedEventIds' => $savedEventIds,
         ]);
     }
 
