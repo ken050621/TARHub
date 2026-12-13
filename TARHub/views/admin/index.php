@@ -280,31 +280,35 @@ $activeVenueCount = count(array_filter(
                 <div class="admin-section-heading">
                     <div>
                         <h2>Global Event Categories</h2>
-                        <p class="muted"><?= count($categories) ?> categories · Upload custom PNG, JPG, or WEBP icons (≤ 2 MB)</p>
+                        <p class="muted"><?= count($categories) ?> categories · Click any category's icon to replace it (PNG, JPG, or WEBP ≤ 2 MB)</p>
                     </div>
                 </div>
                 <form action="/admin/categories" method="POST" enctype="multipart/form-data" class="admin-cat-add-form">
                     <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
-                    <input name="name" class="input" placeholder="New category name (e.g. Robotics)" aria-label="New category name" required style="flex:1;min-width:190px;">
-                    <input name="icon" type="file" accept="image/png,image/jpeg,image/webp" class="input" aria-label="Optional category icon" style="max-width:250px;padding:6px 10px;font-size:0.8rem;">
-                    <button class="btn btn-primary btn-sm btn-pill">+ Add Category</button>
+                    <label class="admin-cat-field" style="flex:1;min-width:200px;">
+                        <span>Category Name</span>
+                        <input name="name" class="input" placeholder="e.g. Robotics & AI" required>
+                    </label>
+                    <label class="admin-cat-field" style="min-width:220px;">
+                        <span>Category Icon (Optional)</span>
+                        <input name="icon" type="file" accept="image/png,image/jpeg,image/webp" class="input" style="padding:6px 10px;font-size:0.8rem;">
+                    </label>
+                    <button class="btn btn-primary btn-sm btn-pill" style="height:40px;align-self:flex-end;">+ Add Category</button>
                 </form>
                 <div class="admin-cat-grid" aria-label="Existing global categories">
                     <?php foreach ($categories as $c): ?>
-                        <div class="admin-cat-card">
-                            <img src="<?= $e(tarhub_category_icon($c->getName())) ?>" alt="" width="34" height="34" class="admin-cat-thumb" loading="lazy">
+                        <form action="/admin/categories/<?= (int) $c->getId() ?>/icon" method="POST" enctype="multipart/form-data" class="admin-cat-card">
+                            <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
+                            <label class="admin-cat-icon-trigger" title="Click to upload a new icon for <?= $e($c->getName()) ?>">
+                                <img src="<?= $e(tarhub_category_icon($c->getName())) ?>" alt="" width="40" height="40" class="admin-cat-thumb" loading="lazy">
+                                <span class="admin-cat-icon-overlay" aria-hidden="true">✎</span>
+                                <input type="file" name="icon" accept="image/png,image/jpeg,image/webp" onchange="this.form.requestSubmit()" hidden>
+                            </label>
                             <div style="min-width:0;flex:1;">
-                                <strong style="display:block;font-size:0.84rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><?= $e($c->getName()) ?></strong>
-                                <span class="mono muted" style="font-size:0.7rem;"><?= $e($c->getSlug()) ?></span>
+                                <strong class="admin-cat-name"><?= $e($c->getName()) ?></strong>
+                                <span class="admin-cat-hint">Click icon to change</span>
                             </div>
-                            <form action="/admin/categories/<?= (int) $c->getId() ?>/icon" method="POST" enctype="multipart/form-data" class="admin-cat-upload">
-                                <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
-                                <label class="admin-cat-upload-btn" title="Upload custom icon for <?= $e($c->getName()) ?>">
-                                    <span>Upload</span>
-                                    <input type="file" name="icon" accept="image/png,image/jpeg,image/webp" onchange="this.form.requestSubmit()" hidden>
-                                </label>
-                            </form>
-                        </div>
+                        </form>
                     <?php endforeach; ?>
                 </div>
             </section>
