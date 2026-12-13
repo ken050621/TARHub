@@ -120,10 +120,22 @@ $unread = (int) ($unreadCount ?? 0);
                     <span class="nav-create-label"><span>Start a Society</span></span>
                 </a>
 
-                <a class="nav-icon-btn<?= $isActive('/notifications') ?>" href="/notifications" data-nav-prefix="/notifications" data-notification-bell aria-label="<?= $unread ? "Notifications, $unread unread" : 'Notifications' ?>">
-                    <?= tarhub_icon('bell') ?>
-                    <span class="bell-count" aria-hidden="true" <?= $unread ? '' : 'hidden' ?>><?= $unread > 99 ? '99+' : $unread ?></span>
-                </a>
+                <div class="notif-menu" data-notif-menu data-notif-csrf="<?= $e($csrf()) ?>">
+                    <a class="nav-icon-btn<?= $isActive('/notifications') ?>" href="/notifications" data-nav-prefix="/notifications" data-notification-bell aria-expanded="false" aria-label="<?= $unread ? "Notifications, $unread unread" : 'Notifications' ?>">
+                        <?= tarhub_icon('bell') ?>
+                        <span class="bell-count" aria-hidden="true" <?= $unread ? '' : 'hidden' ?>><?= $unread > 99 ? '99+' : $unread ?></span>
+                    </a>
+                    <div class="notif-panel" data-notif-panel>
+                        <div class="notif-panel-head">
+                            <strong>Notifications</strong>
+                            <button type="button" class="notif-mark-btn" data-notif-mark-all <?= $unread ? '' : 'hidden' ?>>Mark all read</button>
+                        </div>
+                        <div class="notif-panel-list" data-notif-list>
+                            <div class="notif-panel-empty">Hover to load recent updates…</div>
+                        </div>
+                        <a href="/notifications" class="notif-panel-foot">View all notifications →</a>
+                    </div>
+                </div>
 
                 <div class="avatar-menu">
                     <button type="button" class="avatar-trigger" data-avatar-trigger aria-expanded="false" aria-label="Account menu">

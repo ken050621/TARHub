@@ -218,22 +218,100 @@ final readonly class DiscoveryController extends Controller
         return $this->jsonResponse(['count' => $this->unreadCount($this->requireUser()['id'])]);
     }
 
+    #[Route('GET', '/notifications/recent', auth: true)]
+    public function recentNotifications(): string
+    {
+        $user = $this->requireUser();
+        header('Cache-Control: no-store');
+        /** @var list<Notification> $list */
+        $list = $this->em->getRepository(Notification::class)->findBy(
+            ['recipient' => $user['id'], 'channel' => 'in_app'],
+            ['isRead' => 'ASC', 'createdAt' => 'DESC', 'id' => 'DESC'],
+            5
+        );
+        $items = [];
+        foreach ($list as $n) {
+            $items[] = [
+                'id'      => (int) $n->getId(),
+                'title'   => $n->getTitle(),
+                'message' => $n->getMessage(),
+                'isRead'  => $n->isRead(),
+                'time'    => $n->getCreatedAt()->format('d M · H:i'),
+                'link'    => $this->notificationTargetUrl($n->getTitle()),
+            ];
+        }
+        return $this->jsonResponse([
+            'unreadCount' => $this->unreadCount($user['id']),
+            'items'       => $items,
+        ]);
+    }
+
+    #[Route('POST', '/notifications/read-all', auth: true, csrf: true)]
+    public function markAllNotificationsRead(): ?string
+    {
+        $user = $this->requireUser();
+        /** @var list<Notification> $unread */
+        $unread = $this->em->getRepository(Notification::class)->findBy([
+            'recipient' => $user['id'],
+            'channel'   => 'in_app',
+            'isRead'    => false,
+        ]);
+        foreach ($unread as $n) {
+            $n->markRead();
+        }
+        $this->em->flush();
+        if ($this->isAjaxRequest()) {
+            return $this->jsonResponse(['ok' => true, 'unreadCount' => 0]);
+        }
+        SessionManager::flash('success', 'All notifications marked as read.');
+        return $this->redirect('/notifications');
+    }
+
     #[Route('GET', '/notifications', auth: true)]
     public function notifications(): string
     {
         $user = $this->requireUser();
+        /** @var list<Notification> $list */
         $list = $this->em->getRepository(Notification::class)->findBy(
             ['recipient' => $user['id'], 'channel' => 'in_app'],
-            ['isRead' => 'ASC', 'createdAt' => 'DESC', 'id' => 'DESC'],
-            30
+            ['createdAt' => 'DESC', 'id' => 'DESC'],
+            40
         );
+        $newlyReadIds = [];
         foreach ($list as $notification) {
-            $notification->markRead();
+            if (!$notification->isRead()) {
+                $newlyReadIds[(int) $notification->getId()] = true;
+                $notification->markRead();
+            }
         }
         $this->em->flush();
+
+        $linksById = [];
+        foreach ($list as $n) {
+            $linksById[(int) $n->getId()] = $this->notificationTargetUrl($n->getTitle());
+        }
+
         return $this->render('discovery/notifications', [
             'pageTitle'     => 'Notifications — TARHub',
             'notifications' => $list,
+            'newlyReadIds'  => $newlyReadIds,
+            'linksById'     => $linksById,
+            'unreadCount'   => 0,
         ]);
+    }
+
+    private function notificationTargetUrl(string $title): string
+    {
+        $lower = strtolower($title);
+        if (str_contains($lower, 'proposal')) {
+            return '/societies/proposals';
+        }
+        if (str_contains($lower, 'ticket') || str_contains($lower, 'waitlist') || str_contains($lower, 'rsvp') || str_contains($lower, 'event')) {
+            return '/tickets';
+        }
+        if (str_contains($lower, 'claim') || str_contains($lower, 'society') || str_contains($lower, 'member')) {
+            return '/community';
+        }
+        return '/notifications';
     }
 }
