@@ -43,14 +43,14 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
     <link rel="stylesheet" href="/static/styles/scanner.css?v=2">
     <link rel="stylesheet" href="/static/styles/scanner-hub.css?v=1">
     <link rel="stylesheet" href="/static/styles/ticketing.css?v=2">
-    <link rel="stylesheet" href="/static/styles/admin.css?v=1">
+    <link rel="stylesheet" href="/static/styles/admin.css?v=2">
     <link rel="stylesheet" href="/static/styles/components.css?v=3">
     <link rel="stylesheet" href="/static/styles/flash.css?v=6">
     <script src="/static/js/flash.js?v=5" defer></script>
     <script src="/static/js/notification-bell.js?v=2" defer></script>
     <script src="/static/js/app.js?v=4" defer></script>
     <script src="/static/js/search.js?v=2" defer></script>
-    <script src="/static/js/portal.js?v=4" defer></script>
+    <script src="/static/js/portal.js?v=5" defer></script>
     <script src="/static/js/vendor/jsqr.js" defer></script>
     <script src="/static/js/scanner.js?v=1" defer></script>
     <script src="/static/js/ticketing.js?v=2" defer></script>

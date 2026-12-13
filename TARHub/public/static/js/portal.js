@@ -259,6 +259,18 @@
                 if (e.key === 'Enter') { e.preventDefault(); addCustom(); }
             });
         }
+        // 10. Admin User Directory Live Search
+        document.querySelectorAll('[data-admin-user-search]').forEach((input) => {
+            if (input.dataset.bound) return;
+            input.dataset.bound = '1';
+            input.addEventListener('input', () => {
+                const q = input.value.trim().toLowerCase();
+                document.querySelectorAll('[data-admin-user-row]').forEach((row) => {
+                    const txt = row.getAttribute('data-admin-user-row') || '';
+                    row.hidden = q !== '' && !txt.includes(q);
+                });
+            });
+        });
     };
 
     window.tarhubBindPortal = bindPortal;
