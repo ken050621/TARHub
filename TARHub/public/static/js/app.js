@@ -2,16 +2,31 @@
 const tarhubBindHeader = () => {
     const trigger = document.querySelector('[data-avatar-trigger]');
     const panel = document.querySelector('[data-avatar-panel]');
-    if (trigger && panel && !trigger.dataset.bound) {
+    const menu = trigger?.closest('.avatar-menu');
+    if (trigger && panel && menu && !trigger.dataset.bound) {
         trigger.dataset.bound = '1';
+        let closeTimer = null;
+        const setOpen = (open) => {
+            clearTimeout(closeTimer);
+            panel.classList.toggle('open', open);
+            trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+        };
+        menu.addEventListener('mouseenter', () => setOpen(true));
+        menu.addEventListener('mouseleave', () => {
+            closeTimer = setTimeout(() => setOpen(false), 140);
+        });
         trigger.addEventListener('click', (e) => {
             e.stopPropagation();
-            const open = panel.classList.toggle('open');
-            trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+            setOpen(!panel.classList.contains('open'));
         });
-        document.addEventListener('click', () => {
-            panel.classList.remove('open');
-            trigger.setAttribute('aria-expanded', 'false');
+        panel.addEventListener('click', (e) => {
+            if (e.target.closest('a.dropdown-item')) setOpen(false);
+        });
+        document.addEventListener('click', (e) => {
+            if (!menu.contains(e.target)) setOpen(false);
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') setOpen(false);
         });
     }
     window.tarhubBindSearch?.();

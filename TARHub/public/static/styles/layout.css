@@ -193,6 +193,7 @@
     z-index: 95;
 }
 .dropdown-panel.open { display: block; animation: popoverIn 0.14s var(--ease-out); }
+.dropdown-panel::before { content: ''; position: absolute; left: 0; right: 0; top: -12px; height: 12px; }
 .dropdown-profile {
     display: flex;
     align-items: center;
