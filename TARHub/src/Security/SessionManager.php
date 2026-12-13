@@ -32,6 +32,14 @@ final class SessionManager
         CsrfGuard::rotate();
     }
 
+    public static function updateUserName(string $name): void
+    {
+        self::start();
+        if (isset($_SESSION['tarhub_user']) && is_array($_SESSION['tarhub_user'])) {
+            $_SESSION['tarhub_user']['name'] = $name;
+        }
+    }
+
     public static function logout(): void
     {
         self::start();

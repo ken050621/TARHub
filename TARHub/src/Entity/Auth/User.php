@@ -75,6 +75,7 @@ class User
     public function getEmail(): string { return $this->email; }
     public function getStudentId(): string { return $this->studentId; }
     public function getPasswordHash(): string { return $this->passwordHash; }
+    public function setPasswordHash(string $passwordHash): void { $this->passwordHash = $passwordHash; }
     public function getAccountRole(): string { return $this->accountRole; }
     public function isAdmin(): bool { return $this->accountRole === 'admin'; }
     public function getStatus(): string { return $this->status; }

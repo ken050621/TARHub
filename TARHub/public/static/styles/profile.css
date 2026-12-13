@@ -1,0 +1,142 @@
+/* TARHub Personal Profile & Account Hub (Impeccable Craft) */
+.profile-hero {
+    background: var(--bg-card);
+    border: 1px solid var(--border-rule);
+    border-radius: 22px;
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    margin-bottom: 24px;
+}
+.profile-hero-top {
+    padding: 24px 26px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-subtle) 100%);
+}
+.profile-identity { display: flex; align-items: center; gap: 18px; min-width: 0; }
+.profile-avatar-xl {
+    width: 68px;
+    height: 68px;
+    border-radius: 20px;
+    background: var(--bg-footer);
+    color: #fff;
+    font-family: var(--font-display);
+    font-size: 1.7rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 10px 24px -8px oklch(14% 0.02 260 / 0.35);
+}
+.profile-badges-row { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; flex-wrap: wrap; }
+.profile-role-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--brand-accent-soft);
+    color: var(--brand-accent);
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+.profile-status-dot { font-size: 0.74rem; font-weight: 700; color: #047857; }
+.profile-hero-name {
+    font-family: var(--font-display);
+    font-size: 1.55rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    margin: 0 0 3px;
+    color: var(--ink);
+}
+.profile-hero-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.8rem; color: var(--ink-muted); }
+.profile-hero-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.profile-stats-bar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-top: 1px solid var(--border-subtle);
+}
+.profile-stat {
+    padding: 14px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    text-decoration: none;
+    border-right: 1px solid var(--border-subtle);
+    transition: background-color 0.14s ease;
+}
+.profile-stat:last-child { border-right: 0; }
+.profile-stat:hover { background: var(--bg-subtle); text-decoration: none; }
+.profile-stat-val { font-size: 1.25rem; font-weight: 800; color: var(--ink); line-height: 1.2; }
+.profile-stat-lbl { font-size: 0.76rem; font-weight: 600; color: var(--ink-muted); }
+
+/* Forms, Read-Only & Password Toggle */
+.profile-form-stack { display: flex; flex-direction: column; gap: 18px; }
+.profile-readonly { background: var(--bg-subtle); color: var(--ink-muted); cursor: not-allowed; }
+.profile-pw-wrap { position: relative; display: flex; align-items: center; }
+.profile-pw-wrap .input { padding-right: 64px; }
+.profile-pw-toggle {
+    position: absolute;
+    right: 8px;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--bg-subtle);
+    color: var(--ink-secondary);
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.profile-pw-toggle:hover { background: var(--ink); color: #fff; }
+
+/* Interactive Interest Tag Picker */
+.interest-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.interest-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-rule);
+    background: var(--bg-card);
+    color: var(--ink-secondary);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+.interest-chip:hover { border-color: var(--ink); color: var(--ink); }
+.interest-chip.is-selected {
+    background: var(--brand-primary);
+    border-color: var(--brand-primary);
+    color: #fff;
+    box-shadow: 0 4px 12px -4px oklch(58% 0.22 14 / 0.45);
+}
+.interest-custom-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--border-subtle); }
+
+/* Societies & Verified Timeline */
+.profile-soc-item { display: flex; flex-direction: column; height: 100%; }
+.profile-timeline { display: flex; flex-direction: column; gap: 12px; }
+.profile-timeline-item { display: flex; align-items: center; gap: 14px; padding: 16px 18px; }
+.profile-timeline-dot {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #ECFDF5;
+    color: #047857;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+@media (max-width: 860px) {
+    .profile-stats-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .profile-stat:nth-child(2) { border-right: 0; }
+    .profile-stat:nth-child(1), .profile-stat:nth-child(2) { border-bottom: 1px solid var(--border-subtle); }
+}

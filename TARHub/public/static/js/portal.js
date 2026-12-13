@@ -191,6 +191,74 @@
                 });
             });
         });
+
+        // 8. Profile Bio Live Character Counter
+        const bioInput = document.querySelector('[data-bio-input]');
+        const bioCounter = document.querySelector('[data-bio-counter]');
+        if (bioInput && bioCounter && !bioInput.dataset.bound) {
+            bioInput.dataset.bound = '1';
+            bioInput.addEventListener('input', () => {
+                bioCounter.textContent = `${bioInput.value.length} / 280`;
+            });
+        }
+
+        // 9. Profile Interactive Interest Tag Picker
+        const picker = document.querySelector('[data-interest-picker]');
+        if (picker && !picker.dataset.bound) {
+            picker.dataset.bound = '1';
+            const hidden = picker.querySelector('[data-interest-hidden]');
+            const chipsBox = picker.querySelector('[data-interest-chips]');
+            const countEl = picker.querySelector('[data-interest-count]');
+            const customIn = picker.querySelector('[data-interest-custom]');
+            const addBtn = picker.querySelector('[data-interest-add]');
+
+            const syncTags = () => {
+                const selected = Array.from(chipsBox.querySelectorAll('.interest-chip.is-selected'))
+                    .map((b) => (b.getAttribute('data-interest-chip') || '').trim())
+                    .filter(Boolean);
+                if (hidden) hidden.value = selected.join(', ');
+                if (countEl) countEl.textContent = `${selected.length} selected`;
+            };
+
+            const bindChip = (btn) => {
+                if (btn.dataset.bound) return;
+                btn.dataset.bound = '1';
+                btn.addEventListener('click', () => {
+                    const next = !btn.classList.contains('is-selected');
+                    if (next && chipsBox.querySelectorAll('.interest-chip.is-selected').length >= 15) return;
+                    btn.classList.toggle('is-selected', next);
+                    btn.setAttribute('aria-pressed', next ? 'true' : 'false');
+                    syncTags();
+                });
+            };
+            chipsBox.querySelectorAll('[data-interest-chip]').forEach(bindChip);
+
+            const addCustom = () => {
+                const val = (customIn?.value || '').trim();
+                if (!val) return;
+                const existing = Array.from(chipsBox.querySelectorAll('[data-interest-chip]'))
+                    .find((b) => (b.getAttribute('data-interest-chip') || '').toLowerCase() === val.toLowerCase());
+                if (existing) {
+                    existing.classList.add('is-selected');
+                    existing.setAttribute('aria-pressed', 'true');
+                } else {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'interest-chip is-selected';
+                    btn.setAttribute('data-interest-chip', val);
+                    btn.setAttribute('aria-pressed', 'true');
+                    btn.textContent = val;
+                    chipsBox.appendChild(btn);
+                    bindChip(btn);
+                }
+                if (customIn) customIn.value = '';
+                syncTags();
+            };
+            addBtn?.addEventListener('click', addCustom);
+            customIn?.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') { e.preventDefault(); addCustom(); }
+            });
+        }
     };
 
     window.tarhubBindPortal = bindPortal;

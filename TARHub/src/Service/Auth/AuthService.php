@@ -90,18 +90,55 @@ final readonly class AuthService
      */
     public function updateProfile(int $userId, string $name, string $bio, string $phone, array $tags): User
     {
+        $cleanName = trim($name);
+        $cleanBio = trim($bio);
+        $cleanPhone = trim($phone);
+        if ($cleanName === '' || mb_strlen($cleanName) > 120) {
+            throw WebException::unprocessable('Full name must be between 1 and 120 characters.');
+        }
+        if (mb_strlen($cleanBio) > 280) {
+            throw WebException::unprocessable('Bio must be 280 characters or fewer.');
+        }
+        if (mb_strlen($cleanPhone) > 30) {
+            throw WebException::unprocessable('Phone number must be 30 characters or fewer.');
+        }
+
         /** @var User|null $user */
         $user = $this->em->find(User::class, $userId);
         if ($user === null) {
             throw WebException::notFound('User not found.');
         }
 
-        $user->setName($name);
-        $user->setBio($bio);
-        $user->setPhone($phone);
-        $user->setInterestTags($tags);
+        $user->setName($cleanName);
+        $user->setBio($cleanBio !== '' ? $cleanBio : null);
+        $user->setPhone($cleanPhone !== '' ? $cleanPhone : null);
+        $user->setInterestTags(array_slice($tags, 0, 15));
         $this->em->flush();
+        SessionManager::updateUserName($cleanName);
         return $user;
+    }
+
+    public function changePassword(int $userId, string $currentPassword, string $newPassword, string $confirmPassword): void
+    {
+        /** @var User|null $user */
+        $user = $this->em->find(User::class, $userId);
+        if ($user === null) {
+            throw WebException::notFound('User not found.');
+        }
+        if (!Argon2Hasher::verify($currentPassword, $user->getPasswordHash())) {
+            throw WebException::unprocessable('Current password is incorrect.');
+        }
+        if (strlen($newPassword) < 8) {
+            throw WebException::unprocessable('New password must be at least 8 characters.');
+        }
+        if ($newPassword !== $confirmPassword) {
+            throw WebException::unprocessable('New password and confirmation do not match.');
+        }
+
+        $user->setPasswordHash(Argon2Hasher::hash($newPassword));
+        $this->em->flush();
+        SessionManager::start();
+        session_regenerate_id(true);
     }
 
     public function setAccountStatus(int $targetUserId, string $status): void
