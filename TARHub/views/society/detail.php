@@ -15,7 +15,7 @@ $tabs = [
     'events' => 'Events',
     'members' => 'Members',
     'photos' => 'Photos',
-    'discussions' => 'Discussions',
+    'ratings' => 'Ratings',
 ];
 $current = isset($tabs[$section]) ? $section : 'about';
 ?>
@@ -33,7 +33,7 @@ $current = isset($tabs[$section]) ? $section : 'about';
         <nav aria-label="Society sections">
             <?php foreach ($tabs as $key => $label): ?>
                 <a href="<?= $base ?>?tab=<?= $key ?>" <?= $current === $key ? 'aria-current="page"' : '' ?>>
-                    <img src="/static/images/society-tabs/<?= $key ?>.png" width="26" height="26" alt="">
+                    <img src="/static/images/society-tabs/<?= $key ?>.<?= $key === 'ratings' ? 'svg' : 'png' ?>" width="26" height="26" alt="">
                     <span><?= $label ?></span>
                 </a>
             <?php endforeach; ?>
@@ -83,11 +83,6 @@ $current = isset($tabs[$section]) ? $section : 'about';
         </div>
         <?php if (!$photos): ?><p class="muted">No cover photos have been uploaded yet.</p><?php endif; ?>
     <?php else: ?>
-        <h2>Discussions</h2>
-        <?php if ($myMembership?->getStatus() === 'active' || ($authUser['account_role'] ?? '') === 'admin'): ?>
-            <a class="btn btn-dark btn-pill" href="/community/<?= (int) $society->getId() ?>?tab=chat">Open community chat</a>
-        <?php else: ?>
-            <p class="muted">Discussions are open to approved society members.</p>
-        <?php endif; ?>
+        <?php require __DIR__ . '/_ratings.php'; ?>
     <?php endif; ?>
 </article>

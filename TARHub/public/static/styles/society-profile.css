@@ -42,3 +42,12 @@
     .soc-navrow { gap: 0; padding-bottom: 8px; }
     .soc-actions { order: -1; width: 100%; }
 }
+.soc-rating-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 44px; max-width: 680px; margin-bottom: 32px; }
+.soc-rating-summary strong { font-size: 2.5rem; }
+.soc-rating-summary small, .soc-review p { font-size: .85rem; color: var(--ink-muted); }
+.soc-rating-summary > div:last-child { flex: 1 1 190px; }
+.soc-rating-row { display: grid; grid-template-columns: 32px 1fr 32px; align-items: center; gap: 8px; font-size: .85rem; }
+.soc-rating-row progress { width: 100%; height: 8px; accent-color: var(--brand-primary); }
+.soc-review { max-width: 680px; margin-bottom: 12px; }
+.soc-score { float: right; font-weight: 700; }
+.soc-review-text { white-space: pre-line; }
