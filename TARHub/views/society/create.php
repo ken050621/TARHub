@@ -5,6 +5,7 @@
 /** @var list<string> $categories */
 /** @var ?\App\Entity\Auth\Society $editingSociety */
 require_once dirname(__DIR__) . '/_component/icons.php';
+require_once dirname(__DIR__) . '/_component/illustrations.php';
 
 $editing = $editingSociety ?? null;
 $isEditing = $editing !== null;
