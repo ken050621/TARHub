@@ -51,3 +51,7 @@
 .soc-review { max-width: 680px; margin-bottom: 12px; }
 .soc-score { float: right; font-weight: 700; }
 .soc-review-text { white-space: pre-line; }
+
+.soc-rating-link { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); margin-bottom: 8px; }
+.soc-rating-link > span { color: var(--brand-primary-hover); }
+.soc-rating-link u { color: var(--ink-secondary); text-underline-offset: 3px; }

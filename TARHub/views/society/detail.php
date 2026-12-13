@@ -25,6 +25,13 @@ $current = isset($tabs[$section]) ? $section : 'about';
         <div>
             <a class="soc-topic" href="/societies?category=<?= rawurlencode($society->getCategory()) ?>"><?= $e($society->getCategory()) ?></a>
             <h1><?= $e($society->getName()) ?></h1>
+            <a class="soc-rating-link" href="<?= $base ?>?tab=ratings">
+                <span aria-hidden="true">★</span>
+                <?php if ((int) $rating['total'] > 0): ?>
+                    <strong><?= number_format((float) $rating['average'], 1) ?><span class="sr-only"> out of 5</span></strong>
+                <?php endif; ?>
+                <u><?= (int) $rating['total'] ?> <?= (int) $rating['total'] === 1 ? 'review' : 'reviews' ?></u>
+            </a>
             <p><?= tarhub_icon('map-pin', 'icon icon-sm') ?> <?= $e($society->getLocation()) ?></p>
             <p><?= tarhub_icon('users', 'icon icon-sm') ?> <?= count($members) ?> <?= count($members) === 1 ? 'member' : 'members' ?></p>
         </div>

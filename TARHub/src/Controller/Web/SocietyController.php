@@ -209,16 +209,16 @@ final readonly class SocietyController extends Controller
         $events = $eventRepo->findUpcomingVisibleBySociety($society, $now, $canSeeMembersOnly);
         $section = $this->queryString('tab', 'about');
         if ($section === 'discussions') $section = 'ratings';
-        $reviews = [];
-        if ($section === 'ratings') {
-            $query = $this->em->createQueryBuilder()->select('r', 'ev', 'u')
-                ->from(\App\Entity\Discovery\EventReview::class, 'r')
-                ->join('r.event', 'ev')->join('r.reviewer', 'u')
-                ->where('ev.society = :society')->andWhere("ev.status = 'published'")
-                ->setParameter('society', $society)->orderBy('r.createdAt', 'DESC')->addOrderBy('r.id', 'DESC');
-            if (!$canSeeMembersOnly) $query->andWhere("ev.accessPolicy = 'public'");
-            $reviews = $query->getQuery()->getResult();
-        }
+        $query = $this->em->createQueryBuilder()->from(\App\Entity\Discovery\EventReview::class, 'r')
+            ->join('r.event', 'ev')->where('ev.society = :society')->andWhere("ev.status = 'published'")
+            ->setParameter('society', $society);
+        if (!$canSeeMembersOnly) $query->andWhere("ev.accessPolicy = 'public'");
+        $rating = (clone $query)->select('COUNT(r.id) AS total', 'AVG(r.rating) AS average')
+            ->getQuery()->getSingleResult();
+        $reviews = $section === 'ratings'
+            ? $query->select('r', 'ev', 'u')->join('r.reviewer', 'u')
+                ->orderBy('r.createdAt', 'DESC')->addOrderBy('r.id', 'DESC')->getQuery()->getResult()
+            : [];
         $pastEvents = in_array($section, ['events', 'photos'], true)
             ? $eventRepo->findUpcomingVisibleBySociety($society, $now, $canSeeMembersOnly, true) : [];
 
@@ -231,6 +231,7 @@ final readonly class SocietyController extends Controller
             'section' => $section,
             'pastEvents' => $pastEvents,
             'reviews' => $reviews,
+            'rating' => $rating,
         ]);
     }
 
