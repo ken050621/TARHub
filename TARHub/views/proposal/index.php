@@ -32,7 +32,6 @@ $editingEvent ??= null;
             </div>
             <div class="portal-actions">
                 <a href="/manage/<?= $sid ?>/treasury?tab=budgets" class="btn btn-outline btn-sm">Event Budgets</a>
-                <button type="button" class="btn btn-primary btn-sm" data-p-open="modal-create-event">+ Create Event</button>
             </div>
         </div>
 
@@ -57,7 +56,7 @@ $editingEvent ??= null;
         <div class="card" style="padding:0;overflow:hidden;">
             <div style="padding:14px 18px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
                 <strong style="font-size:0.95rem;">Society Events Directory</strong>
-                <button type="button" class="btn btn-dark btn-sm" data-p-open="modal-create-event">+ New Event</button>
+                <span class="muted" style="font-size:0.78rem;"><?= count($events) ?> total</span>
             </div>
             <div class="table-wrap">
                 <table class="data-table">

@@ -38,8 +38,7 @@ $sec = in_array($activeSection ?? 'roster', ['roster', 'profile', 'roles'], true
                 <p>Manage members, update your society's public profile &amp; cover photo, and configure committee roles for <?= $e($society->getName()) ?>.</p>
             </div>
             <div class="portal-actions">
-                <a href="/societies/<?= $sid ?>" class="btn btn-outline btn-sm">View Public Page</a>
-                <button type="button" class="btn btn-primary btn-sm" data-p-open="modal-create-event">+ Create Event</button>
+                <a href="/societies/<?= $sid ?>" class="btn btn-outline btn-sm">View Public Page ↗</a>
             </div>
         </div>
 

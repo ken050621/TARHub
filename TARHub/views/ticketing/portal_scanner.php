@@ -29,7 +29,6 @@ $totalCheckedIn = array_sum(array_map(static fn (array $r): int => $r['checkedIn
             </div>
             <div class="portal-actions">
                 <a href="/manage/<?= $sid ?>/events" class="btn btn-outline btn-sm">Manage Events</a>
-                <button type="button" class="btn btn-primary btn-sm" data-p-open="modal-create-event">+ Create Event</button>
             </div>
         </div>
 
