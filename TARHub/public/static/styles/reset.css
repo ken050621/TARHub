@@ -18,8 +18,8 @@ body {
 ::-webkit-scrollbar-thumb:hover { background: oklch(64% 0.010 250); }
 
 img { max-width: 100%; display: block; }
-a { color: var(--brand-teal); text-decoration: none; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
-a:hover { text-decoration: underline; }
+a { color: var(--brand-teal); text-decoration: none; }
+a:hover, button:hover { text-decoration: none; }
 h1, h2, h3, h4 {
     font-family: var(--font-display);
     margin: 0 0 0.45rem;

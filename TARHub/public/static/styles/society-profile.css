@@ -161,7 +161,7 @@
 .soc-review-textarea { border-radius: 12px; resize: vertical; }
 .soc-review-form-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .soc-del-link { border: 0; background: transparent; color: var(--ink-faint); font: inherit; font-size: 0.76rem; font-weight: 600; cursor: pointer; padding: 2px 4px; }
-.soc-del-link:hover { color: var(--sem-danger); text-decoration: underline; }
+.soc-del-link:hover { color: var(--sem-danger); }
 
 /* Toolbars, Members & Photos */
 .soc-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
