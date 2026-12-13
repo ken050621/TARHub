@@ -104,30 +104,31 @@ a.ed-topic-pill:hover { border-color: var(--ink); color: var(--ink); }
 .ed-related { margin-top: 44px; padding-top: 32px; border-top: 1px solid var(--border-rule); }
 
 /* Floating Sticky Bottom Bar */
-.ed-sticky-bar { position: fixed; left: 0; right: 0; bottom: 16px; z-index: 90; pointer-events: none; padding: 0 16px; }
+.ed-sticky-bar { position: fixed; left: 0; right: 0; bottom: 26px; z-index: 90; pointer-events: none; padding: 0 20px; }
 .ed-sticky-inner {
-    pointer-events: auto; max-width: 920px; margin: 0 auto;
-    display: flex; justify-content: space-between; align-items: center; gap: 16px;
-    padding: 12px 18px; border-radius: var(--radius-pill);
-    background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    border: 1px solid var(--border-rule); box-shadow: 0 12px 36px oklch(15% 0.02 260 / 0.14);
+    pointer-events: auto; max-width: 1060px; margin: 0 auto;
+    display: flex; justify-content: space-between; align-items: center; gap: 20px;
+    padding: 15px 24px; border-radius: 22px;
+    background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border-rule); box-shadow: 0 16px 44px oklch(15% 0.02 260 / 0.16);
 }
-.ed-sticky-meta { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.ed-sticky-date { font-size: 0.72rem; color: var(--ink-muted); }
-.ed-sticky-title { font-size: 0.92rem; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ed-sticky-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-.ed-sticky-price { font-size: 0.88rem; font-weight: 800; color: var(--ink); }
+.ed-sticky-meta { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ed-sticky-date { font-size: 0.78rem; color: var(--ink-muted); }
+.ed-sticky-title { font-family: var(--font-display); font-size: 1.04rem; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ed-sticky-actions { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.ed-sticky-actions .btn { padding: 10px 20px; font-size: 0.88rem; }
+.ed-sticky-price { font-size: 1rem; font-weight: 800; color: var(--ink); }
 .ed-sticky-price.is-free { color: var(--sem-success); }
-.ed-sticky-spots { padding: 3px 9px; border-radius: var(--radius-pill); background: var(--sem-warning-soft); color: var(--sem-warning); font-size: 0.72rem; font-weight: 700; }
-.ed-sticky-going { padding: 4px 10px; border-radius: var(--radius-pill); background: var(--sem-success-soft); color: var(--sem-success); font-size: 0.75rem; font-weight: 700; }
-.ed-sticky-rsvp-form { display: inline-flex; align-items: center; gap: 8px; }
+.ed-sticky-spots { padding: 4px 11px; border-radius: var(--radius-pill); background: var(--sem-warning-soft); color: var(--sem-warning); font-size: 0.76rem; font-weight: 700; }
+.ed-sticky-going { padding: 5px 12px; border-radius: var(--radius-pill); background: var(--sem-success-soft); color: var(--sem-success); font-size: 0.78rem; font-weight: 700; }
+.ed-sticky-rsvp-form { display: inline-flex; align-items: center; gap: 10px; }
 .ed-sticky-promo {
-    width: 118px; padding: 6px 10px; border-radius: var(--radius-pill); border: 1px solid var(--border-strong);
-    background: var(--bg-card); font-size: 0.76rem; color: var(--ink); outline: none;
+    width: 140px; padding: 9px 13px; border-radius: var(--radius-pill); border: 1px solid var(--border-strong);
+    background: var(--bg-card); font-size: 0.82rem; color: var(--ink); outline: none;
 }
 .ed-sticky-promo:focus { border-color: var(--brand-accent); }
 .ed-sticky-icon {
-    width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border-rule); background: var(--bg-card);
+    width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--border-rule); background: var(--bg-card);
     color: var(--ink-secondary); display: inline-grid; place-items: center; cursor: pointer; transition: all 0.14s ease;
 }
 .ed-sticky-icon:hover { border-color: var(--brand-primary); color: var(--brand-primary); }
