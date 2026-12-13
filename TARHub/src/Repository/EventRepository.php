@@ -45,16 +45,16 @@ final class EventRepository extends EntityRepository
     }
 
     /** @return list<Event> */
-    public function findUpcomingVisibleBySociety(Society $society, DateTimeImmutable $now, bool $includeMembersOnly): array
+    public function findUpcomingVisibleBySociety(Society $society, DateTimeImmutable $now, bool $includeMembersOnly, bool $past = false): array
     {
         $query = $this->createQueryBuilder('e')
             ->where('e.society = :society')
             ->andWhere('e.status = :published')
-            ->andWhere('e.startTime >= :now')
+            ->andWhere($past ? 'e.startTime < :now' : 'e.startTime >= :now')
             ->setParameter('society', $society)
             ->setParameter('published', 'published')
             ->setParameter('now', $now)
-            ->orderBy('e.startTime', 'ASC');
+            ->orderBy('e.startTime', $past ? 'DESC' : 'ASC');
         if (!$includeMembersOnly) {
             $query->andWhere('e.accessPolicy = :access')->setParameter('access', 'public');
         }

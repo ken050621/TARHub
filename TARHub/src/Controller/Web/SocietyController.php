@@ -205,7 +205,11 @@ final readonly class SocietyController extends Controller
             ? $memRepo->findForUserAndSociety($authUser['id'], (int) $society->getId())
             : null;
         $canSeeMembersOnly = $myMembership?->getStatus() === 'active' || ($authUser['account_role'] ?? '') === 'admin';
-        $events = $eventRepo->findUpcomingVisibleBySociety($society, Clock::now(), $canSeeMembersOnly);
+        $now = Clock::now();
+        $events = $eventRepo->findUpcomingVisibleBySociety($society, $now, $canSeeMembersOnly);
+        $section = $this->queryString('tab', 'about');
+        $pastEvents = in_array($section, ['events', 'photos'], true)
+            ? $eventRepo->findUpcomingVisibleBySociety($society, $now, $canSeeMembersOnly, true) : [];
 
         return $this->render('society/detail', [
             'pageTitle'    => $society->getName() . ' — TARHub',
@@ -213,6 +217,8 @@ final readonly class SocietyController extends Controller
             'members'      => $members,
             'events'       => $events,
             'myMembership' => $myMembership,
+            'section' => $section,
+            'pastEvents' => $pastEvents,
         ]);
     }
 

@@ -9,108 +9,76 @@
 /** @var array<string, mixed>|null $authUser */
 require_once dirname(__DIR__) . '/_component/icons.php';
 $cover = $society->getCoverUrl() ?? tarhub_event_cover($society->getCategory());
+$base = '/societies/' . (int) $society->getId();
+$tabs = ['about' => 'About', 'events' => 'Events', 'members' => 'Members', 'photos' => 'Photos', 'discussions' => 'Discussions'];
+$current = isset($tabs[$section]) ? $section : 'about';
 ?>
-<style>
-    .society-hero-body {
-        padding: 22px 26px;
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-end;
-        gap: 20px;
-        flex-wrap: wrap;
-    }
-    .society-hero-title {
-        margin: 0 0 6px;
-        font-size: clamp(1.45rem, 2.6vw, 1.9rem);
-    }
-    .society-detail-row {
-        padding: 11px 0;
-        border-bottom: 1px solid var(--border-rule);
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 12px;
-    }
-    .society-detail-row:last-child {
-        border-bottom: 0;
-        padding-bottom: 2px;
-    }
-    @media (max-width: 640px) {
-        .society-hero-body {
-            padding: 18px;
-            align-items: stretch;
-        }
-    }
-</style>
-<div class="card" style="padding:0;overflow:hidden;margin-bottom:26px;">
-    <div style="height:180px;position:relative;overflow:hidden;">
-        <img src="<?= $e($cover) ?>" alt="<?= $e($society->getName()) ?>" style="width:100%;height:100%;object-fit:cover;">
-        <div style="position:absolute;inset:0;background:linear-gradient(to top, oklch(16% 0.012 260 / 0.72), transparent 65%);"></div>
-        <span class="cover-tag" style="position:absolute;top:16px;left:18px;"><?= $e($society->getCategory()) ?></span>
-    </div>
-    <div class="society-hero-body">
+<article class="soc-profile">
+    <header class="soc-intro">
+        <img class="soc-portrait" src="<?= $e($cover) ?>" alt="<?= $e($society->getName()) ?>">
         <div>
-            <h1 class="society-hero-title"><?= $e($society->getName()) ?></h1>
-            <p class="muted" style="margin:0 0 8px;max-width:64ch;"><?= $e($society->getDescription()) ?></p>
-            <div class="muted mono" style="font-size:0.82rem;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-                <span><?= $e($society->getLocation()) ?></span>
-                <span>·</span>
-                <span><?= count($members) ?> approved member(s)</span>
-                <span>·</span>
-                <span>Organized by <strong style="color:var(--ink);"><?= $e($society->getOwner()->getName()) ?></strong></span>
-            </div>
+            <a class="soc-topic" href="/societies?category=<?= rawurlencode($society->getCategory()) ?>"><?= $e($society->getCategory()) ?></a>
+            <h1><?= $e($society->getName()) ?></h1>
+            <p><?= tarhub_icon('map-pin', 'icon icon-sm') ?> <?= $e($society->getLocation()) ?></p>
+            <p><?= tarhub_icon('users', 'icon icon-sm') ?> <?= count($members) ?> <?= count($members) === 1 ? 'member' : 'members' ?></p>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <?php if ($authUser === null): ?>
-                <a href="/login?redirect=<?= urlencode('/societies/' . $society->getId()) ?>" class="btn btn-primary btn-pill">Log in to Join Society</a>
-            <?php elseif ($myMembership === null): ?>
-                <form action="/societies/<?= $e($society->getId()) ?>/join" method="POST">
-                    <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
-                    <button type="submit" class="btn btn-primary btn-pill">Join this Society</button>
-                </form>
-            <?php elseif ($myMembership->isOrganizer()): ?>
-                <a href="/manage/<?= $e($society->getId()) ?>" class="btn btn-dark btn-pill">Manage Society Portal</a>
-                <a href="/chat/<?= $e($society->getId()) ?>" class="btn btn-outline btn-pill"><?= tarhub_icon('chat', 'icon icon-sm') ?> Group Chat</a>
-            <?php elseif ($myMembership->getStatus() === 'active'): ?>
-                <a href="/chat/<?= $e($society->getId()) ?>" class="btn btn-dark btn-pill"><?= tarhub_icon('chat', 'icon icon-sm') ?> Open Group Chat</a>
-                <a href="/claims/my" class="btn btn-outline btn-pill">My Claims</a>
-            <?php else: ?>
-                <span class="badge badge-warning" style="padding:7px 14px;font-size:0.82rem;">Membership: <?= $e($myMembership->getStatus()) ?></span>
-            <?php endif; ?>
-        </div>
-    </div>
-</div>
-
-<div class="grid-2">
-    <div class="card">
-        <h2 style="margin-bottom:14px;">Upcoming Events (<?= count($events) ?>)</h2>
-        <?php if ($events === []): ?>
-            <p class="muted" style="margin:0;">No upcoming published events yet.</p>
-        <?php else: ?>
-            <?php foreach ($events as $ev): ?>
-                <div class="society-detail-row">
-                    <div>
-                        <div class="mono" style="font-size:0.76rem;font-weight:700;color:var(--brand-primary);"><?= $e($ev->getStartTime()->format('D, d M Y · H:i')) ?></div>
-                        <a href="/events/<?= $e($ev->getId()) ?>" style="font-weight:700;color:var(--ink);font-size:0.96rem;"><?= $e($ev->getTitle()) ?></a>
-                    </div>
-                    <span class="badge <?= $ev->isMembersOnly() ? 'badge-coral' : 'badge-success' ?>"><?= $ev->isMembersOnly() ? 'Members Only' : 'Public' ?></span>
-                </div>
+    </header>
+    <div class="soc-navrow">
+        <nav aria-label="Society sections">
+            <?php foreach ($tabs as $key => $label): ?>
+                <a href="<?= $base ?>?tab=<?= $key ?>" <?= $current === $key ? 'aria-current="page"' : '' ?>><?= $label ?></a>
             <?php endforeach; ?>
-        <?php endif; ?>
+        </nav>
+        <div class="soc-actions"><?php require __DIR__ . '/_membership_action.php'; ?></div>
     </div>
 
-    <div class="card">
-        <h2 style="margin-bottom:14px;">Members (<?= count($members) ?>)</h2>
-        <?php foreach ($members as $m): ?>
-            <div class="society-detail-row">
-                <div style="display:flex;align-items:center;gap:10px;">
-                    <span class="avatar-circle" style="width:34px;height:34px;font-size:0.82rem;"><?= $e(strtoupper(substr($m->getUser()->getName(), 0, 1))) ?></span>
-                    <div>
-                        <strong style="font-size:0.92rem;"><?= $e($m->getUser()->getName()) ?></strong>
-                    </div>
-                </div>
-                <span class="badge <?= $m->isOrganizer() ? 'badge-coral' : 'badge-teal' ?>"><?= $e($m->getMemberRole()) ?></span>
-            </div>
-        <?php endforeach; ?>
-    </div>
-</div>
+    <?php if ($current === 'about'): ?>
+        <div class="soc-overview">
+            <section><h2>About us</h2><p class="soc-story"><?= $e($society->getDescription()) ?></p>
+                <h2>Upcoming events</h2>
+                <?php $listing = array_slice($events, 0, 2); require __DIR__ . '/_profile_events.php'; ?>
+                <?php if (count($events) > 2): ?><a href="<?= $base ?>?tab=events">See all events</a><?php endif; ?>
+            </section>
+            <aside class="soc-organizer">
+                <h2>Organizer</h2>
+                <strong><?= $e($society->getOwner()->getName()) ?></strong>
+                <hr>
+                <a href="<?= $base ?>?tab=members">Meet the members (<?= count($members) ?>) →</a>
+            </aside>
+        </div>
+    <?php elseif ($current === 'events'): ?>
+        <h2>Upcoming events</h2>
+        <?php $listing = $events; require __DIR__ . '/_profile_events.php'; ?>
+        <h2>Past events</h2>
+        <?php $listing = $pastEvents; require __DIR__ . '/_profile_events.php'; ?>
+    <?php elseif ($current === 'members'): ?>
+        <h2>Members <small><?= count($members) ?></small></h2>
+        <div class="soc-roster">
+            <?php foreach ($members as $member): $name = $member->getUser()->getName(); ?>
+                <div><span class="avatar-circle"><?= $e(mb_substr($name, 0, 1)) ?></span><span><strong><?= $e($name) ?></strong><small><?= $e($member->getMemberRole()) ?></small></span></div>
+            <?php endforeach; ?>
+        </div>
+    <?php elseif ($current === 'photos'): ?>
+        <h2>Society photos</h2>
+        <?php
+        $photos = [];
+        if ($society->getCoverUrl()) $photos[$cover] = $society->getName();
+        foreach (array_merge($events, $pastEvents) as $event) {
+            if ($event->getCoverUrl()) $photos[$event->getCoverUrl()] = $event->getTitle();
+        }
+        ?>
+        <div class="soc-tiles">
+            <?php foreach ($photos as $url => $caption): ?>
+                <figure><a href="<?= $e($url) ?>" data-no-ajax><img src="<?= $e($url) ?>" alt="<?= $e($caption) ?>" loading="lazy"></a><figcaption><?= $e($caption) ?></figcaption></figure>
+            <?php endforeach; ?>
+        </div>
+        <?php if (!$photos): ?><p class="muted">No cover photos have been uploaded yet.</p><?php endif; ?>
+    <?php else: ?>
+        <h2>Discussions</h2>
+        <?php if ($myMembership?->getStatus() === 'active' || ($authUser['account_role'] ?? '') === 'admin'): ?>
+            <a class="btn btn-dark btn-pill" href="/community/<?= (int) $society->getId() ?>?tab=chat">Open community chat</a>
+        <?php else: ?>
+            <p class="muted">Discussions are open to approved society members.</p>
+        <?php endif; ?>
+    <?php endif; ?>
+</article>
