@@ -146,6 +146,19 @@
 .event-price-pill.is-free { background: var(--sem-success-soft); color: var(--sem-success); }
 .event-price-pill.is-paid { background: var(--bg-subtle); color: var(--ink); }
 .event-seats { display: inline-flex; align-items: center; gap: 4px; font-size: 0.78rem; font-weight: 600; color: var(--ink-muted); }
+.event-date.is-society { color: var(--brand-accent); }
+.event-date.is-society span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.society-card-excerpt {
+    margin: 0; font-size: 0.82rem; color: var(--ink-muted); line-height: 1.48;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.society-card-cta {
+    flex-shrink: 0; font-size: 0.78rem; font-weight: 700; color: var(--brand-accent);
+    text-decoration: none; padding: 4px 10px; border-radius: var(--radius-pill);
+    background: var(--brand-accent-soft); transition: background-color 0.14s ease, color 0.14s ease;
+}
+.society-card-cta:hover { background: var(--brand-accent); color: #fff; }
+.society-open-btn:hover { color: var(--brand-accent); }
 
 /* Guest Hero (Meetup Editorial + Illustrated Composition) */
 .hero-editorial {

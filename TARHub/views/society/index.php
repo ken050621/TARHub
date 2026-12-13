@@ -34,29 +34,8 @@ echo $view->renderPartial('_component/directory_rail', [
     </div>
 <?php else: ?>
     <div class="grid-3">
-        <?php foreach ($societies as $s):
-            $art = tarhub_category_illust($s->getCategory());
-        ?>
-            <article class="event-card" style="padding:20px;gap:12px;">
-                <img class="society-cover-photo" loading="lazy" alt="" src="<?= $e($s->getCoverUrl() ?? tarhub_event_cover($s->getCategory())) ?>">
-                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
-                    <div>
-                        <span class="badge badge-teal"><?= $e($s->getCategory()) ?></span>
-                        <h2 style="font-size:1.14rem;margin:8px 0 4px;line-height:1.25;">
-                            <a href="/societies/<?= $e($s->getId()) ?>" style="color:var(--ink);"><?= $e($s->getName()) ?></a>
-                        </h2>
-                    </div>
-                    <div style="flex-shrink:0;"><?= $art['svg'] ?></div>
-                </div>
-                <p class="muted society-card-desc"><?= $e($s->getDescription()) ?></p>
-                <div class="event-footer" style="margin-top:auto;">
-                    <span style="display:inline-flex;align-items:center;gap:7px;font-size:0.8rem;color:var(--ink-muted);">
-                        <span class="avatar-circle" style="width:24px;height:24px;font-size:0.7rem;"><?= $e(strtoupper(substr($s->getOwner()->getName(), 0, 1))) ?></span>
-                        <?= $e($s->getOwner()->getName()) ?>
-                    </span>
-                    <a href="/societies/<?= $e($s->getId()) ?>" class="btn btn-outline btn-sm btn-pill">View →</a>
-                </div>
-            </article>
+        <?php foreach ($societies as $s): ?>
+            <?= $view->renderPartial('_component/society_card', ['society' => $s]) ?>
         <?php endforeach; ?>
     </div>
 <?php endif; ?>
