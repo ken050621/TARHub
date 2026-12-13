@@ -52,7 +52,7 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
     <script src="/static/js/society-profile.js?v=1" defer></script>
     <script src="/static/js/wizard.js?v=2" defer></script>
     <script src="/static/js/search.js?v=2" defer></script>
-    <script src="/static/js/portal.js?v=6" defer></script>
+    <script src="/static/js/portal.js?v=7" defer></script>
     <script src="/static/js/vendor/jsqr.js" defer></script>
     <script src="/static/js/scanner.js?v=1" defer></script>
     <script src="/static/js/ticketing.js?v=3" defer></script>

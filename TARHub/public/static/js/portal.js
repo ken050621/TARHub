@@ -322,6 +322,51 @@
                 });
             });
         });
+        // 11. Manage Society — Live Profile & Branding Editor
+        const msEd = document.querySelector('[data-ms-profile-editor]');
+        if (msEd && msEd.dataset.bound !== '1') {
+            msEd.dataset.bound = '1';
+            const nameIn = msEd.querySelector('[data-ms-name]');
+            const catIn = msEd.querySelector('[data-ms-cat]');
+            const locIn = msEd.querySelector('[data-ms-loc]');
+            const descIn = msEd.querySelector('[data-ms-desc]');
+            const coverIn = msEd.querySelector('[data-cover-input]');
+            const charsEl = msEd.querySelector('[data-ms-chars]');
+            const pName = msEd.querySelector('[data-ms-prev-name]');
+            const pCat = msEd.querySelector('[data-ms-prev-cat]');
+            const pLoc = msEd.querySelector('[data-ms-prev-loc]');
+            const pDesc = msEd.querySelector('[data-ms-prev-desc]');
+            const pCover = msEd.querySelector('[data-ms-prev-cover]');
+
+            const sync = () => {
+                if (pName) pName.textContent = nameIn?.value.trim() || 'Society Name';
+                if (pCat) pCat.textContent = catIn?.value.trim() || 'Category';
+                if (pLoc) pLoc.textContent = locIn?.value.trim() || 'TARUMT Campus';
+                if (pDesc) pDesc.textContent = descIn?.value.trim() || '';
+                if (charsEl) charsEl.textContent = `${(descIn?.value || '').length} chars`;
+                const cLow = (catIn?.value.trim() || '').toLowerCase();
+                msEd.querySelectorAll('[data-ms-cat-pick]').forEach((b) => b.classList.toggle('is-on', (b.dataset.msCatPick || '').toLowerCase() === cLow));
+                const lLow = (locIn?.value.trim() || '').toLowerCase();
+                msEd.querySelectorAll('[data-ms-loc-pick]').forEach((b) => b.classList.toggle('is-on', (b.dataset.msLocPick || '').toLowerCase() === lLow));
+            };
+            const syncCover = () => {
+                const img = msEd.querySelector('.cover-field img');
+                if (pCover && img?.src) pCover.src = img.src;
+            };
+
+            msEd.querySelectorAll('[data-ms-cat-pick]').forEach((b) => b.addEventListener('click', () => {
+                if (catIn) { catIn.value = b.dataset.msCatPick || ''; catIn.focus(); }
+                sync();
+            }));
+            msEd.querySelectorAll('[data-ms-loc-pick]').forEach((b) => b.addEventListener('click', () => {
+                if (locIn) { locIn.value = b.dataset.msLocPick || ''; locIn.focus(); }
+                sync();
+            }));
+            [nameIn, catIn, locIn, descIn].forEach((el) => el?.addEventListener('input', sync));
+            coverIn?.addEventListener('change', () => setTimeout(syncCover, 40));
+            msEd.querySelector('[data-cover-clear]')?.addEventListener('click', () => setTimeout(syncCover, 40));
+            sync();
+        }
     };
 
     window.tarhubBindPortal = bindPortal;

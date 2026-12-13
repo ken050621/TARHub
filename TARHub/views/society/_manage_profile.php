@@ -18,7 +18,7 @@ $campuses = [
 ];
 ?>
 <div class="ms-profile-grid" data-ms-profile-editor>
-    <form action="/manage/<?= $sid ?>/profile" method="POST" enctype="multipart/form-data" class="card ms-form-card">
+    <form action="/manage/<?= $sid ?>/profile" method="POST" enctype="multipart/form-data" data-no-ajax class="card ms-form-card">
         <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
 
         <div class="ms-card-head">
@@ -91,45 +91,3 @@ $campuses = [
         </div>
     </aside>
 </div>
-
-<script>
-(() => {
-    const root = document.querySelector('[data-ms-profile-editor]');
-    if (!root || root.dataset.bound === '1') return;
-    root.dataset.bound = '1';
-
-    const nameIn = root.querySelector('[data-ms-name]');
-    const catIn = root.querySelector('[data-ms-cat]');
-    const locIn = root.querySelector('[data-ms-loc]');
-    const descIn = root.querySelector('[data-ms-desc]');
-    const coverIn = root.querySelector('[data-cover-input]');
-    const charsEl = root.querySelector('[data-ms-chars]');
-    const pName = root.querySelector('[data-ms-prev-name]');
-    const pCat = root.querySelector('[data-ms-prev-cat]');
-    const pLoc = root.querySelector('[data-ms-prev-loc]');
-    const pDesc = root.querySelector('[data-ms-prev-desc]');
-    const pCover = root.querySelector('[data-ms-prev-cover]');
-
-    const sync = () => {
-        if (pName) pName.textContent = nameIn?.value.trim() || 'Society Name';
-        if (pCat) pCat.textContent = catIn?.value.trim() || 'Category';
-        if (pLoc) pLoc.textContent = locIn?.value.trim() || 'TARUMT Campus';
-        if (pDesc) pDesc.textContent = descIn?.value.trim() || '';
-        if (charsEl) charsEl.textContent = `${(descIn?.value || '').length} chars`;
-        const cLow = (catIn?.value.trim() || '').toLowerCase();
-        root.querySelectorAll('[data-ms-cat-pick]').forEach((b) => b.classList.toggle('is-on', (b.dataset.msCatPick || '').toLowerCase() === cLow));
-        const lLow = (locIn?.value.trim() || '').toLowerCase();
-        root.querySelectorAll('[data-ms-loc-pick]').forEach((b) => b.classList.toggle('is-on', (b.dataset.msLocPick || '').toLowerCase() === lLow));
-    };
-    const syncCover = () => {
-        const img = root.querySelector('.cover-field img');
-        if (pCover && img?.src) pCover.src = img.src;
-    };
-
-    root.querySelectorAll('[data-ms-cat-pick]').forEach((b) => b.addEventListener('click', () => { if (catIn) catIn.value = b.dataset.msCatPick || ''; sync(); }));
-    root.querySelectorAll('[data-ms-loc-pick]').forEach((b) => b.addEventListener('click', () => { if (locIn) locIn.value = b.dataset.msLocPick || ''; sync(); }));
-    [nameIn, catIn, locIn, descIn].forEach((el) => el?.addEventListener('input', sync));
-    coverIn?.addEventListener('change', () => setTimeout(syncCover, 40));
-    root.querySelector('[data-cover-clear]')?.addEventListener('click', () => setTimeout(syncCover, 40));
-})();
-</script>
