@@ -85,6 +85,17 @@ if (!function_exists('tarhub_step_illust')) {
 if (!function_exists('tarhub_category_icon')) {
     function tarhub_category_icon(string $category): string
     {
+        $slug = strtolower(trim((string) preg_replace('/[^a-zA-Z0-9]+/', '-', $category), '-'));
+        if ($slug !== '') {
+            $customDir = dirname(__DIR__, 2) . '/public/static/images/icons/custom';
+            foreach (['png', 'jpg', 'webp'] as $ext) {
+                $customFile = $customDir . '/' . $slug . '.' . $ext;
+                if (is_file($customFile)) {
+                    return '/static/images/icons/custom/' . $slug . '.' . $ext . '?v=' . filemtime($customFile);
+                }
+            }
+        }
+
         $map = [
             'academic & computing'     => 'academic.svg',
             'arts & culture'           => 'art_culture.png',

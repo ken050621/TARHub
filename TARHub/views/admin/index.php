@@ -9,6 +9,7 @@
 /** @var list<\App\Entity\Proposal\Venue> $venues */
 /** @var list<\App\Entity\Proposal\Event> $events */
 require_once dirname(__DIR__) . '/_component/icons.php';
+require_once dirname(__DIR__) . '/_component/illustrations.php';
 $presetSocietyCategories = array_map(
     static fn (string $category): string => mb_strtolower($category, 'UTF-8'),
     \App\Service\Auth\SocietyService::SUGGESTED_CATEGORIES
@@ -279,17 +280,33 @@ $activeVenueCount = count(array_filter(
                 <div class="admin-section-heading">
                     <div>
                         <h2>Global Event Categories</h2>
-                        <p class="muted"><?= count($categories) ?> categories available across Discover &amp; Profile Interests</p>
+                        <p class="muted"><?= count($categories) ?> categories · Upload custom PNG, JPG, or WEBP icons (≤ 2 MB)</p>
                     </div>
                 </div>
-                <div class="admin-category-list" aria-label="Existing global categories">
-                    <?php foreach ($categories as $c): ?><span class="kpi-pill blue"><?= $e($c->getName()) ?></span><?php endforeach; ?>
-                </div>
-                <form action="/admin/categories" method="POST" class="admin-form-inline" style="margin-top:16px;">
+                <form action="/admin/categories" method="POST" enctype="multipart/form-data" class="admin-cat-add-form">
                     <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
-                    <input name="name" class="input" placeholder="Add a new campus category..." aria-label="New category name" required style="max-width:340px;">
+                    <input name="name" class="input" placeholder="New category name (e.g. Robotics)" aria-label="New category name" required style="flex:1;min-width:190px;">
+                    <input name="icon" type="file" accept="image/png,image/jpeg,image/webp" class="input" aria-label="Optional category icon" style="max-width:250px;padding:6px 10px;font-size:0.8rem;">
                     <button class="btn btn-primary btn-sm btn-pill">+ Add Category</button>
                 </form>
+                <div class="admin-cat-grid" aria-label="Existing global categories">
+                    <?php foreach ($categories as $c): ?>
+                        <div class="admin-cat-card">
+                            <img src="<?= $e(tarhub_category_icon($c->getName())) ?>" alt="" width="34" height="34" class="admin-cat-thumb" loading="lazy">
+                            <div style="min-width:0;flex:1;">
+                                <strong style="display:block;font-size:0.84rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><?= $e($c->getName()) ?></strong>
+                                <span class="mono muted" style="font-size:0.7rem;"><?= $e($c->getSlug()) ?></span>
+                            </div>
+                            <form action="/admin/categories/<?= (int) $c->getId() ?>/icon" method="POST" enctype="multipart/form-data" class="admin-cat-upload">
+                                <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
+                                <label class="admin-cat-upload-btn" title="Upload custom icon for <?= $e($c->getName()) ?>">
+                                    <span>Upload</span>
+                                    <input type="file" name="icon" accept="image/png,image/jpeg,image/webp" onchange="this.form.requestSubmit()" hidden>
+                                </label>
+                            </form>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
             </section>
 
             <!-- 5. Campus Venues -->

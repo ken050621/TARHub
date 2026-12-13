@@ -150,12 +150,73 @@ final readonly class AdminController extends Controller
     {
         $name = $this->postString('name');
         $slug = strtolower(trim((string) preg_replace('/[^a-zA-Z0-9]+/', '-', $name), '-'));
-        if ($name !== '' && $this->em->getRepository(Category::class)->findOneBy(['slug' => $slug]) === null) {
-            $this->em->persist(new Category($name, $slug));
-            $this->em->flush();
-            SessionManager::flash('success', 'Global category added.');
+        if ($name !== '' && $slug !== '' && $this->em->getRepository(Category::class)->findOneBy(['slug' => $slug]) === null) {
+            try {
+                if (isset($_FILES['icon']) && is_array($_FILES['icon']) && (int) ($_FILES['icon']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                    $this->saveCategoryIcon($_FILES['icon'], $slug);
+                }
+                $this->em->persist(new Category($name, $slug));
+                $this->em->flush();
+                SessionManager::flash('success', 'Global category added.');
+            } catch (WebException $e) {
+                SessionManager::flash('error', $e->getMessage());
+            }
         }
-        return $this->redirect('/admin');
+        return $this->redirect('/admin#tab:categories');
+    }
+
+    #[Route('POST', '/admin/categories/{id}/icon', auth: true, roles: ['admin'], csrf: true)]
+    public function uploadCategoryIcon(string $id): null
+    {
+        /** @var Category|null $cat */
+        $cat = $this->em->find(Category::class, (int) $id);
+        if ($cat === null) {
+            SessionManager::flash('error', 'Category not found.');
+            return $this->redirect('/admin#tab:categories');
+        }
+        try {
+            $this->saveCategoryIcon($_FILES['icon'] ?? [], $cat->getSlug());
+            SessionManager::flash('success', "Custom icon updated for '{$cat->getName()}'.");
+        } catch (WebException $e) {
+            SessionManager::flash('error', $e->getMessage());
+        }
+        return $this->redirect('/admin#tab:categories');
+    }
+
+    /** @param array<string, mixed> $file */
+    private function saveCategoryIcon(array $file, string $slug): void
+    {
+        $err = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
+        $tmp = (string) ($file['tmp_name'] ?? '');
+        $size = (int) ($file['size'] ?? 0);
+        if ($err !== UPLOAD_ERR_OK || $tmp === '' || !is_uploaded_file($tmp)) {
+            throw WebException::unprocessable('Please choose a valid PNG, JPG, or WEBP icon file.');
+        }
+        if ($size <= 0 || $size > 2 * 1024 * 1024) {
+            throw WebException::unprocessable('Category icon must be 2 MB or smaller.');
+        }
+
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        $mime = (string) $finfo->file($tmp);
+        $extMap = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp'];
+        if (!isset($extMap[$mime]) || @getimagesize($tmp) === false) {
+            throw WebException::unprocessable('Only valid PNG, JPG, or WEBP images are allowed.');
+        }
+
+        $safeSlug = preg_replace('/[^a-z0-9\-]/', '', strtolower($slug)) ?: 'cat';
+        $dir = dirname(__DIR__, 3) . '/public/static/images/icons/custom';
+        if (!is_dir($dir)) {
+            mkdir($dir, 0775, true);
+        }
+        foreach (['png', 'jpg', 'webp'] as $oldExt) {
+            $oldPath = $dir . '/' . $safeSlug . '.' . $oldExt;
+            if (is_file($oldPath)) {
+                @unlink($oldPath);
+            }
+        }
+        if (!move_uploaded_file($tmp, $dir . '/' . $safeSlug . '.' . $extMap[$mime])) {
+            throw WebException::unprocessable('Failed to save uploaded category icon.');
+        }
     }
 
     #[Route('POST', '/admin/venues', auth: true, roles: ['admin'], csrf: true)]
