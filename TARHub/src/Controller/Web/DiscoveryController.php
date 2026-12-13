@@ -93,12 +93,15 @@ final readonly class DiscoveryController extends Controller
         $socRepo = $this->em->getRepository(Society::class);
         $pendingDrafts = $socRepo->findPendingDraftsByOwner($authUser['id']);
 
+        $savedIds = array_map(static fn (Event $event): int => (int) $event->getId(), $saved);
+
         return $this->render('discovery/user_home', [
             'pageTitle'     => 'Home — TARHub',
             'forYou'        => $feeds['forYou'],
             'fromSocieties' => $feeds['fromSocieties'],
             'going'         => $going,
             'saved'         => $saved,
+            'savedIds'      => $savedIds,
             'past'          => $past,
             'myMemberships' => $myMemberships,
             'pendingDrafts' => $pendingDrafts,
@@ -129,9 +132,17 @@ final readonly class DiscoveryController extends Controller
             $events = $feeds['fromSocieties'];
         }
 
+        $savedIds = [];
+        if ($viewer !== null) {
+            /** @var list<Bookmark> $userBookmarks */
+            $userBookmarks = $this->em->getRepository(Bookmark::class)->findBy(['user' => $viewer['id']]);
+            $savedIds = array_map(static fn (Bookmark $b): int => (int) $b->getEvent()->getId(), $userBookmarks);
+        }
+
         return $this->render('discovery/events', [
             'pageTitle'      => 'Discover Campus Events — TARHub',
             'events'         => $events,
+            'savedIds'       => $savedIds,
             'categories'     => $this->em->getRepository(Category::class)->findBy([], ['name' => 'ASC']),
             'activeCategory' => $category,
             'activeMode'     => $mode,
@@ -172,10 +183,13 @@ final readonly class DiscoveryController extends Controller
     }
 
     #[Route('POST', '/events/{id}/bookmark', auth: true, csrf: true)]
-    public function bookmark(string $id): null
+    public function bookmark(string $id): ?string
     {
         $user = $this->requireUser();
         $saved = (new DiscoveryService($this->em, $this->apiClient))->toggleBookmark($user['id'], (int) $id);
+        if (str_contains(strtolower((string) ($_SERVER['HTTP_ACCEPT'] ?? '')), 'application/json')) {
+            return $this->jsonResponse(['saved' => $saved, 'eventId' => (int) $id]);
+        }
         SessionManager::flash('info', $saved ? 'Event saved.' : 'Removed from saved events.');
         return $this->redirect('/events/' . (int) $id);
     }

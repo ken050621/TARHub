@@ -131,8 +131,9 @@ echo $view->renderPartial('_component/directory_rail', [
     </div>
 <?php else: ?>
     <div class="grid-3">
+        <?php $savedIdSet = $savedIds ?? []; $isLoggedIn = ($authUser ?? null) !== null; ?>
         <?php foreach ($events as $ev): ?>
-            <?= $view->renderPartial('_component/event_card', ['ev' => $ev]) ?>
+            <?= $view->renderPartial('_component/event_card', ['ev' => $ev, 'isSaved' => in_array((int) $ev['id'], $savedIdSet, true), 'canSave' => $isLoggedIn]) ?>
         <?php endforeach; ?>
     </div>
 <?php endif; ?>

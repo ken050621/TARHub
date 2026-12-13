@@ -150,8 +150,9 @@ $activeList = match ($tab) {
                 <a href="/events" style="font-weight:600;font-size:0.9rem;">Browse all →</a>
             </div>
             <div class="grid-3">
+                <?php $savedIdSet = $savedIds ?? []; ?>
                 <?php foreach (array_slice($forYou, 0, 3) as $ev): ?>
-                    <?= $view->renderPartial('_component/event_card', ['ev' => $ev]) ?>
+                    <?= $view->renderPartial('_component/event_card', ['ev' => $ev, 'isSaved' => in_array((int) $ev['id'], $savedIdSet, true), 'canSave' => true]) ?>
                 <?php endforeach; ?>
             </div>
         </section>
@@ -170,7 +171,7 @@ $activeList = match ($tab) {
             <?php else: ?>
                 <div class="grid-3">
                     <?php foreach ($fromSocieties as $ev): ?>
-                        <?= $view->renderPartial('_component/event_card', ['ev' => $ev]) ?>
+                        <?= $view->renderPartial('_component/event_card', ['ev' => $ev, 'isSaved' => in_array((int) $ev['id'], $savedIdSet, true), 'canSave' => true]) ?>
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>

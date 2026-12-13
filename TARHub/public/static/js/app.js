@@ -285,3 +285,41 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('scroll', syncScroll, { passive: true });
     syncScroll();
 });
+
+// Direct 1-click AJAX Event Save / Bookmark on Event Cards
+document.addEventListener('click', async (event) => {
+    const btn = event.target instanceof Element ? event.target.closest('[data-save-event]') : null;
+    if (!btn || btn.dataset.busy === '1') return;
+    event.preventDefault();
+    event.stopPropagation();
+
+    const eventId = btn.dataset.saveEvent;
+    const csrf = btn.dataset.csrf || '';
+    const wasSaved = btn.classList.contains('is-saved');
+    const applyState = (saved) => {
+        document.querySelectorAll(`[data-save-event="${eventId}"]`).forEach((el) => {
+            el.classList.toggle('is-saved', saved);
+            el.setAttribute('aria-pressed', saved ? 'true' : 'false');
+            el.setAttribute('aria-label', saved ? 'Remove from saved events' : 'Save event');
+            el.setAttribute('title', saved ? 'Saved' : 'Save event');
+        });
+    };
+
+    btn.dataset.busy = '1';
+    applyState(!wasSaved);
+    try {
+        const body = new URLSearchParams({ _csrf: csrf });
+        const res = await fetch(`/events/${eventId}/bookmark`, {
+            method: 'POST',
+            headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: body.toString(),
+        });
+        if (!res.ok) throw new Error('Save failed');
+        const data = await res.json();
+        applyState(Boolean(data.saved));
+    } catch (_) {
+        applyState(wasSaved);
+    } finally {
+        btn.dataset.busy = '0';
+    }
+});
