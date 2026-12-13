@@ -241,16 +241,6 @@ $extraAttendees = max(0, $confirmedCount - 3);
                     </div>
                 </section>
             <?php endif; ?>
-
-            <!-- Related Topics -->
-            <section class="ed-section ed-topics-sec">
-                <h2>Related topics</h2>
-                <div class="ed-topic-pills">
-                    <a href="/events?category=<?= rawurlencode($event->getCategory()->getName()) ?>" class="ed-topic-pill"><?= $e($event->getCategory()->getName()) ?></a>
-                    <span class="ed-topic-pill is-static"><?= $event->isMembersOnly() ? 'Members Only' : 'Open to All Students' ?></span>
-                    <span class="ed-topic-pill is-static"><?= $event->getMode() === 'online' ? 'Online Event' : 'In-Person Campus' ?></span>
-                </div>
-            </section>
         </div>
 
         <!-- Right Sticky Column (Cover + Date/Venue + Community + RSVP) -->
