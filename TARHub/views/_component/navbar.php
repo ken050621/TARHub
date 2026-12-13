@@ -129,27 +129,29 @@ $unread = (int) ($unreadCount ?? 0);
                         <span class="avatar-chevron"><?= tarhub_icon('chevron', 'icon icon-sm') ?></span>
                     </button>
                     <div class="dropdown-panel" data-avatar-panel>
-                        <div class="dropdown-profile">
+                        <a href="/profile" class="dropdown-profile" style="text-decoration:none;color:inherit;">
                             <span class="avatar-circle avatar-circle-lg"><?= $e(strtoupper(substr((string) $authUser['name'], 0, 1))) ?></span>
                             <div class="dropdown-profile-meta">
                                 <div class="dropdown-name"><?= $e($authUser['name']) ?></div>
                                 <div class="dropdown-sub mono"><?= $e($authUser['student_id']) ?></div>
                             </div>
-                        </div>
+                        </a>
 
-                        <div class="dropdown-group-label">My Activity</div>
-                        <a class="dropdown-item" href="/home"><?= tarhub_icon('calendar', 'icon icon-sm') ?> My Home Feed</a>
+                        <div class="dropdown-group-label">My Account</div>
                         <a class="dropdown-item" href="/tickets"><?= tarhub_icon('ticket', 'icon icon-sm') ?> My Tickets &amp; QR</a>
-                        <a class="dropdown-item" href="/claims/my"><?= tarhub_icon('coins', 'icon icon-sm') ?> My Expense Claims</a>
-                        <a class="dropdown-item" href="/profile"><?= tarhub_icon('user', 'icon icon-sm') ?> Profile &amp; Interests</a>
+                        <a class="dropdown-item" href="/profile"><?= tarhub_icon('user', 'icon icon-sm') ?> Profile &amp; Settings</a>
 
                         <div class="dropdown-sep"></div>
                         <div class="dropdown-group-label">Societies</div>
                         <a class="dropdown-item" href="/community"><?= tarhub_icon('users', 'icon icon-sm') ?> My Society Communities</a>
-                        <a class="dropdown-item" href="/societies/create"><?= tarhub_icon('plus', 'icon icon-sm') ?> Start a Society</a>
-                        <a class="dropdown-item" href="/societies/proposals"><?= tarhub_icon('check', 'icon icon-sm') ?> My Society Proposals</a>
                         <?php if ($managedCount > 0): ?>
                             <a class="dropdown-item" href="/manage"><?= tarhub_icon('building', 'icon icon-sm') ?> Manage Society Portal</a>
+                        <?php endif; ?>
+                        <?php if ($pendingCount > 0): ?>
+                            <a class="dropdown-item" href="/societies/proposals" style="justify-content:space-between;">
+                                <span style="display:inline-flex;align-items:center;gap:10px;"><?= tarhub_icon('check', 'icon icon-sm') ?> My Society Proposals</span>
+                                <span class="comm-nav-count"><?= $pendingCount ?></span>
+                            </a>
                         <?php endif; ?>
 
                         <?php if ($authUser['account_role'] === 'admin'): ?>
