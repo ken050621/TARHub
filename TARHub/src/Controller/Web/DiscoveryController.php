@@ -179,14 +179,46 @@ final readonly class DiscoveryController extends Controller
             'event' => $event,
         ]) !== null;
 
+        /** @var list<Registration> $confirmedRegs */
+        $confirmedRegs = $this->em->getRepository(Registration::class)->findBy(
+            ['event' => $event, 'status' => 'confirmed'],
+            ['createdAt' => 'ASC']
+        );
+        $myRegistration = null;
+        $isOrganizer = false;
+        $savedIds = [];
+        if ($authUser !== null) {
+            $myRegistration = $this->em->getRepository(Registration::class)->findOneBy([
+                'event' => $event, 'user' => $authUser['id'],
+            ]);
+            $myMem = $this->em->getRepository(SocietyMembership::class)->findOneBy([
+                'society' => $event->getSociety(), 'user' => $authUser['id'], 'status' => 'active',
+            ]);
+            $isOrganizer = ($authUser['account_role'] === 'admin') || ($myMem !== null && $myMem->isOrganizer());
+            /** @var list<Bookmark> $allBms */
+            $allBms = $this->em->getRepository(Bookmark::class)->findBy(['user' => $authUser['id']]);
+            $savedIds = array_map(static fn (Bookmark $b): int => (int) $b->getEvent()->getId(), $allBms);
+        }
+
+        $pool = $service->searchPublishedEvents('', '', '', DiscoveryService::ALL_LOCATIONS, '', '', $authUser['id'] ?? null);
+        $relatedEvents = array_slice(array_values(array_filter(
+            $pool,
+            static fn (array $row): bool => (int) $row['id'] !== (int) $event->getId()
+        )), 0, 3);
+
         return $this->render('discovery/detail', [
-            'pageTitle'  => $event->getTitle() . ' — TARHub',
-            'event'      => $event,
-            'qaLocked'   => $service->isQaLocked($event->getEndTime()),
-            'comments'   => $comments,
-            'reviews'    => $reviews,
-            'canReview'  => $authUser !== null && !$alreadyReviewed && $service->canReview($event, $authUser['id']),
-            'bookmarked' => $bookmarked,
+            'pageTitle'      => $event->getTitle() . ' — TARHub',
+            'event'          => $event,
+            'qaLocked'       => $service->isQaLocked($event->getEndTime()),
+            'comments'       => $comments,
+            'reviews'        => $reviews,
+            'canReview'      => $authUser !== null && !$alreadyReviewed && $service->canReview($event, $authUser['id']),
+            'bookmarked'     => $bookmarked,
+            'confirmedRegs'  => $confirmedRegs,
+            'myRegistration' => $myRegistration,
+            'isOrganizer'    => $isOrganizer,
+            'relatedEvents'  => $relatedEvents,
+            'savedIds'       => $savedIds,
         ]);
     }
 

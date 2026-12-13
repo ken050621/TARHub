@@ -1,157 +1,321 @@
 <?php
-/** Author: TARHub Team (Module 2) */
+/** Author: TARHub Team (Module 2 - Event Details Page) */
 /** @var callable(mixed): string $e */
 /** @var callable(): string $csrf */
+/** @var \App\Core\View $view */
 /** @var \App\Entity\Proposal\Event $event */
 /** @var bool $qaLocked */
 /** @var bool $bookmarked */
+/** @var bool $canReview */
+/** @var bool $isOrganizer */
 /** @var list<\App\Entity\Discovery\EventComment> $comments */
 /** @var list<\App\Entity\Discovery\EventReview> $reviews */
+/** @var list<\App\Entity\Ticketing\Registration> $confirmedRegs */
+/** @var ?\App\Entity\Ticketing\Registration $myRegistration */
+/** @var list<array<string, mixed>> $relatedEvents */
+/** @var list<int> $savedIds */
 /** @var array<string, mixed>|null $authUser */
 require_once dirname(__DIR__) . '/_component/icons.php';
+
+$evId = (int) $event->getId();
+$soc = $event->getSociety();
+$sid = (int) $soc->getId();
 $price = (float) $event->getTicketPrice();
 $cover = $event->getCoverUrl() ?? tarhub_event_cover($event->getCategory()->getName(), $event->getMode());
+$socCover = $soc->getCoverUrl() ?? tarhub_event_cover($soc->getCategory());
+$ownerName = $soc->getOwner()->getName();
+$confirmedCount = count($confirmedRegs);
+$spotsLeft = max(0, $event->getCapacity() - $confirmedCount);
+$sameDay = $event->getStartTime()->format('Y-m-d') === $event->getEndTime()->format('Y-m-d');
+$dateLine = $event->getStartTime()->format('l, j M · g:i A') . ' – ' . $event->getEndTime()->format($sameDay ? 'g:i A' : 'j M, g:i A') . ' MYT';
+$shortDate = $event->getStartTime()->format('D, j M · g:i A');
+$myRegStatus = $myRegistration?->getStatus();
+$isGoing = $myRegStatus === 'confirmed';
+$isWaitlisted = $myRegStatus === 'waitlisted';
+$avatarColors = ['is-c0', 'is-c1', 'is-c2', 'is-c3', 'is-c4', 'is-c5'];
+$extraAttendees = max(0, $confirmedCount - 3);
 ?>
-<article class="event-story">
-<header class="event-story-hero">
-    <figure><img src="<?= $e($cover) ?>" alt=""></figure>
-    <div class="event-story-intro">
-        <p class="event-story-date"><?= $e($event->getStartTime()->format('l, j F Y')) ?></p>
-        <h1><?= $e($event->getTitle()) ?></h1>
-        <p>Hosted by <a href="/societies/<?= $e($event->getSociety()->getId()) ?>"><?= $e($event->getSociety()->getName()) ?></a></p>
-        <div class="event-story-tags">
-            <span><?= $e($event->getCategory()->getName()) ?></span>
-            <span><?= $event->isMembersOnly() ? 'Members only' : 'Open to all' ?></span>
-        </div>
-    <?php if ($authUser !== null): ?>
-        <form action="/events/<?= $e($event->getId()) ?>/bookmark" method="POST">
-            <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
-            <button type="submit" class="btn btn-outline btn-pill">
-                <?= tarhub_icon('heart', 'icon icon-sm') ?> <?= $bookmarked ? 'Saved' : 'Save event' ?>
-            </button>
-        </form>
-    <?php endif; ?>
-    </div>
-</header>
-<nav class="event-story-nav" aria-label="Event sections">
-    <a href="#event-about" data-no-ajax>About</a>
-    <a href="#event-qa" data-no-ajax>Q&amp;A <small><?= count($comments) ?></small></a>
-    <a href="#event-reviews" data-no-ajax>Reviews <small><?= count($reviews) ?></small></a>
-    <a href="#event-tickets" data-no-ajax>Tickets <?= tarhub_icon('ticket', 'icon icon-sm') ?></a>
-</nav>
-<div class="event-story-layout">
-    <div class="event-story-content">
-        <section id="event-about">
-            <h2>About this event</h2>
-            <p style="font-size:0.98rem;color:var(--ink-secondary);"><?= nl2br($e($event->getDescription())) ?></p>
-        </section>
+<article class="ed-page">
+    <div class="ed-layout">
+        <!-- Left Main Column -->
+        <div class="ed-main">
+            <header class="ed-header">
+                <h1><?= $e($event->getTitle()) ?></h1>
 
-        <section id="event-qa">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-                <h2 style="margin:0;">Event Q&A</h2>
-                <span class="badge <?= $qaLocked ? 'badge-danger' : 'badge-success' ?>"><?= $qaLocked ? 'Closed' : 'Open' ?></span>
-            </div>
-            <?php if ($authUser !== null && !$qaLocked): ?>
-                <form action="/events/<?= $e($event->getId()) ?>/qa" method="POST" style="margin-bottom:16px;">
-                    <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
-                    <div class="form-group"><textarea aria-label="Your question" name="body" class="form-control" rows="2" required placeholder="Ask the organizer a question..."></textarea></div>
-                    <button type="submit" class="btn btn-teal btn-sm">Post question</button>
-                </form>
-            <?php endif; ?>
-            <?php if ($comments === []): ?>
-                <p class="muted" style="margin:0;">No questions yet.</p>
-            <?php else: ?>
-                <?php foreach ($comments as $c): ?>
-                    <div style="padding:11px 0;border-bottom:1px solid var(--border-rule);">
-                        <strong><?= $e($c->getAuthor()->getName()) ?></strong>
-                        <?php if ($c->isPinned()): ?><span class="badge badge-coral">Pinned</span><?php endif; ?>
-                        <span class="muted mono" style="font-size:0.75rem;margin-left:6px;"><?= $e($c->getCreatedAt()->format('d M Y · H:i')) ?></span>
-                        <p style="margin:4px 0 0;"><?= $e($c->getBody()) ?></p>
+                <div class="ed-host-by">
+                    <span class="soc-av is-c0" style="width:28px;height:28px;font-size:0.74rem;"><?= $e(strtoupper(mb_substr($ownerName, 0, 1))) ?></span>
+                    <span>Hosted by <strong><?= $e($ownerName) ?></strong></span>
+                </div>
+
+                <a href="/societies/<?= $sid ?>" class="ed-society-chip">
+                    <img src="<?= $e($socCover) ?>" alt="" loading="lazy">
+                    <div class="ed-society-chip-info">
+                        <strong><?= $e($soc->getName()) ?></strong>
+                        <span><?= $e($soc->getCategory()) ?> · View society →</span>
                     </div>
-                <?php endforeach; ?>
-            <?php endif; ?>
-        </section>
+                </a>
+            </header>
 
-        <section id="event-reviews">
-            <h2>Verified attendee reviews</h2>
-            <p class="muted" style="font-size:0.86rem;">Reviews come from attendees who checked in at this event.</p>
-            <?php if ($reviews !== []): ?>
-                <p class="event-story-score"><strong><?= number_format(array_sum(array_map(static fn ($review) => $review->getRating(), $reviews)) / count($reviews), 1) ?> / 5</strong> · <?= count($reviews) ?> verified <?= count($reviews) === 1 ? 'review' : 'reviews' ?></p>
-            <?php else: ?>
-                <p class="muted">No reviews yet.</p>
-            <?php endif; ?>
-            <?php if ($canReview): ?>
-                <form action="/events/<?= $e($event->getId()) ?>/reviews" method="POST" style="margin-bottom:16px;">
-                    <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
-                    <div class="grid-2" style="gap:10px;">
-                        <select aria-label="Rating" name="rating" class="form-control">
-                            <option value="5">5 / 5 — Excellent</option>
-                            <option value="4">4 / 5 — Good</option>
-                            <option value="3">3 / 5 — Average</option>
-                            <option value="2">2 / 5 — Fair</option>
-                            <option value="1">1 / 5 — Poor</option>
-                        </select>
-                        <input aria-label="Your review" name="comment" class="form-control" required maxlength="2000" placeholder="Share your takeaway...">
-                    </div>
-                    <button type="submit" class="btn btn-outline btn-sm" style="margin-top:8px;">Submit verified review</button>
-                </form>
-            <?php endif; ?>
-            <?php foreach ($reviews as $r): ?>
-                <div style="padding:10px 0;border-bottom:1px solid var(--border-rule);">
-                    <strong><?= $e($r->getReviewer()->getName()) ?></strong>
-                    <span class="badge badge-warning mono"><?= $e($r->getRating()) ?>/5</span>
-                    <p style="margin:4px 0 0;"><?= $e($r->getComment()) ?></p>
+            <!-- Details -->
+            <section class="ed-section" id="event-about">
+                <h2>Details</h2>
+                <div class="ed-description"><?= nl2br($e($event->getDescription())) ?></div>
+            </section>
+
+            <!-- Attendees -->
+            <section class="ed-section" id="event-attendees">
+                <div class="ed-sec-head">
+                    <h2>Attendees <span class="ed-count"><?= $confirmedCount ?></span></h2>
+                    <span class="ed-spots-note mono"><?= $spotsLeft > 0 ? $spotsLeft . ' spots left' : 'Waitlist open' ?></span>
                 </div>
-            <?php endforeach; ?>
-        </section>
-    </div>
-
-    <aside id="event-tickets" class="card event-story-tickets">
-        <h2>Tickets &amp; attendance</h2>
-        <div style="display:flex;flex-direction:column;gap:12px;">
-            <div style="display:flex;gap:10px;align-items:flex-start;">
-                <span style="color:var(--brand-teal);margin-top:2px;"><?= tarhub_icon('calendar') ?></span>
-                <div class="mono" style="font-size:0.86rem;">
-                    <strong><?= $e($event->getStartTime()->format('D, d M Y')) ?></strong><br>
-                    <?= $e($event->getStartTime()->format('H:i')) ?> – <?= $e($event->getEndTime()->format($event->getStartTime()->format('Y-m-d') === $event->getEndTime()->format('Y-m-d') ? 'H:i' : 'D, d M Y H:i')) ?> MYT
-                </div>
-            </div>
-            <div style="display:flex;gap:10px;align-items:flex-start;">
-                <span style="color:var(--brand-teal);margin-top:2px;"><?= tarhub_icon('map-pin') ?></span>
-                <div>
-                    <strong><?= $e($event->getVenueName()) ?></strong><br>
-                    <span class="muted" style="font-size:0.85rem;"><?= $e($event->getMode() === 'online' ? 'Online event' : ($event->getVenue()?->getBuilding() ?? '')) ?></span>
-                </div>
-            </div>
-            <div style="display:flex;gap:10px;align-items:center;">
-                <span style="color:var(--brand-teal);"><?= tarhub_icon('users') ?></span>
-                <span class="tabular" style="font-size:0.88rem;">Capacity: <strong><?= $e($event->getCapacity()) ?> seats</strong></span>
-            </div>
-        </div>
-
-        <div style="margin:18px 0;padding-top:16px;border-top:1px solid var(--border-rule);display:flex;justify-content:space-between;align-items:baseline;">
-            <span class="muted" style="font-size:0.86rem;">Entry</span>
-            <span class="mono" style="font-size:1.35rem;font-weight:800;color:<?= $price > 0 ? 'var(--ink)' : 'var(--sem-success)' ?>;">
-                <?= $price > 0 ? 'RM ' . number_format($price, 2) : 'Free' ?>
-            </span>
-        </div>
-
-        <?php if ($authUser !== null): ?>
-            <form action="/events/<?= $e($event->getId()) ?>/rsvp" method="POST" data-no-ajax>
-                <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
-                <?php if ($price > 0): ?>
-                    <div class="form-group"><input aria-label="Promo code" name="promo_code" class="form-control mono" placeholder="Promo code (e.g. TARUMT20)"></div>
-                    <button type="submit" class="btn btn-primary" style="width:100%;">Buy ticket & attend</button>
+                <?php if ($confirmedRegs === []): ?>
+                    <p class="muted" style="margin:0;font-size:0.88rem;">Be the first TAR UMT student to RSVP for this event!</p>
                 <?php else: ?>
-                    <button type="submit" class="btn btn-primary" style="width:100%;">Attend event (Free)</button>
+                    <div class="ed-attendee-grid">
+                        <?php foreach (array_slice($confirmedRegs, 0, 3) as $idx => $reg):
+                            $attName = $reg->getUser()->getName();
+                            $isHost = (int) $reg->getUser()->getId() === (int) $soc->getOwner()->getId();
+                        ?>
+                            <div class="ed-att-card">
+                                <span class="soc-av soc-av-lg <?= $avatarColors[$idx % 6] ?>"><?= $e(strtoupper(mb_substr($attName, 0, 1))) ?></span>
+                                <strong><?= $e($attName) ?></strong>
+                                <small><?= $isHost ? 'Host' : 'Attendee' ?></small>
+                            </div>
+                        <?php endforeach; ?>
+                        <?php if ($extraAttendees > 0): ?>
+                            <div class="ed-att-card ed-att-more">
+                                <div class="ed-att-stack" aria-hidden="true">
+                                    <?php foreach (array_slice($confirmedRegs, 3, 4) as $j => $moreReg): ?>
+                                        <span class="soc-av <?= $avatarColors[($j + 3) % 6] ?>"><?= $e(strtoupper(mb_substr($moreReg->getUser()->getName(), 0, 1))) ?></span>
+                                    <?php endforeach; ?>
+                                </div>
+                                <strong>+<?= $extraAttendees ?> more</strong>
+                                <small>Confirmed</small>
+                            </div>
+                        <?php endif; ?>
+                    </div>
                 <?php endif; ?>
-            </form>
-            <a href="/events/<?= $e($event->getId()) ?>/scanner" class="btn btn-outline btn-sm" style="width:100%;margin-top:8px;">Organizer QR scanner</a>
-        <?php else: ?>
-            <a href="/login?redirect=<?= urlencode('/events/' . $event->getId()) ?>" class="btn btn-primary" style="width:100%;">
-                <?= $price > 0 ? 'Log in to buy ticket' : 'Log in to attend' ?>
+            </section>
+
+            <!-- Start the Conversation (Event Q&A) -->
+            <section class="ed-section" id="event-qa">
+                <div class="ed-sec-head">
+                    <h2>Start the conversation <span class="ed-count"><?= count($comments) ?></span></h2>
+                    <span class="badge <?= $qaLocked ? 'badge-danger' : 'badge-success' ?>"><?= $qaLocked ? 'Q&A Closed' : 'Q&A Open' ?></span>
+                </div>
+                <p class="muted" style="margin:-6px 0 14px;font-size:0.84rem;">Questions about logistics, prerequisites, or what to bring? Ask the organizers below.</p>
+
+                <?php if ($authUser !== null && !$qaLocked): ?>
+                    <form action="/events/<?= $evId ?>/qa" method="POST" class="ed-qa-form">
+                        <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
+                        <span class="soc-av is-c0"><?= $e(strtoupper(mb_substr((string) $authUser['name'], 0, 1))) ?></span>
+                        <div class="ed-qa-input-wrap">
+                            <input type="text" name="body" class="ed-qa-input" required placeholder="Leave a question or comment..." aria-label="Your question">
+                            <button type="submit" class="btn btn-dark btn-sm btn-pill">Post</button>
+                        </div>
+                    </form>
+                <?php elseif ($authUser === null && !$qaLocked): ?>
+                    <p class="muted" style="font-size:0.84rem;margin:0 0 12px;"><a href="/login?redirect=<?= urlencode('/events/' . $evId) ?>" style="font-weight:700;color:var(--brand-accent);">Log in</a> to ask a question.</p>
+                <?php endif; ?>
+
+                <?php if ($comments === []): ?>
+                    <p class="muted" style="margin:0;font-size:0.86rem;">No questions posted yet.</p>
+                <?php else: ?>
+                    <div class="ed-comment-list">
+                        <?php foreach ($comments as $idx => $c): ?>
+                            <div class="ed-comment">
+                                <span class="soc-av <?= $avatarColors[$idx % 6] ?>"><?= $e(strtoupper(mb_substr($c->getAuthor()->getName(), 0, 1))) ?></span>
+                                <div class="ed-comment-body">
+                                    <div class="ed-comment-meta">
+                                        <strong><?= $e($c->getAuthor()->getName()) ?></strong>
+                                        <?php if ($c->isPinned()): ?><span class="badge badge-coral">Pinned</span><?php endif; ?>
+                                        <span class="mono muted"><?= $e($c->getCreatedAt()->format('d M Y · H:i')) ?></span>
+                                    </div>
+                                    <p><?= $e($c->getBody()) ?></p>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </section>
+
+            <!-- Verified Attendee Reviews -->
+            <?php if ($reviews !== [] || $canReview): ?>
+                <section class="ed-section" id="event-reviews">
+                    <div class="ed-sec-head">
+                        <h2>Verified attendee reviews <span class="ed-count"><?= count($reviews) ?></span></h2>
+                        <?php if ($reviews !== []):
+                            $avg = array_sum(array_map(static fn ($r) => $r->getRating(), $reviews)) / count($reviews);
+                        ?>
+                            <span class="ed-review-avg">★ <?= number_format($avg, 1) ?> / 5</span>
+                        <?php endif; ?>
+                    </div>
+                    <?php if ($canReview): ?>
+                        <form action="/events/<?= $evId ?>/reviews" method="POST" class="ed-review-form">
+                            <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
+                            <div class="grid-2" style="gap:10px;">
+                                <select aria-label="Rating" name="rating" class="form-control">
+                                    <option value="5">5 / 5 — Excellent</option>
+                                    <option value="4">4 / 5 — Good</option>
+                                    <option value="3">3 / 5 — Average</option>
+                                    <option value="2">2 / 5 — Fair</option>
+                                    <option value="1">1 / 5 — Poor</option>
+                                </select>
+                                <input aria-label="Your review" name="comment" class="form-control" required maxlength="2000" placeholder="Share your takeaway...">
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-sm btn-pill" style="margin-top:10px;">Submit Verified Review</button>
+                        </form>
+                    <?php endif; ?>
+                    <div class="ed-comment-list">
+                        <?php foreach ($reviews as $idx => $r): ?>
+                            <div class="ed-comment">
+                                <span class="soc-av <?= $avatarColors[$idx % 6] ?>"><?= $e(strtoupper(mb_substr($r->getReviewer()->getName(), 0, 1))) ?></span>
+                                <div class="ed-comment-body">
+                                    <div class="ed-comment-meta">
+                                        <strong><?= $e($r->getReviewer()->getName()) ?></strong>
+                                        <span class="ed-stars-inline"><?= str_repeat('★', $r->getRating()) ?></span>
+                                    </div>
+                                    <p><?= $e($r->getComment()) ?></p>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </section>
+            <?php endif; ?>
+
+            <!-- Related Topics -->
+            <section class="ed-section ed-topics-sec">
+                <h2>Related topics</h2>
+                <div class="ed-topic-pills">
+                    <a href="/events?category=<?= rawurlencode($event->getCategory()->getName()) ?>" class="ed-topic-pill"><?= $e($event->getCategory()->getName()) ?></a>
+                    <span class="ed-topic-pill is-static"><?= $event->isMembersOnly() ? 'Members Only' : 'Open to All Students' ?></span>
+                    <span class="ed-topic-pill is-static"><?= $event->getMode() === 'online' ? 'Online Event' : 'In-Person Campus' ?></span>
+                </div>
+            </section>
+        </div>
+
+        <!-- Right Sticky Column (Cover + Date/Venue + Community + RSVP) -->
+        <aside class="ed-side" id="event-tickets">
+            <div class="ed-cover-card">
+                <img src="<?= $e($cover) ?>" alt="<?= $e($event->getTitle()) ?>">
+            </div>
+
+            <div class="ed-info-card">
+                <div class="ed-info-row">
+                    <span class="ed-info-ico"><?= tarhub_icon('calendar', 'icon icon-sm') ?></span>
+                    <div>
+                        <strong><?= $e($dateLine) ?></strong>
+                        <small>Malaysia Standard Time</small>
+                    </div>
+                </div>
+                <div class="ed-info-row">
+                    <span class="ed-info-ico"><?= tarhub_icon('map-pin', 'icon icon-sm') ?></span>
+                    <div>
+                        <strong><?= $e($event->getVenueName()) ?></strong>
+                        <small><?= $e($event->getMode() === 'online' ? 'Online · Link provided to attendees' : ($event->getVenue()?->getBuilding() ?: 'TAR UMT Campus')) ?></small>
+                    </div>
+                </div>
+                <div class="ed-info-row">
+                    <span class="ed-info-ico"><?= tarhub_icon('users', 'icon icon-sm') ?></span>
+                    <div>
+                        <strong><?= $confirmedCount ?> / <?= $event->getCapacity() ?> confirmed</strong>
+                        <small><?= $spotsLeft > 0 ? $spotsLeft . ' seats still available' : 'Full — new RSVPs join waitlist' ?></small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ed-rsvp-card">
+                <div class="ed-rsvp-price-row">
+                    <span>Entry fee</span>
+                    <strong class="mono <?= $price > 0 ? '' : 'is-free' ?>"><?= $price > 0 ? 'RM ' . number_format($price, 2) : 'Free' ?></strong>
+                </div>
+
+                <?php if ($isGoing): ?>
+                    <div class="ed-going-banner">You're going! Your signed QR pass is ready.</div>
+                    <a href="/tickets" class="btn btn-dark btn-pill" style="width:100%;">View My QR Pass →</a>
+                <?php elseif ($isWaitlisted): ?>
+                    <div class="ed-wait-banner">You are on the waitlist. We'll notify you if a seat opens.</div>
+                    <a href="/tickets" class="btn btn-outline btn-sm btn-pill" style="width:100%;">Manage Waitlist</a>
+                <?php elseif ($authUser !== null): ?>
+                    <form action="/events/<?= $evId ?>/rsvp" method="POST" data-no-ajax id="ed-rsvp-form">
+                        <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
+                        <?php if ($price > 0): ?>
+                            <input aria-label="Promo code" name="promo_code" class="form-control mono" style="margin-bottom:10px;font-size:0.84rem;" placeholder="Have a promo code? (optional)">
+                            <button type="submit" class="btn btn-primary btn-pill" style="width:100%;">Buy Ticket · RM <?= number_format($price, 2) ?></button>
+                        <?php else: ?>
+                            <button type="submit" class="btn btn-primary btn-pill" style="width:100%;">Attend Event (Free)</button>
+                        <?php endif; ?>
+                    </form>
+                <?php else: ?>
+                    <a href="/login?redirect=<?= urlencode('/events/' . $evId) ?>" class="btn btn-primary btn-pill" style="width:100%;">
+                        <?= $price > 0 ? 'Log in to Buy Ticket' : 'Log in to Attend' ?>
+                    </a>
+                <?php endif; ?>
+
+                <?php if ($isOrganizer): ?>
+                    <a href="/events/<?= $evId ?>/scanner" class="btn btn-outline btn-sm btn-pill" style="width:100%;margin-top:8px;">Open Organizer QR Scanner</a>
+                <?php endif; ?>
+            </div>
+
+            <a href="/community/<?= $sid ?>?tab=chat" class="ed-comm-card">
+                <span class="ed-comm-ico"><?= tarhub_icon('chat', 'icon icon-sm') ?></span>
+                <div>
+                    <strong>Society Community Chat</strong>
+                    <small>Connect with <?= $e($soc->getName()) ?> members before the event.</small>
+                </div>
+                <span aria-hidden="true">→</span>
             </a>
-        <?php endif; ?>
-    </aside>
-</div>
+        </aside>
+    </div>
+
+    <!-- You May Also Like -->
+    <?php if ($relatedEvents !== []): ?>
+        <section class="ed-related">
+            <div class="ed-sec-head" style="margin-bottom:16px;">
+                <h2>You may also like</h2>
+                <a href="/events" class="soc-see-all">See all →</a>
+            </div>
+            <div class="grid-3">
+                <?php foreach ($relatedEvents as $rel): ?>
+                    <?= $view->renderPartial('_component/event_card', [
+                        'ev'      => $rel,
+                        'isSaved' => in_array((int) $rel['id'], $savedIds, true),
+                        'canSave' => $authUser !== null,
+                    ]) ?>
+                <?php endforeach; ?>
+            </div>
+        </section>
+    <?php endif; ?>
 </article>
+
+<!-- Floating Sticky Bottom Action Bar -->
+<div class="ed-sticky-bar" role="region" aria-label="Quick event registration bar">
+    <div class="ed-sticky-inner">
+        <div class="ed-sticky-meta">
+            <span class="ed-sticky-date mono"><?= $e($shortDate) ?></span>
+            <strong class="ed-sticky-title"><?= $e($event->getTitle()) ?></strong>
+        </div>
+        <div class="ed-sticky-actions">
+            <span class="ed-sticky-price mono <?= $price > 0 ? '' : 'is-free' ?>"><?= $price > 0 ? 'RM ' . number_format($price, 2) : 'Free' ?></span>
+            <?php if ($spotsLeft > 0 && $spotsLeft <= 20): ?>
+                <span class="ed-sticky-spots"><?= $spotsLeft ?> spots left</span>
+            <?php endif; ?>
+            <?php if ($authUser !== null): ?>
+                <button type="button" class="ed-sticky-icon <?= $bookmarked ? 'is-saved' : '' ?>" data-save-event="<?= $evId ?>" data-csrf="<?= $e($csrf()) ?>" aria-pressed="<?= $bookmarked ? 'true' : 'false' ?>" aria-label="<?= $bookmarked ? 'Remove from saved events' : 'Save event' ?>" title="<?= $bookmarked ? 'Saved' : 'Save event' ?>">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                </button>
+            <?php endif; ?>
+            <?php if ($isGoing): ?>
+                <a href="/tickets" class="btn btn-dark btn-sm btn-pill">View QR Pass</a>
+            <?php elseif ($isWaitlisted): ?>
+                <a href="/tickets" class="btn btn-outline btn-sm btn-pill">On Waitlist</a>
+            <?php elseif ($authUser !== null && $price <= 0): ?>
+                <button type="submit" form="ed-rsvp-form" class="btn btn-dark btn-sm btn-pill">Attend</button>
+            <?php elseif ($authUser !== null): ?>
+                <a href="#event-tickets" data-no-ajax class="btn btn-dark btn-sm btn-pill">Buy Ticket</a>
+            <?php else: ?>
+                <a href="/login?redirect=<?= urlencode('/events/' . $evId) ?>" class="btn btn-dark btn-sm btn-pill">Attend</a>
+            <?php endif; ?>
+        </div>
+    </div>
+</div>
