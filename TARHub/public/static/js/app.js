@@ -106,6 +106,7 @@ const tarhubBindAdminConsole = () => {
 
 const tarhubBindPage = () => {
     window.tarhubBindFlashes?.();
+    window.tarhubBindNotifications?.();
     tarhubBindAdminConsole();
 
     document.querySelectorAll('[data-demo-email]').forEach((btn) => {
