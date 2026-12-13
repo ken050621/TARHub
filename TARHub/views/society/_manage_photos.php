@@ -1,39 +1,40 @@
 <?php
 /**
- * Manage Society — Photo Album Upload (Drop / Paste / Browse) & Gallery Manager.
+ * Manage Society — Multi-Photo Album Upload (Accumulative Drop / Paste / Browse) & Lightbox Gallery.
  * @var callable(mixed): string $e
  * @var callable(): string $csrf
  * @var \App\Entity\Auth\Society $society
  * @var list<\App\Entity\Discovery\SocietyPhoto> $albumPhotos
  */
 $sid = (int) $society->getId();
-$photoPreview = $society->getCoverUrl() ?? tarhub_event_cover($society->getCategory());
 ?>
 <div class="ms-album-stack">
-    <form action="/manage/<?= $sid ?>/photos" method="POST" enctype="multipart/form-data" data-no-ajax class="card ms-form-card">
+    <form action="/manage/<?= $sid ?>/photos" method="POST" enctype="multipart/form-data" data-no-ajax class="card ms-form-card" data-multi-photo-upload>
         <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
         <div class="ms-card-head">
             <div>
                 <h2>Upload to Photo Album</h2>
-                <p class="muted">Uploaded photos appear on your public society page's Photos tab and About overview.</p>
+                <p class="muted">Select multiple photos, drag &amp; drop, or press <kbd>Ctrl+V</kbd> repeatedly to queue up to 12 photos at once.</p>
             </div>
             <a href="/societies/<?= $sid ?>?tab=photos" class="btn btn-outline btn-sm btn-pill">View Public Gallery ↗</a>
         </div>
 
-        <label class="cover-field" tabindex="0" data-dropzone style="margin:0;">
-            <img src="<?= $e($photoPreview) ?>" data-default-cover="<?= $e($photoPreview) ?>" alt="Album photo preview">
-            <span class="cover-controls">
-                <span class="cover-title-row">
-                    <strong>Album Photo</strong>
-                    <span class="cover-badge">Drop · Paste · Browse</span>
-                </span>
-                <span class="cover-help">Drag &amp; drop, press <kbd>Ctrl+V</kbd> to paste a screenshot, or click to select a JPEG/PNG (up to 2 MB).</span>
-                <span class="cover-file-row">
-                    <input type="file" name="cover_photo" accept="image/jpeg,image/png" data-cover-input required>
-                    <button type="button" class="cover-clear-btn" data-cover-clear hidden>Reset</button>
-                </span>
+        <label class="ms-multi-drop" tabindex="0" data-multi-dropzone>
+            <input type="file" name="album_photos[]" accept="image/jpeg,image/png" multiple data-multi-input hidden>
+            <span class="ms-multi-drop-ico" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
             </span>
+            <strong>Drop photos here, paste with <kbd>Ctrl+V</kbd>, or click to browse</strong>
+            <span class="muted" style="font-size:0.78rem;">JPEG or PNG · up to 2 MB per photo · keep pasting to add more images</span>
         </label>
+
+        <div class="ms-queue-wrap" data-multi-queue-wrap hidden>
+            <div class="ms-queue-head">
+                <span class="ms-queue-count" data-multi-count>0 photos queued</span>
+                <button type="button" class="ms-photo-del" data-multi-clear-all>Clear queue</button>
+            </div>
+            <div class="ms-queue-grid" data-multi-preview></div>
+        </div>
 
         <div class="grid-2">
             <div class="ms-field">
@@ -41,14 +42,14 @@ $photoPreview = $society->getCoverUrl() ?? tarhub_event_cover($society->getCateg
                 <input id="ms-album-title" name="album_title" type="text" class="form-control" maxlength="120" placeholder="e.g. Semester Welcome Night 2026">
             </div>
             <div class="ms-field">
-                <label for="ms-album-caption">Caption (Optional)</label>
-                <input id="ms-album-caption" name="caption" type="text" class="form-control" maxlength="240" placeholder="Short description of this moment...">
+                <label for="ms-album-caption">Caption (Optional · applied to batch)</label>
+                <input id="ms-album-caption" name="caption" type="text" class="form-control" maxlength="240" placeholder="Short description of these moments...">
             </div>
         </div>
 
         <div class="ms-form-foot">
-            <span class="muted" style="font-size:0.78rem;">Magic-byte verified · JPEG or PNG ≤ 2 MB</span>
-            <button type="submit" class="btn btn-primary btn-sm btn-pill">+ Add Photo to Album</button>
+            <span class="muted" style="font-size:0.78rem;">Magic-byte verified · Up to 12 photos per upload</span>
+            <button type="submit" class="btn btn-primary btn-sm btn-pill" data-multi-submit>+ Add Photos to Album</button>
         </div>
     </form>
 
@@ -56,24 +57,27 @@ $photoPreview = $society->getCoverUrl() ?? tarhub_event_cover($society->getCateg
         <div class="ms-card-head">
             <div>
                 <h2>Uploaded Album Photos <span class="ms-tab-badge" style="margin-left:6px;"><?= count($albumPhotos) ?></span></h2>
-                <p class="muted">Manage your society's gallery photos below.</p>
+                <p class="muted">Click any photo to preview full size, or remove photos from your society gallery.</p>
             </div>
         </div>
 
         <?php if ($albumPhotos === []): ?>
             <div class="ms-photo-empty">
-                <p class="muted">No album photos uploaded yet. Drop or paste your first society highlight above!</p>
+                <p class="muted">No album photos uploaded yet. Drop or paste your first society highlights above!</p>
             </div>
         <?php else: ?>
             <div class="ms-photo-grid">
-                <?php foreach ($albumPhotos as $ph): ?>
+                <?php foreach ($albumPhotos as $ph):
+                    $capTitle = $ph->getCaption() !== '' ? $ph->getCaption() : $ph->getAlbumTitle();
+                    $lbCaption = $capTitle . ' · ' . $ph->getAlbumTitle() . ' (' . $ph->getCreatedAt()->format('d M Y') . ')';
+                ?>
                     <article class="ms-photo-card">
-                        <a href="<?= $e($ph->getImageUrl()) ?>" target="_blank" rel="noopener" data-no-ajax class="ms-photo-media">
-                            <img src="<?= $e($ph->getImageUrl()) ?>" alt="<?= $e($ph->getCaption() ?: $ph->getAlbumTitle()) ?>" loading="lazy">
+                        <button type="button" class="ms-photo-media ms-photo-media-btn" data-ms-lb-open data-lb-src="<?= $e($ph->getImageUrl()) ?>" data-lb-caption="<?= $e($lbCaption) ?>" aria-label="Preview <?= $e($capTitle) ?>">
+                            <img src="<?= $e($ph->getImageUrl()) ?>" alt="<?= $e($capTitle) ?>" loading="lazy">
                             <span class="ms-photo-album-pill"><?= $e($ph->getAlbumTitle()) ?></span>
-                        </a>
+                        </button>
                         <div class="ms-photo-body">
-                            <strong><?= $e($ph->getCaption() !== '' ? $ph->getCaption() : $ph->getAlbumTitle()) ?></strong>
+                            <strong><?= $e($capTitle) ?></strong>
                             <div class="ms-photo-foot">
                                 <span class="mono muted"><?= $e($ph->getCreatedAt()->format('d M Y')) ?></span>
                                 <form action="/manage/<?= $sid ?>/photos/<?= (int) $ph->getId() ?>/delete" method="POST" data-no-ajax data-confirm="Remove this photo from the society album?">
@@ -87,4 +91,13 @@ $photoPreview = $society->getCoverUrl() ?? tarhub_event_cover($society->getCateg
             </div>
         <?php endif; ?>
     </div>
+</div>
+
+<div class="soc-lightbox" data-ms-lightbox hidden>
+    <div class="soc-lightbox-backdrop" data-ms-lb-close></div>
+    <figure class="soc-lightbox-dialog" role="dialog" aria-modal="true" aria-label="Album photo preview">
+        <button type="button" class="soc-lightbox-close" data-ms-lb-close aria-label="Close preview">&times;</button>
+        <img src="" alt="" data-ms-lb-img>
+        <figcaption data-ms-lb-caption></figcaption>
+    </figure>
 </div>

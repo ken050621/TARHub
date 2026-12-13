@@ -343,8 +343,8 @@ final readonly class SocietyController extends Controller
     #[Route('POST', '/manage/{societyId}/photos', auth: true, csrf: true)]
     public function uploadAlbumPhoto(string $societyId): null
     {
-        return $this->runManageAction((int) $societyId, 'photos', 'Photo added to society album!',
-            fn (int $uid, int $sid) => (new SocietyProfileService($this->em))->uploadAlbumPhoto($uid, $sid, $_FILES['cover_photo'] ?? null, $this->postString('album_title'), $this->postString('caption')));
+        return $this->runManageAction((int) $societyId, 'photos', 'Photos added to society album!',
+            fn (int $uid, int $sid) => (new SocietyProfileService($this->em))->uploadAlbumPhotos($uid, $sid, $_FILES['album_photos'] ?? null, $this->postString('album_title'), $this->postString('caption')));
     }
 
     #[Route('POST', '/manage/{societyId}/photos/{photoId}/delete', auth: true, csrf: true)]

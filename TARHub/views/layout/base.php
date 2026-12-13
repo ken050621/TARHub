@@ -30,7 +30,7 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
     <link rel="stylesheet" href="/static/styles/event-detail.css?v=2">
     <link rel="stylesheet" href="/static/styles/society-profile.css?v=6">
     <link rel="stylesheet" href="/static/styles/cover-photo.css?v=2">
-    <script src="/static/js/cover-photo.js?v=2" defer></script>
+    <script src="/static/js/cover-photo.js?v=3" defer></script>
     <link rel="stylesheet" href="/static/styles/layout.css?v=4">
     <link rel="stylesheet" href="/static/styles/notification-bell.css?v=2">
     <link rel="stylesheet" href="/static/styles/search.css">
@@ -38,7 +38,7 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
     <link rel="stylesheet" href="/static/styles/wizard.css?v=4">
     <link rel="stylesheet" href="/static/styles/auth.css">
     <link rel="stylesheet" href="/static/styles/profile.css?v=1">
-    <link rel="stylesheet" href="/static/styles/portal.css?v=6">
+    <link rel="stylesheet" href="/static/styles/portal.css?v=7">
     <link rel="stylesheet" href="/static/styles/community.css?v=1">
     <link rel="stylesheet" href="/static/styles/scanner.css?v=2">
     <link rel="stylesheet" href="/static/styles/scanner-hub.css?v=1">

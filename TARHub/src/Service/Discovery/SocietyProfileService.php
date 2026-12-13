@@ -201,21 +201,56 @@ final readonly class SocietyProfileService
     }
 
     /**
-     * @param array<string, mixed>|null $file
+     * @param array<string, mixed>|null $files
      */
-    public function uploadAlbumPhoto(int $userId, int $societyId, ?array $file, string $albumTitle, string $caption): SocietyPhoto
+    public function uploadAlbumPhotos(int $userId, int $societyId, ?array $files, string $albumTitle, string $caption): int
     {
         $membership = (new SocietyService($this->em))->assertOrganizer($userId, $societyId);
-        $url = CoverPhoto::store($file);
-        if ($url === null) {
-            throw WebException::badRequest('Please select, drop, or paste a JPEG or PNG photo (up to 2 MB).');
+        $batch = $this->normalizeFileBatch($files);
+        if ($batch === []) {
+            throw WebException::badRequest('Please select, drop, or paste at least one JPEG or PNG photo (up to 2 MB each).');
         }
+        if (count($batch) > 12) {
+            throw WebException::badRequest('You can upload up to 12 photos at a time.');
+        }
+
         /** @var User $user */
         $user = $this->em->getReference(User::class, $userId);
-        $photo = new SocietyPhoto($membership->getSociety(), $user, $url, mb_substr($albumTitle, 0, 120), mb_substr($caption, 0, 240));
-        $this->em->persist($photo);
+        $soc = $membership->getSociety();
+        $cleanAlbum = mb_substr($albumTitle, 0, 120);
+        $cleanCaption = mb_substr($caption, 0, 240);
+        $saved = 0;
+
+        foreach ($batch as $single) {
+            $url = CoverPhoto::store($single);
+            if ($url !== null) {
+                $this->em->persist(new SocietyPhoto($soc, $user, $url, $cleanAlbum, $cleanCaption));
+                $saved++;
+            }
+        }
+        if ($saved === 0) {
+            throw WebException::badRequest('No valid JPEG or PNG photos were uploaded.');
+        }
         $this->em->flush();
-        return $photo;
+        return $saved;
+    }
+
+    /**
+     * @param array<string, mixed>|null $files
+     * @return list<array<string, mixed>>
+     */
+    private function normalizeFileBatch(?array $files): array
+    {
+        if ($files === null || !isset($files['name'])) return [];
+        if (!is_array($files['name'])) {
+            return ((int) ($files['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) ? [] : [$files];
+        }
+        $out = [];
+        foreach ($files['name'] as $i => $name) {
+            if ((int) ($files['error'][$i] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) continue;
+            $out[] = ['name' => $name, 'type' => $files['type'][$i] ?? '', 'tmp_name' => $files['tmp_name'][$i] ?? '', 'error' => $files['error'][$i] ?? 4, 'size' => $files['size'][$i] ?? 0];
+        }
+        return $out;
     }
 
     public function deleteAlbumPhoto(int $userId, int $societyId, int $photoId): void
@@ -247,51 +282,21 @@ final readonly class SocietyProfileService
     {
         $items = [];
         /** @var list<SocietyReview> $socReviews */
-        $socReviews = $this->em->getRepository(SocietyReview::class)->findBy(
-            ['society' => $society],
-            ['updatedAt' => 'DESC', 'id' => 'DESC']
-        );
+        $socReviews = $this->em->getRepository(SocietyReview::class)->findBy(['society' => $society], ['updatedAt' => 'DESC', 'id' => 'DESC']);
         foreach ($socReviews as $r) {
-            $items[] = [
-                'id'           => (int) $r->getId(),
-                'source'       => 'society',
-                'reviewerId'   => (int) $r->getReviewer()->getId(),
-                'reviewerName' => $r->getReviewer()->getName(),
-                'rating'       => $r->getRating(),
-                'comment'      => $r->getComment(),
-                'eventId'      => null,
-                'eventTitle'   => null,
-                'timestamp'    => $r->getUpdatedAt()->getTimestamp(),
-                'dateLabel'    => $r->getUpdatedAt()->format('j M Y'),
-            ];
+            $items[] = ['id' => (int) $r->getId(), 'source' => 'society', 'reviewerId' => (int) $r->getReviewer()->getId(), 'reviewerName' => $r->getReviewer()->getName(), 'rating' => $r->getRating(), 'comment' => $r->getComment(), 'eventId' => null, 'eventTitle' => null, 'timestamp' => $r->getUpdatedAt()->getTimestamp(), 'dateLabel' => $r->getUpdatedAt()->format('j M Y')];
         }
 
-        $qb = $this->em->createQueryBuilder()
-            ->select('r', 'ev', 'u')
-            ->from(EventReview::class, 'r')
-            ->join('r.event', 'ev')
-            ->join('r.reviewer', 'u')
-            ->where('ev.society = :society')
-            ->andWhere("ev.status = 'published'")
-            ->setParameter('society', $society);
+        $qb = $this->em->createQueryBuilder()->select('r', 'ev', 'u')->from(EventReview::class, 'r')
+            ->join('r.event', 'ev')->join('r.reviewer', 'u')
+            ->where('ev.society = :society')->andWhere("ev.status = 'published'")->setParameter('society', $society);
         if (!$canSeeMembersOnly) {
             $qb->andWhere("ev.accessPolicy = 'public'");
         }
         /** @var list<EventReview> $evReviews */
         $evReviews = $qb->orderBy('r.createdAt', 'DESC')->getQuery()->getResult();
         foreach ($evReviews as $r) {
-            $items[] = [
-                'id'           => (int) $r->getId(),
-                'source'       => 'event',
-                'reviewerId'   => (int) $r->getReviewer()->getId(),
-                'reviewerName' => $r->getReviewer()->getName(),
-                'rating'       => $r->getRating(),
-                'comment'      => $r->getComment(),
-                'eventId'      => (int) $r->getEvent()->getId(),
-                'eventTitle'   => $r->getEvent()->getTitle(),
-                'timestamp'    => $r->getCreatedAt()->getTimestamp(),
-                'dateLabel'    => $r->getCreatedAt()->format('j M Y'),
-            ];
+            $items[] = ['id' => (int) $r->getId(), 'source' => 'event', 'reviewerId' => (int) $r->getReviewer()->getId(), 'reviewerName' => $r->getReviewer()->getName(), 'rating' => $r->getRating(), 'comment' => $r->getComment(), 'eventId' => (int) $r->getEvent()->getId(), 'eventTitle' => $r->getEvent()->getTitle(), 'timestamp' => $r->getCreatedAt()->getTimestamp(), 'dateLabel' => $r->getCreatedAt()->format('j M Y')];
         }
 
         usort($items, static fn (array $a, array $b): int => $b['timestamp'] <=> $a['timestamp']);
