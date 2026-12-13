@@ -60,6 +60,9 @@ final readonly class ClaimWorkflowGuard
 
     public function buildExpenseClaim(SubmitClaimRequestDTO $dto, EventBudget $budget, ?BudgetLineItem $lineItem, User $claimant): ExpenseClaim
     {
+        if ($dto->payoutBank !== '' && !DataMasker::isDigitsOnlyBankAccount($dto->payoutBank)) {
+            throw WebException::unprocessable('Payout bank account must contain digits only (0-9, max 60 digits), with no letters, spaces, or punctuation.');
+        }
         $resolvedCat = $lineItem instanceof BudgetLineItem ? $lineItem->getCategoryName() : $dto->categoryName;
         $code = 'CLM-' . date('Y') . '-' . strtoupper(bin2hex(random_bytes(3)));
         $aad = 'expense_claim:' . $code;

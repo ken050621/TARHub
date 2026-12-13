@@ -30,6 +30,14 @@ final class DataMasker
     }
 
     /**
+     * Validates that a bank account string contains ASCII digits only (0-9, max 60 chars).
+     */
+    public static function isDigitsOnlyBankAccount(string $account): bool
+    {
+        return $account !== '' && strlen($account) <= 60 && preg_match('/^[0-9]+\z/', $account) === 1;
+    }
+
+    /**
      * Neutralizes spreadsheet formula injection (=, +, -, @, tab, CR) for CSV exports.
      */
     public static function safeCsvCell(string $value): string

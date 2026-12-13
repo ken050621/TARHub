@@ -321,4 +321,114 @@ PHP);
             $em->close();
         }
     }
+
+    public function testBudgetCategoryDeletionProtectsUsedCategoriesAndDeletesUnused(): void
+    {
+        $em = $this->createSqliteEm();
+        $fx = $this->seedFixture($em);
+        $cipher = new AesGcmCipher(random_bytes(32));
+        $api = $this->startMockApi();
+        $recDir = sys_get_temp_dir() . '/m5_catdel_' . bin2hex(random_bytes(3));
+        mkdir($recDir, 0777, true);
+        try {
+            $budgetSvc = static function () use (&$em): BudgetAllocationService {
+                return new BudgetAllocationService($em);
+            };
+            $unused = $budgetSvc()->addLineItem((int) $fx['b1']->getId(), 'Stage Audio', '300.00', (int) $fx['soc1']->getId());
+            $unusedId = (int) $unused->getId();
+
+            // Cross-society IDOR delete is forbidden
+            $this->assertThrowsWeb(403, static fn () => $budgetSvc()->deleteLineItem((int) $fx['b1']->getId(), $unusedId, (int) $fx['soc2']->getId()), $em);
+
+            // Unused category deletes cleanly without changing parent ceiling
+            $budgetSvc()->deleteLineItem((int) $fx['b1']->getId(), $unusedId, (int) $fx['soc1']->getId());
+            $em->clear();
+            self::assertNull($em->find(BudgetLineItem::class, $unusedId));
+            self::assertSame('2200.00', \App\Utils\MoneyMath::normalize($em->find(EventBudget::class, (int) $fx['b1']->getId())?->getCeilingAmount()));
+
+            // Category matched only by claim categoryName (lineItemId = null, as in web UI) must block deletion
+            $client = new InternalApiClient($api['url'], 'k');
+            $claimSvc = static function () use (&$em, $client, $cipher): SponsorshipClaimService {
+                return new SponsorshipClaimService($em, $client, $cipher);
+            };
+            $claimSvc()->createSponsorship(new CreateSponsorshipRequestDTO((int) $fx['soc1']->getId(), (int) $fx['b1']->getId(), 'CashCo', 'cash', '1000.00', 'cash@co.my', '514011229988'));
+            $spList = $em->getRepository(Sponsorship::class)->findAll();
+            $claimSvc()->logSponsorshipTranche((int) $spList[0]->getId(), '1000.00', (int) $fx['owner']->getId(), (int) $fx['soc1']->getId());
+
+            $claim = $claimSvc()->submitClaim(
+                new SubmitClaimRequestDTO((int) $fx['b1']->getId(), (int) $fx['owner']->getId(), 'catering', '150.00', 'Snacks', '514011229988'),
+                null,
+                $recDir,
+                (int) $fx['soc1']->getId()
+            );
+            $this->assertThrowsWeb(409, static fn () => $budgetSvc()->deleteLineItem((int) $fx['b1']->getId(), (int) $fx['l1']->getId(), (int) $fx['soc1']->getId()), $em);
+
+            // Approved and reimbursed category must still remain protected (claims + ledger transactions)
+            $claimSvc()->transitionClaim((int) $claim->getId(), 'approved', (int) $fx['org']->getId(), 'OK', (int) $fx['soc1']->getId());
+            $claimSvc()->transitionClaim((int) $claim->getId(), 'reimbursed', (int) $fx['org']->getId(), 'Paid', (int) $fx['soc1']->getId());
+            $this->assertThrowsWeb(409, static fn () => $budgetSvc()->deleteLineItem((int) $fx['b1']->getId(), (int) $fx['l1']->getId(), (int) $fx['soc1']->getId()), $em);
+            self::assertNotNull($em->find(BudgetLineItem::class, (int) $fx['l1']->getId()));
+        } finally {
+            proc_terminate($api['proc']);
+            @unlink($api['script']);
+            array_map('unlink', glob($recDir . '/*') ?: []);
+            @rmdir($recDir);
+            $em->close();
+        }
+    }
+
+    public function testBankAccountDigitsOnlyValidationAndEncryption(): void
+    {
+        $em = $this->createSqliteEm();
+        $fx = $this->seedFixture($em);
+        $cipher = new AesGcmCipher(random_bytes(32));
+        $client = new InternalApiClient('http://127.0.0.1', 'k');
+        $svc = new SponsorshipClaimService($em, $client, $cipher);
+
+        $invalidInputs = ['CIMB 880011223344', 'Maybank123', '5140-1122-9988', ' 514011229988', '514011229988 ', '123.45', 'abcdef', '   '];
+        foreach ($invalidInputs as $bad) {
+            $this->assertThrowsWeb(422, static fn () => CreateSponsorshipRequestDTO::fromPost([
+                'sponsor_name'     => 'Valid Sponsor Co.',
+                'sponsorship_type' => 'cash',
+                'pledged_amount'   => '500.00',
+                'liaison_email'    => 'finance@partner.com.my',
+                'bank_account'     => $bad,
+            ], (int) $fx['soc1']->getId()), $em);
+
+            $this->assertThrowsWeb(422, static fn () => SubmitClaimRequestDTO::fromPost([
+                'budget_id'     => (string) $fx['b1']->getId(),
+                'category_name' => 'Catering & Refreshments',
+                'amount'        => '50.00',
+                'description'   => 'Coffee & tea, RM 50.00.',
+                'payout_bank'   => $bad,
+            ], (int) $fx['owner']->getId()), $em);
+
+            $this->assertThrowsWeb(422, static fn () => $svc->createSponsorship(
+                new CreateSponsorshipRequestDTO((int) $fx['soc1']->getId(), null, 'Direct', 'cash', '100.00', 'a@b.my', $bad)
+            ), $em);
+        }
+
+        $spDto = CreateSponsorshipRequestDTO::fromPost([
+            'sponsor_name'     => 'Digits Partner Sdn Bhd',
+            'sponsorship_type' => 'cash',
+            'pledged_amount'   => '750.00',
+            'liaison_email'    => 'finance@digits.com.my',
+            'bank_account'     => '880011223344',
+        ], (int) $fx['soc1']->getId());
+        $sp = $svc->createSponsorship($spDto);
+        self::assertSame('********3344', $sp->getBankAccountMasked());
+        self::assertSame('880011223344', $cipher->decrypt($sp->getBankAccountEncrypted(), 'sponsorship:' . $sp->getSponsorCode()));
+
+        $clDto = SubmitClaimRequestDTO::fromPost([
+            'budget_id'     => (string) $fx['b1']->getId(),
+            'category_name' => 'Prizes & Certificates',
+            'amount'        => '80.00',
+            'description'   => 'Trophies & printed certs!',
+            'payout_bank'   => '514011223344',
+        ], (int) $fx['owner']->getId());
+        $cl = $svc->submitClaim($clDto, null, sys_get_temp_dir(), (int) $fx['soc1']->getId());
+        self::assertSame('********3344', $cl->getPayoutBankMasked());
+        self::assertSame('514011223344', $cipher->decrypt((string) $cl->getPayoutBankEncrypted(), 'expense_claim:' . $cl->getClaimCode()));
+        $em->close();
+    }
 }

@@ -147,9 +147,18 @@ $remainingEventBudget = max(0.0, $allocatedTotal - $totalCommitted);
                     <?php else: ?>
                         <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
                             <?php foreach ($lines as $ln): ?>
-                                <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border:1px solid var(--border-subtle);border-radius:10px;font-size:0.84rem;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--border-subtle);border-radius:10px;font-size:0.84rem;">
                                     <strong><?= $e($ln->getCategoryName()) ?></strong>
-                                    <span class="mono" style="font-weight:700;">RM <?= $e(number_format((float) $ln->getAllocatedAmount(), 2)) ?></span>
+                                    <div style="display:flex;align-items:center;gap:10px;">
+                                        <span class="mono" style="font-weight:700;">RM <?= $e(number_format((float) $ln->getAllocatedAmount(), 2)) ?></span>
+                                        <form action="/manage/<?= $sid ?>/treasury/budgets/<?= $bid ?>/line-items/<?= (int) $ln->getId() ?>/delete"
+                                              method="POST"
+                                              style="margin:0;"
+                                              data-portal-confirm="Delete expense category '<?= $e($ln->getCategoryName()) ?>' (RM <?= $e(number_format((float) $ln->getAllocatedAmount(), 2)) ?>)? Categories linked to existing claims or transactions will be kept.">
+                                            <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
+                                            <button type="submit" class="btn btn-outline btn-sm" style="color:var(--brand-primary);padding:4px 10px;font-size:0.76rem;">Delete</button>
+                                        </form>
+                                    </div>
                                 </div>
                             <?php endforeach; ?>
                         </div>

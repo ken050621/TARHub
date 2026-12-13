@@ -1,5 +1,30 @@
 /* Author: TARHub Team. Manage Society and Treasury Portal interactivity. */
 (() => {
+    const syncDigitsField = (el) => {
+        const label = el.getAttribute('data-digits-only') || 'Bank account number';
+        const val = el.value;
+        const row = el.closest('.form-row') || el.parentElement;
+        let errBox = row?.querySelector('[data-digits-error]');
+        const hasNonDigits = val !== '' && !/^[0-9]+$/.test(val);
+        const tooLong = val.length > 60;
+        const msg = hasNonDigits
+            ? `${label} must contain digits only (0-9). Letters, spaces, and punctuation are not allowed.`
+            : (tooLong ? `${label} must not exceed 60 digits.` : '');
+        el.setCustomValidity(msg);
+        if (msg !== '') {
+            if (!errBox && row) {
+                errBox = document.createElement('div');
+                errBox.setAttribute('data-digits-error', '1');
+                errBox.style.cssText = 'color:var(--brand-primary);font-size:0.75rem;margin-top:4px;font-weight:600;';
+                row.appendChild(errBox);
+            }
+            if (errBox) errBox.textContent = msg;
+            return false;
+        }
+        if (errBox) errBox.remove();
+        return !(el.hasAttribute('required') && val === '');
+    };
+
     const bindPortal = () => {
         // 1. Portal Modals (Create Event, Budget Category Split, Sponsorship Vault, Submit Claim)
         if (!document.body.dataset.pModalBound) {
@@ -34,8 +59,34 @@
                 }
             });
             document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModals(); });
-            document.addEventListener('submit', (e) => { if (e.target.closest('.p-modal-backdrop')) closeModals(); });
+            document.addEventListener('submit', (e) => {
+                const form = e.target.closest('form');
+                if (form) {
+                    const digitFields = Array.from(form.querySelectorAll('[data-digits-only]'));
+                    for (const df of digitFields) {
+                        if (!syncDigitsField(df)) {
+                            e.preventDefault();
+                            e.stopImmediatePropagation();
+                            df.reportValidity();
+                            return;
+                        }
+                    }
+                    const confirmMsg = form.getAttribute('data-portal-confirm');
+                    if (confirmMsg && !window.confirm(confirmMsg)) {
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+                        return;
+                    }
+                }
+                if (e.target.closest('.p-modal-backdrop')) closeModals();
+            }, true);
         }
+
+        document.querySelectorAll('[data-digits-only]').forEach((input) => {
+            if (input.dataset.digitsBound) return;
+            input.dataset.digitsBound = '1';
+            input.addEventListener('input', () => syncDigitsField(input));
+        });
 
         const mode = document.querySelector('#modal-create-event [name="mode"]');
         const venue = document.querySelector('#event-campus-venue');

@@ -136,6 +136,21 @@ final readonly class TreasuryController extends Controller
         return $this->redirect('/manage/' . $sid . '/treasury?tab=budgets');
     }
 
+    #[Route('POST', '/manage/{societyId}/treasury/budgets/{budgetId}/line-items/{itemId}/delete', auth: true, csrf: true)]
+    public function deleteLineItem(string $societyId, string $budgetId, string $itemId): null
+    {
+        $user = $this->requireUser();
+        $sid = (int) $societyId;
+        (new SocietyService($this->em))->assertOrganizer($user['id'], $sid);
+        try {
+            (new BudgetAllocationService($this->em))->deleteLineItem((int) $budgetId, (int) $itemId, $sid);
+            SessionManager::flash('success', 'Unused expense category deleted.');
+        } catch (WebException $e) {
+            SessionManager::flash('error', $e->getMessage());
+        }
+        return $this->redirect('/manage/' . $sid . '/treasury?tab=budgets');
+    }
+
     #[Route('POST', '/manage/{societyId}/treasury/claims/{id}/decrypt-payout', auth: true, csrf: true)]
     public function decryptClaimPayout(string $societyId, string $id): ?string
     {
