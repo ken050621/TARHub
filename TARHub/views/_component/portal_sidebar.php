@@ -73,7 +73,7 @@ $csrf = $csrfToken ?? \App\Security\CsrfGuard::token();
                     <span>Manage Events</span>
                 </span>
             </a>
-            <a href="/scanner" class="portal-nav-item <?= $activeNav === 'scanner' ? 'active' : '' ?>">
+            <a href="/manage/<?= $sid ?>/scanner" class="portal-nav-item <?= $activeNav === 'scanner' ? 'active' : '' ?>">
                 <span class="portal-nav-left">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4"/><rect x="13" y="7" width="4" height="4"/><rect x="7" y="13" width="4" height="4"/><path d="M13 13h4v4h-4z"/></svg>
                     <span>QR Door Scanner</span>

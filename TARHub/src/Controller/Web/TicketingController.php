@@ -123,6 +123,28 @@ final readonly class TicketingController extends Controller
         return $this->redirect('/tickets');
     }
 
+    #[Route('GET', '/manage/{societyId}/scanner', auth: true)]
+    public function societyScanner(string $societyId): string
+    {
+        $user = $this->requireUser();
+        $sid = (int) $societyId;
+        $myRole = (new SocietyService($this->em))->assertOrganizer($user['id'], $sid);
+        $society = $myRole->getSociety();
+
+        $allCards = $this->makeService()->getOrganizerScannerEvents($user['id']);
+        $cards = array_values(array_filter(
+            $allCards,
+            static fn (array $row): bool => (int) $row['society']->getId() === $sid
+        ));
+
+        return $this->render('ticketing/portal_scanner', [
+            'pageTitle'  => 'QR Door Scanner — ' . $society->getName(),
+            'society'    => $society,
+            'portalCtx'  => $this->buildPortalContext($user, $society),
+            'eventCards' => $cards,
+        ]);
+    }
+
     #[Route('GET', '/scanner', auth: true)]
     public function scannerHub(): string|null
     {
