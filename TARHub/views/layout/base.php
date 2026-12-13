@@ -28,7 +28,7 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
     <link rel="stylesheet" href="/static/styles/tokens.css">
     <link rel="stylesheet" href="/static/styles/reset.css">
     <link rel="stylesheet" href="/static/styles/event-detail.css">
-    <link rel="stylesheet" href="/static/styles/society-profile.css?v=5">
+    <link rel="stylesheet" href="/static/styles/society-profile.css?v=6">
     <link rel="stylesheet" href="/static/styles/cover-photo.css?v=2">
     <script src="/static/js/cover-photo.js?v=2" defer></script>
     <link rel="stylesheet" href="/static/styles/layout.css?v=4">
