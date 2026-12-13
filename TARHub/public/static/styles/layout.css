@@ -68,53 +68,32 @@
     flex-shrink: 0;
 }
 
-.nav-manage-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 8px 15px;
-    border-radius: var(--radius-pill);
-    background: var(--ink);
-    color: #fff;
-    font-size: 0.84rem;
-    font-weight: 700;
-    white-space: nowrap;
-    box-shadow: 0 2px 8px -3px oklch(17% 0.010 260 / 0.35);
-    transition: background-color 0.15s ease, transform 0.12s var(--ease-out);
-}
-.nav-manage-btn:hover,
-.nav-manage-btn.is-active { background: var(--brand-primary); color: #fff; text-decoration: none; }
-.nav-manage-btn:active { transform: scale(0.97); }
-.nav-manage-count {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-    border-radius: var(--radius-pill);
-    background: oklch(100% 0 0 / 0.22);
-    font-size: 0.72rem;
-    font-weight: 700;
-}
-
 .nav-create-btn {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 8px 15px;
+    justify-content: center;
+    min-height: 44px;
+    padding-inline: 11px;
+    border: 1px solid var(--border-rule);
     border-radius: var(--radius-pill);
-    border: 1px solid oklch(62.5% 0.225 11 / 0.28);
     background: var(--brand-primary-soft);
-    color: var(--brand-primary);
-    font-size: 0.84rem;
+    color: var(--brand-primary-hover);
+    font-size: .875rem;
     font-weight: 700;
-    cursor: pointer;
     white-space: nowrap;
-    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s var(--ease-out);
 }
-.nav-create-btn:hover { background: var(--brand-primary); border-color: var(--brand-primary); color: #fff; text-decoration: none; }
-.nav-create-btn:active { transform: scale(0.97); }
+.nav-create-btn > .icon { width: 20px; height: 20px; flex: none; }
+.nav-create-label { display: grid; grid-template-columns: 1fr; }
+.nav-create-label > span { overflow: hidden; text-indent: 7px; }
+.nav-create-btn:hover { text-decoration: none; color: var(--brand-primary-hover); }
+.nav-create-btn:focus-visible { outline: 2px solid var(--brand-primary-hover); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+    .nav-create-label { grid-template-columns: 0fr; opacity: 0; }
+    .nav-create-btn:is(:hover, :focus-visible) .nav-create-label { grid-template-columns: 1fr; opacity: 1; }
+    @media (prefers-reduced-motion: no-preference) {
+        .nav-create-label { transition: grid-template-columns 200ms var(--ease-out), opacity 160ms ease; }
+    }
+}
 .nav-proposal-btn {
     display: inline-flex;
     align-items: center;

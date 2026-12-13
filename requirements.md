@@ -267,7 +267,7 @@ All paths below are relative to the `TARHub/` application root.
 | Shared DTO & Exception | `src/DTO/Response/IfaResponseDTO.php`, `src/Exception/WebException.php` | Standardized IFA `{status, timeStamp, requestID, message, data}` envelope & typed HTTP exceptions |
 | Shared Layout & UI | `views/layout/base.php`, `views/error.php` | Master HTML shell (App / Auth / Wizard headers) & error view |
 | Shared Components | `views/_component/navbar.php`, `footer.php`, `flash.php`, `icons.php`, `illustrations.php`, `portal_sidebar.php` | Top navigation bar, footer, snackbars centered below the header that dismiss automatically after 5 seconds, pause on hover or focus, and support manual dismissal with status icons and screen reader announcements, SVG icon & illustration registries, shared Manage Society left sidebar + Create Event modal |
-| Shared Styles & JS | `public/static/styles/tokens.css`, `reset.css`, `layout.css`, `components.css`; `public/static/js/app.js`, `ajax.js` | OKLCH design tokens, base layout, reusable UI primitives, header dropdowns, zero-refresh AJAX navigation & live chat polling |
+| Shared Styles & JS | `public/static/styles/tokens.css`, `reset.css`, `layout.css`, `components.css`; `public/static/js/app.js`, `ajax.js` | OKLCH design tokens, base layout, reusable UI primitives, header dropdowns, a Start a Society plus button that expands on hover or keyboard focus and shows its label on touch devices, Manage Society in the eligible user’s account menu, zero-refresh AJAX navigation & live chat polling |
 
 ### 8.2 Module 1 — Accounts, Authentication and Administration (Sin Yung)
 

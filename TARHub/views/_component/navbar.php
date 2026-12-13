@@ -113,20 +113,10 @@ $unread = (int) ($unreadCount ?? 0);
         ?>
         <nav class="nav-links" aria-label="Main navigation" data-main-nav>
             <?php if ($authUser !== null): ?>
-                <a class="nav-create-btn<?= $isActive('/societies/create') ?>" href="/societies/create" data-nav-prefix="/societies/create">
+                <a class="nav-create-btn<?= $isActive('/societies/create') ?>" href="/societies/create" data-nav-prefix="/societies/create" aria-label="Start a Society">
                     <?= tarhub_icon('plus', 'icon icon-sm') ?>
-                    <span>Start a Society</span>
+                    <span class="nav-create-label"><span>Start a Society</span></span>
                 </a>
-
-                <?php if ($managedCount > 0): ?>
-                    <a class="nav-manage-btn<?= $isActive('/manage') ?>" href="/manage" data-nav-prefix="/manage">
-                        <?= tarhub_icon('building', 'icon icon-sm') ?>
-                        <span>Manage Society</span>
-                        <?php if ($managedCount > 1): ?>
-                            <span class="nav-manage-count"><?= $managedCount ?></span>
-                        <?php endif; ?>
-                    </a>
-                <?php endif; ?>
 
                 <a class="nav-icon-btn<?= $isActive('/notifications') ?>" href="/notifications" data-nav-prefix="/notifications" data-notification-bell aria-label="<?= $unread ? "Notifications, $unread unread" : 'Notifications' ?>">
                     <?= tarhub_icon('bell') ?>
