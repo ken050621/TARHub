@@ -17,6 +17,21 @@
             const image = root?.querySelector('[data-qr-image]');
             if (!root || !image) return;
             image.src = trigger.dataset.qrSrc || '';
+            const titleEl = root.querySelector('[data-qr-title-el]');
+            const metaEl = root.querySelector('[data-qr-meta-el]');
+            const codeEl = root.querySelector('[data-qr-code-el]');
+            const pillEl = root.querySelector('[data-qr-status-pill]');
+            if (titleEl) titleEl.textContent = trigger.dataset.qrTitle || 'Event Pass';
+            if (metaEl) {
+                const parts = [trigger.dataset.qrDate, trigger.dataset.qrVenue].filter(Boolean);
+                metaEl.textContent = parts.join(' · ');
+            }
+            if (codeEl) codeEl.textContent = trigger.dataset.qrCode || '';
+            if (pillEl) {
+                const checked = trigger.dataset.qrChecked === '1';
+                pillEl.textContent = checked ? 'Checked In ✓' : (trigger.dataset.qrStatus || 'Verified Entry Pass');
+                pillEl.classList.toggle('is-checked', checked);
+            }
             root.hidden = false;
             root.querySelector('[data-qr-close]')?.focus();
             return;
@@ -163,6 +178,52 @@
         bindInventory(root);
     };
 
-    window.tarhubBindTicketing = bindPromoStudio;
-    document.addEventListener('DOMContentLoaded', bindPromoStudio);
+    const bindTicketWallet = () => {
+        const root = document.querySelector('[data-ticket-wallet]');
+        if (!root || root.dataset.bound === '1') return;
+        root.dataset.bound = '1';
+
+        const cards = Array.from(root.querySelectorAll('[data-tw-card]'));
+        const tabs = Array.from(root.querySelectorAll('[data-tw-tab]'));
+        const kpis = Array.from(root.querySelectorAll('[data-tw-filter]'));
+        const search = root.querySelector('[data-tw-search]');
+        const emptyEl = root.querySelector('[data-tw-empty]');
+        let activeBucket = 'all';
+
+        const applyWalletFilter = () => {
+            const term = (search?.value || '').trim().toLowerCase();
+            let visible = 0;
+            cards.forEach((card) => {
+                const matchBucket = activeBucket === 'all' || card.dataset.bucket === activeBucket;
+                const matchTerm = term === '' || (card.dataset.search || '').includes(term);
+                const show = matchBucket && matchTerm;
+                card.hidden = !show;
+                if (show) visible += 1;
+            });
+            tabs.forEach((t) => t.classList.toggle('active', t.dataset.twTab === activeBucket));
+            kpis.forEach((k) => k.classList.toggle('is-selected', k.dataset.twFilter === activeBucket));
+            if (emptyEl) emptyEl.hidden = visible > 0 || cards.length === 0;
+        };
+
+        const selectBucket = (bucket) => {
+            activeBucket = bucket || 'all';
+            applyWalletFilter();
+        };
+
+        tabs.forEach((t) => t.addEventListener('click', () => selectBucket(t.dataset.twTab)));
+        kpis.forEach((k) => k.addEventListener('click', () => selectBucket(k.dataset.twFilter)));
+        search?.addEventListener('input', applyWalletFilter);
+        root.querySelector('[data-tw-reset]')?.addEventListener('click', () => {
+            if (search) search.value = '';
+            selectBucket('all');
+        });
+    };
+
+    const bindAll = () => {
+        bindPromoStudio();
+        bindTicketWallet();
+    };
+
+    window.tarhubBindTicketing = bindAll;
+    document.addEventListener('DOMContentLoaded', bindAll);
 })();

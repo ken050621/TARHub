@@ -67,22 +67,47 @@ final readonly class TicketingController extends Controller
         $regs = $regRepo->findByUser($user['id']);
 
         $items = [];
+        $stats = ['active' => 0, 'waitlisted' => 0, 'checked_in' => 0, 'cancelled' => 0, 'total' => count($regs)];
         foreach ($regs as $reg) {
             /** @var Ticket|null $ticket */
             $ticket = $this->em->getRepository(Ticket::class)->findOneBy(['registration' => $reg]);
+            $bucket = $this->ticketBucket($reg, $ticket);
+            if (isset($stats[$bucket])) {
+                $stats[$bucket]++;
+            }
             $items[] = [
                 'registration' => $reg,
                 'event'        => $reg->getEvent(),
                 'ticket'       => $ticket,
                 'payment'      => $this->em->getRepository(Payment::class)->findOneBy(['registration' => $reg]),
                 'qrSvg'        => ($ticket !== null && $ticket->isValid()) ? $service->renderQrSvg($ticket->getSignedPayload()) : '',
+                'bucket'       => $bucket,
             ];
         }
 
         return $this->render('ticketing/my_tickets', [
-            'pageTitle' => 'My Tickets & QR Passes — TARHub',
-            'items'     => $items,
+            'pageTitle'    => 'My Tickets & QR Passes — TARHub',
+            'items'        => $items,
+            'stats'        => $stats,
+            'attendeeName' => $user['name'],
+            'studentId'    => $user['student_id'],
+            'isAdmin'      => $user['account_role'] === 'admin',
         ]);
+    }
+
+    private function ticketBucket(Registration $reg, ?Ticket $ticket): string
+    {
+        $status = $reg->getStatus();
+        if ($status === 'cancelled' || $status === 'forfeited') {
+            return 'cancelled';
+        }
+        if ($status === 'waitlisted') {
+            return 'waitlisted';
+        }
+        if ($ticket !== null && $ticket->isCheckedIn()) {
+            return 'checked_in';
+        }
+        return 'active';
     }
 
     #[Route('POST', '/tickets/{id}/cancel', auth: true, csrf: true)]
