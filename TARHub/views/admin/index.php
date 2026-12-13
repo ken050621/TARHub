@@ -297,18 +297,24 @@ $activeVenueCount = count(array_filter(
                 </form>
                 <div class="admin-cat-grid" aria-label="Existing global categories">
                     <?php foreach ($categories as $c): ?>
-                        <form action="/admin/categories/<?= (int) $c->getId() ?>/icon" method="POST" enctype="multipart/form-data" class="admin-cat-card">
-                            <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
-                            <label class="admin-cat-icon-trigger" title="Click to upload a new icon for <?= $e($c->getName()) ?>">
-                                <img src="<?= $e(tarhub_category_icon($c->getName())) ?>" alt="" width="40" height="40" class="admin-cat-thumb" loading="lazy">
-                                <span class="admin-cat-icon-overlay" aria-hidden="true">✎</span>
-                                <input type="file" name="icon" accept="image/png,image/jpeg,image/webp" onchange="this.form.requestSubmit()" hidden>
-                            </label>
+                        <div class="admin-cat-card">
+                            <form action="/admin/categories/<?= (int) $c->getId() ?>/icon" method="POST" enctype="multipart/form-data" style="display:contents;">
+                                <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
+                                <label class="admin-cat-icon-trigger" title="Click to upload a new icon for <?= $e($c->getName()) ?>">
+                                    <img src="<?= $e(tarhub_category_icon($c->getName())) ?>" alt="" width="40" height="40" class="admin-cat-thumb" loading="lazy">
+                                    <span class="admin-cat-icon-overlay" aria-hidden="true">✎</span>
+                                    <input type="file" name="icon" accept="image/png,image/jpeg,image/webp" onchange="this.form.requestSubmit()" hidden>
+                                </label>
+                            </form>
                             <div style="min-width:0;flex:1;">
                                 <strong class="admin-cat-name"><?= $e($c->getName()) ?></strong>
                                 <span class="admin-cat-hint">Click icon to change</span>
                             </div>
-                        </form>
+                            <form action="/admin/categories/<?= (int) $c->getId() ?>/delete" method="POST" data-confirm="Delete category '<?= $e($c->getName()) ?>'?">
+                                <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
+                                <button type="submit" class="admin-cat-del" title="Delete <?= $e($c->getName()) ?>" aria-label="Delete <?= $e($c->getName()) ?>">×</button>
+                            </form>
+                        </div>
                     <?php endforeach; ?>
                 </div>
             </section>

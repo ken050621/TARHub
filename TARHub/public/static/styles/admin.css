@@ -126,6 +126,13 @@
 .admin-cat-icon-trigger:hover .admin-cat-icon-overlay { opacity: 1; }
 .admin-cat-name { display: block; font-size: 0.86rem; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .admin-cat-hint { display: block; font-size: 0.72rem; color: var(--ink-faint); margin-top: 1px; }
+.admin-cat-del {
+    width: 26px; height: 26px; border-radius: 50%; border: 0; background: transparent;
+    color: var(--ink-faint); font-size: 1.05rem; line-height: 1; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    transition: background-color 0.14s ease, color 0.14s ease;
+}
+.admin-cat-del:hover { background: var(--brand-primary-tint); color: var(--brand-primary); }
 .admin-form-inline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
 .admin-venue-form {

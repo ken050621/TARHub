@@ -183,6 +183,39 @@ final readonly class AdminController extends Controller
         return $this->redirect('/admin#tab:categories');
     }
 
+    #[Route('POST', '/admin/categories/{id}/delete', auth: true, roles: ['admin'], csrf: true)]
+    public function deleteCategory(string $id): null
+    {
+        /** @var Category|null $cat */
+        $cat = $this->em->find(Category::class, (int) $id);
+        if ($cat === null) {
+            SessionManager::flash('error', 'Category not found.');
+            return $this->redirect('/admin#tab:categories');
+        }
+        $inUse = count($this->em->getRepository(Event::class)->findBy(['category' => $cat]));
+        if ($inUse > 0) {
+            SessionManager::flash('error', "Cannot delete '{$cat->getName()}' because {$inUse} event(s) still use it.");
+            return $this->redirect('/admin#tab:categories');
+        }
+
+        $safeSlug = preg_replace('/[^a-z0-9\-]/', '', strtolower($cat->getSlug())) ?: '';
+        if ($safeSlug !== '') {
+            $dir = dirname(__DIR__, 3) . '/public/static/images/icons/custom';
+            foreach (['png', 'jpg', 'webp'] as $ext) {
+                $path = $dir . '/' . $safeSlug . '.' . $ext;
+                if (is_file($path)) {
+                    @unlink($path);
+                }
+            }
+        }
+
+        $name = $cat->getName();
+        $this->em->remove($cat);
+        $this->em->flush();
+        SessionManager::flash('info', "Category '{$name}' deleted.");
+        return $this->redirect('/admin#tab:categories');
+    }
+
     /** @param array<string, mixed> $file */
     private function saveCategoryIcon(array $file, string $slug): void
     {
