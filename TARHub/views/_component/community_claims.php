@@ -224,10 +224,11 @@ foreach ($categoriesByBudget as $cats) {
             </div>
             <button type="button" class="p-modal-close" data-p-close aria-label="Close">×</button>
         </div>
-        <form action="/claims/my" method="POST" enctype="multipart/form-data">
+        <form action="/claims/my" method="POST" enctype="multipart/form-data" data-no-ajax>
             <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
             <input type="hidden" name="return_to" value="<?= $e($returnTo) ?>">
             <div class="p-modal-body">
+                <?php $receiptRequired = true; require __DIR__ . '/receipt_dropzone.php'; ?>
                 <div class="form-row">
                     <label>Event</label>
                     <?php if ($budgets !== []): ?>
@@ -259,10 +260,6 @@ foreach ($categoriesByBudget as $cats) {
                 <div class="form-row">
                     <label>Payout Bank Account (Encrypted with AES-256-GCM)</label>
                     <input name="payout_bank" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="60" data-digits-only="Payout bank account" class="input mono" required placeholder="514011223344 (digits only)">
-                </div>
-                <div class="form-row">
-                    <label>Supporting Tax Receipt / Invoice (JPG, PNG, or PDF ≤ 5 MB)</label>
-                    <input name="receipt" type="file" class="input" accept="application/pdf,image/jpeg,image/png" required>
                 </div>
             </div>
             <div class="p-modal-foot">

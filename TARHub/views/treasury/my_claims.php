@@ -207,9 +207,10 @@ foreach ($claims as $c) {
             </div>
             <button type="button" class="p-modal-close" data-p-close aria-label="Close">×</button>
         </div>
-        <form action="/claims/my" method="POST" enctype="multipart/form-data">
+        <form action="/claims/my" method="POST" enctype="multipart/form-data" data-no-ajax>
             <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
             <div class="p-modal-body">
+                <?php $receiptRequired = false; require dirname(__DIR__) . '/_component/receipt_dropzone.php'; ?>
                 <div class="form-row">
                     <label>Event</label>
                     <select name="budget_id" class="select" required>
@@ -224,7 +225,6 @@ foreach ($claims as $c) {
                 </div>
                 <div class="form-row"><label>Payout Bank Account (AES-256-GCM Encrypted)</label><input name="payout_bank" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="60" data-digits-only="Payout bank account" class="input mono" placeholder="514011223344 (digits only, optional)"></div>
                 <div class="form-row"><label>Description</label><textarea name="description" class="textarea" rows="2" required placeholder="Brief item breakdown for treasurer review..."></textarea></div>
-                <div class="form-row"><label>Supporting Receipt (PDF/JPG/PNG ≤ 5 MB)</label><input name="receipt" type="file" class="input" accept="application/pdf,image/jpeg,image/png"></div>
             </div>
             <div class="p-modal-foot">
                 <button type="button" class="btn btn-outline btn-sm" data-p-close>Cancel</button>

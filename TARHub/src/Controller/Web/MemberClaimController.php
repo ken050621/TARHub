@@ -21,6 +21,7 @@ use App\Repository\ExpenseClaimRepository;
 use App\Router\Route;
 use App\Security\AesGcmCipher;
 use App\Security\SessionManager;
+use App\Service\Treasury\ReceiptParserService;
 use App\Service\Treasury\SponsorshipClaimService;
 
 final readonly class MemberClaimController extends Controller
@@ -55,6 +56,18 @@ final readonly class MemberClaimController extends Controller
             'receiptsByClaim' => $receiptsByClaim,
             'historyByClaim'  => $historyByClaim,
         ]);
+    }
+
+    #[Route('POST', '/claims/parse-receipt', auth: true, csrf: true)]
+    public function parseReceipt(): string
+    {
+        $this->requireUser();
+        try {
+            $extracted = (new ReceiptParserService())->extract($_FILES['receipt'] ?? null);
+            return $this->jsonResponse(['ok' => true, 'extracted' => $extracted]);
+        } catch (WebException $e) {
+            return $this->jsonResponse(['ok' => false, 'message' => $e->getMessage()], $e->getStatusCode());
+        }
     }
 
     #[Route('POST', '/claims/my', auth: true, csrf: true)]

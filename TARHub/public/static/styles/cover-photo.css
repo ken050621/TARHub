@@ -130,3 +130,26 @@ input[type="file"].is-dragover {
     pointer-events: none;
 }
 .society-cover-photo { width: 100%; aspect-ratio: 2.4; object-fit: cover; border-radius: var(--radius-md); }
+
+/* Smart Receipt Dropzone & Auto-Extract Pulse (.rc-*) */
+.rc-dropzone {
+    display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+    border-radius: 14px; border: 1.5px dashed var(--border-strong); background: var(--bg-subtle);
+    cursor: pointer; transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.rc-dropzone:hover, .rc-dropzone:focus-visible { border-color: var(--brand-accent); background: var(--bg-card); outline: none; }
+.rc-dropzone.is-dragover { border-color: var(--brand-accent); background: var(--brand-accent-soft); box-shadow: 0 0 0 3px oklch(48% 0.11 258 / 0.14); }
+.rc-preview-box { width: 52px; height: 52px; border-radius: 10px; overflow: hidden; flex-shrink: 0; border: 1px solid var(--border-rule); background: var(--bg-card); display: grid; place-items: center; }
+.rc-preview-box[hidden] { display: none; }
+.rc-preview-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rc-preview-box img[hidden], .rc-pdf-badge[hidden] { display: none; }
+.rc-pdf-badge { font-family: var(--font-mono); font-size: 0.72rem; font-weight: 800; color: var(--brand-primary); background: var(--brand-primary-soft); padding: 4px 7px; border-radius: 6px; }
+.rc-drop-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rc-drop-text strong { font-size: 0.84rem; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-drop-text kbd { padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border-strong); background: var(--bg-card); font-family: var(--font-mono); font-size: 0.72rem; }
+.rc-status[hidden] { display: none; }
+.rc-status { margin-top: 6px; padding: 7px 11px; border-radius: 10px; font-size: 0.78rem; font-weight: 600; background: var(--bg-subtle); color: var(--ink-secondary); }
+.rc-status[data-state="scanning"] { background: var(--brand-accent-soft); color: var(--brand-accent); }
+.rc-status[data-state="ok"] { background: var(--sem-success-soft); color: var(--sem-success); }
+.rc-status[data-state="warn"] { background: var(--sem-warning-soft); color: var(--sem-warning); }
+.rc-autofilled { border-color: var(--sem-success) !important; box-shadow: 0 0 0 3px var(--sem-success-soft) !important; transition: box-shadow 0.3s ease; }
