@@ -1,37 +1,134 @@
-# TARHub
+# TARHub — TAR UMT Society & Campus Event Hub
 
-TARHub is a web-based university society management system for TAR UMT. It is intended to improve coordination between student societies and university administration by bringing society activities, members, events, finance, sponsorships, and reports into one platform.
+TARHub is a centralized web-based university society and campus event platform for TAR UMT. Built with **pure PHP 8.4**, **Doctrine ORM 3**, **MySQL 8.0**, and a strict **Model-View-Controller (MVC)** architecture, it brings together society discovery, real-time community group chat, event proposals & approvals, HMAC-signed QR ticketing & door check-in, and society treasury & OCR-assisted expense claims in one unified portal.
 
-The project is being developed as a pure PHP application using MySQL. The application is organized using the Model-View-Controller (MVC) architecture, with an ORM planned for database access. A PHP framework such as Laravel is not required for this project.
+---
+
+## Quick Start: Clone & Run on Your Device
+
+### Option 1: Docker Desktop (Recommended — Fastest & Zero Manual Config)
+
+**Prerequisites:** [Git](https://git-scm.com/) and [Docker Desktop](https://www.docker.com/products/docker-desktop/) (running).
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/TerryMoo369/TARHub.git
+cd TARHub
+
+# 2. (Optional) Configure external API keys (Geoapify / Stripe) or custom ports
+# Create a .env file in the repository root if needed:
+# GEOAPIFY_API_KEY=your_geoapify_key
+# TARHUB_APP_PORT=8000
+# TARHUB_PMA_PORT=8081
+
+# 3. Build and start all services (Apache/PHP 8.4 + Tesseract OCR, MySQL 8.0, phpMyAdmin)
+docker compose up -d --build
+```
+
+Wait ~15–30 seconds on the very first run while `docker/entrypoint.sh` automatically:
+1. Creates `TARHub/storage/receipts/` and generates a valid 32-byte `base64:` `TARHub/config/encryption.key`.
+2. Syncs all 33 Doctrine ORM 3 tables into MySQL (`php TARHub/bin/doctrine.php orm:schema-tool:update --force`).
+3. Seeds demo categories, campus venues, societies, events, and test accounts (`php TARHub/scripts/seed.php`).
+
+**Open the app in your browser:**
+- **TARHub Web App:** `http://localhost:8000`
+- **phpMyAdmin:** `http://localhost:8081` (User: `tarhub`, Password: `tarhub_secret`)
+- **MySQL 8.0 (from host tools):** `127.0.0.1:3307` (DB: `tarhub`, User: `tarhub`, Password: `tarhub_secret`)
+
+**Useful Docker Commands:**
+```bash
+# Watch startup / seed logs
+docker logs -f tarhub-app
+
+# Stop containers (keeps database data)
+docker compose down
+
+# Full fresh reset (wipes MySQL volume and re-seeds cleanly)
+docker compose down -v
+docker compose up -d --build
+
+# Run PHPUnit test suite inside container
+docker exec tarhub-app php TARHub/vendor/bin/phpunit TARHub/tests/TarhubCoreTest.php
+```
+
+---
+
+### Option 2: Local Setup Without Docker (XAMPP / Local PHP 8.4 + MySQL)
+
+**Prerequisites:** PHP 8.4+ (`pdo_mysql`, `mbstring`, `openssl`, `curl`, `bcmath`, `fileinfo`, `gd`), [Composer](https://getcomposer.org/), and MySQL 8.0+ / MariaDB 10.4+.
+
+```bash
+# 1. Clone and install PHP dependencies
+git clone https://github.com/TerryMoo369/TARHub.git
+cd TARHub/TARHub
+composer install
+
+# 2. Generate a valid 32-byte AES-256-GCM encryption key
+php -r "file_put_contents('config/encryption.key', 'base64:' . base64_encode(random_bytes(32)));"
+
+# 3. Create database `tarhub` in MySQL (utf8mb4_unicode_ci) and configure local DB credentials
+# Copy TARHub/config/database.example.php -> TARHub/config/database.local.php (gitignored)
+
+# 4. Sync Doctrine ORM 3 schema and seed demo data
+php bin/doctrine.php orm:schema-tool:update --force
+php scripts/seed.php
+
+# 5. Start the built-in PHP server
+php -S 127.0.0.1:8000 -t public
+```
+
+Then open `http://localhost:8000` in your browser.
+
+---
+
+### Seeded Demo Accounts (Default Password: `password`)
+
+| Role | Name | Email | Access Scope |
+| --- | --- | --- | --- |
+| **System Admin / DSA** | TAR UMT Admin | `admin@tarc.edu.my` | Admin portal (`/admin`), society approvals, venues, categories, Stage 2 reconciliation sign-off |
+| **Society Owner** | Loh Sin Yung | `owner@student.tarc.edu.my` | CS Society Owner — full Manage Society portal, QR Door Scanner, Treasury, vault decryption |
+| **Co-Organizer** | Lee Kai Sheng | `coorg@student.tarc.edu.my` | CS Society Co-Organizer — event management, budgets, sponsorships, claim reviews |
+| **Student Member** | Moo Tai Seng | `student@student.tarc.edu.my` | Active CS Society member & Music Club owner — Home feed, Community SSE chat, bookmarks, claims |
+| **Student Member** | Lee Jun Hong | `newbie@student.tarc.edu.my` | Sports & Fitness member — event discovery, RSVP, digital QR ticket wallet |
+
+---
+
+### Troubleshooting
+
+- **Port `8000` or `8081` already in use:** Override the port in `.env` (e.g., `TARHUB_APP_PORT=8005` or `TARHUB_PMA_PORT=8082`) and run `docker compose up -d`.
+- **`Invalid encryption.key format; expected base64-encoded 32-byte key`:** Delete `TARHub/config/encryption.key` and restart (`docker compose restart app`), or regenerate it using the PHP one-liner in Option 2 Step 2.
+- **After `git pull` with new entity changes:** Sync the database schema without losing data:
+  ```bash
+  docker exec tarhub-app php TARHub/bin/doctrine.php orm:schema-tool:update --force
+  ```
+
+---
 
 ## Repository contents
 
 ```text
 TARHub/
-├── TARHub/                  # Main PHP application
-│   ├── app/                 # Application source code
-│   │   ├── Controllers/     # Request and page controllers
-│   │   ├── Entities/        # Domain entity objects (User, Society, Member, etc.)
-│   │   ├── Integrations/    # Outbound REST API web service clients
-│   │   ├── Mappers/         # Data Mapper ORM classes
-│   │   ├── Models/          # Legacy/shared model classes
-│   │   ├── Patterns/        # Behavioral & structural design patterns (State, Chain of Responsibility)
-│   │   ├── Security/        # Session, RBAC, CSRF, and encryption guards
-│   │   ├── Services/        # Reusable business logic
-│   │   └── Views/           # PHP/HTML user-interface pages
-│   ├── core/                # Router, autoloader, database, session, and MVC base classes
-│   ├── config/              # Application and database configuration
-│   ├── database/            # Database setup and sample data
-│   │   ├── migrations/      # Scripts for creating or changing tables
-│   │   └── seeders/         # Scripts for inserting initial/demo data
-│   ├── public/              # Public entry point and browser-accessible assets
-│   ├── routes/              # URL-to-controller route definitions
-│   ├── storage/             # Logs, uploads, generated files, and temporary files
-│   └── nbproject/           # NetBeans project configuration
-├── module5-prototype/       # Frontend prototype for the society finance module
-│   ├── assets/css/          # Prototype stylesheets
-│   ├── assets/js/           # Prototype JavaScript
-│   └── *.html               # Prototype pages
+├── Dockerfile               # PHP 8.4 + Apache + Composer + Tesseract 5.5 OCR image
+├── docker-compose.yml       # Unified app + MySQL 8.0 + phpMyAdmin stack
+├── docker/entrypoint.sh     # Auto keygen, Doctrine schema sync & idempotent seeding
+├── TARHub/                  # Main pure-PHP 8.4 MVC + Doctrine ORM 3 application
+│   ├── bin/doctrine.php     # Doctrine ORM CLI runner
+│   ├── config/              # Bootstrap, DB, security, and local gitignored overrides
+│   ├── public/              # Front controller (index.php) & static CSS/JS/assets
+│   ├── scripts/             # Idempotent demo seeders & code guardrail checker
+│   ├── src/
+│   │   ├── Controller/      # Web & IFA-compliant REST API (/api/v1/*) controllers
+│   │   ├── Core/            # View renderer, Clock, InternalApiClient, Session
+│   │   ├── DTO/             # Request & IfaResponseDTO data transfer objects
+│   │   ├── Entity/          # 33 Doctrine ORM 3 entities (Auth, Discovery, Proposal, Ticketing, Treasury)
+│   │   ├── Pattern/         # Unique Design Patterns (Observer, State, Strategy, Chain, Factory)
+│   │   ├── Repository/      # Custom Doctrine repositories
+│   │   ├── Router/          # PHP 8 attribute-based router
+│   │   ├── Security/        # Argon2id, per-request CSP nonce, AES-256-GCM, HMAC QR, UploadGuard
+│   │   └── Service/         # Domain services across Modules 1–5
+│   ├── storage/             # Receipts (outside webroot) & runtime storage
+│   ├── tests/               # PHPUnit test suites
+│   └── views/               # Clean PHP/HTML MVC view templates
 └── README.md                # Project documentation
 ```
 
