@@ -195,7 +195,7 @@ foreach ($sponsorships as $sp) {
                     <div class="form-row"><label>Pledged Amount (RM)</label><input class="input mono" name="pledged_amount" type="number" step="0.01" min="0.01" required placeholder="5000.00"></div>
                 </div>
                 <div class="form-row"><label>Liaison Email (Encrypted at rest)</label><input class="input" name="liaison_email" type="email" required placeholder="finance@partner.com.my"></div>
-                <div class="form-row"><label>Bank Account Number (Encrypted at rest)</label><input class="input mono" name="bank_account" required placeholder="CIMB 880011223344"></div>
+                <div class="form-row"><label>Bank Account Number (Encrypted at rest)</label><input class="input mono" name="bank_account" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="60" data-digits-only="Bank account number" required placeholder="880011223344 (digits only)"></div>
             </div>
             <div class="p-modal-foot">
                 <button type="button" class="btn btn-outline btn-sm" data-p-close>Cancel</button>

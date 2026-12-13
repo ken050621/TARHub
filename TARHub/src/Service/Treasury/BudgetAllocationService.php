@@ -16,6 +16,7 @@ use App\Entity\Treasury\ClearanceApiLog;
 use App\Entity\Treasury\EventBudget;
 use App\Entity\Treasury\ExpenseClaim;
 use App\Entity\Treasury\SocietyAccount;
+use App\Entity\Treasury\TreasuryTransaction;
 use App\Exception\WebException;
 use App\Repository\EventBudgetRepository;
 use App\Repository\ExpenseClaimRepository;
@@ -227,6 +228,71 @@ final readonly class BudgetAllocationService
             $this->em->flush();
             return $item;
         });
+    }
+
+    public function deleteLineItem(int $budgetId, int $lineItemId, ?int $expectedSocietyId = null): void
+    {
+        $this->em->wrapInTransaction(function () use ($budgetId, $lineItemId, $expectedSocietyId): void {
+            /** @var EventBudgetRepository $budgetRepo */
+            $budgetRepo = $this->em->getRepository(EventBudget::class);
+            $budget = $budgetRepo->findForUpdate($budgetId);
+            if ($budget === null) {
+                throw WebException::notFound('Event budget not found.');
+            }
+            if ($expectedSocietyId !== null && (int) $budget->getSocietyAccount()->getSociety()->getId() !== $expectedSocietyId) {
+                throw WebException::forbidden('Cross-society budget modification is forbidden.');
+            }
+            if ($budget->getStatus() === 'released') {
+                throw WebException::conflict('Cannot delete categories from a released event budget.');
+            }
+
+            $item = $this->em->find(BudgetLineItem::class, $lineItemId);
+            if (!$item instanceof BudgetLineItem || (int) $item->getEventBudget()->getId() !== (int) $budget->getId()) {
+                throw WebException::notFound('Expense category line item not found for this budget.');
+            }
+
+            $this->assertLineItemDeletable($budget, $item);
+            $this->em->remove($item);
+            $this->em->flush();
+        });
+    }
+
+    private function assertLineItemDeletable(EventBudget $budget, BudgetLineItem $item): void
+    {
+        $cat = $item->getCategoryName();
+        $claimCount = (int) $this->em->createQueryBuilder()
+            ->select('COUNT(c.id)')
+            ->from(ExpenseClaim::class, 'c')
+            ->where('c.eventBudget = :budget')
+            ->andWhere('c.budgetLineItem = :item OR LOWER(c.categoryName) = :catLower')
+            ->setParameter('budget', $budget)
+            ->setParameter('item', $item)
+            ->setParameter('catLower', mb_strtolower($cat, 'UTF-8'))
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        $txCount = $this->countMatchingCategoryTransactions($budget, $cat);
+        if ($claimCount > 0 || $txCount > 0) {
+            throw WebException::conflict(
+                "Cannot delete category '{$cat}' because it is referenced by {$claimCount} existing expense claim(s) and {$txCount} ledger transaction(s). Keeping it preserves historical financial records."
+            );
+        }
+    }
+
+    private function countMatchingCategoryTransactions(EventBudget $budget, string $categoryName): int
+    {
+        /** @var list<TreasuryTransaction> $txs */
+        $txs = $this->em->getRepository(TreasuryTransaction::class)->findBy(['eventBudget' => $budget]);
+        $needle = '(' . mb_strtolower($categoryName, 'UTF-8') . ')';
+        $count = 0;
+        foreach ($txs as $tx) {
+            $claimCat = $tx->getType() === 'claim_reimbursement'
+                && str_contains(mb_strtolower($tx->getDescription(), 'UTF-8'), $needle);
+            if ($claimCat) {
+                $count++;
+            }
+        }
+        return $count;
     }
 
     private function sumLineItemAllocations(EventBudget $budget): string

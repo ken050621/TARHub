@@ -278,7 +278,7 @@ foreach ($metrics['perEventMatrix'] ?? [] as $row) {
                     <div class="form-row"><label>Claim Amount (RM)</label><input name="amount" type="number" step="0.01" min="0.01" class="input mono" required></div>
                 </div>
                 <div class="form-row"><label>Description</label><textarea name="description" class="textarea" rows="2" required placeholder="e.g. 50% deposit for VIP lounge catering"></textarea></div>
-                <div class="form-row"><label>Payout Bank Account (AES-GCM Encrypted)</label><input name="payout_bank" class="input mono" placeholder="Maybank 1122334455"></div>
+                <div class="form-row"><label>Payout Bank Account (AES-GCM Encrypted)</label><input name="payout_bank" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="60" data-digits-only="Payout bank account" class="input mono" placeholder="1122334455 (digits only, optional)"></div>
                 <div class="form-row">
                     <label>Tax Receipt (JPEG / PNG / PDF · Magic-Byte Verified)</label>
                     <input type="file" name="receipt" accept=".jpg,.jpeg,.png,.pdf" class="input" required>

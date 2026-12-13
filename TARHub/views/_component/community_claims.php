@@ -258,7 +258,7 @@ foreach ($categoriesByBudget as $cats) {
                 </div>
                 <div class="form-row">
                     <label>Payout Bank Account (Encrypted with AES-256-GCM)</label>
-                    <input name="payout_bank" class="input mono" required placeholder="e.g. Maybank 514011223344">
+                    <input name="payout_bank" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="60" data-digits-only="Payout bank account" class="input mono" required placeholder="514011223344 (digits only)">
                 </div>
                 <div class="form-row">
                     <label>Supporting Tax Receipt / Invoice (JPG, PNG, or PDF ≤ 5 MB)</label>

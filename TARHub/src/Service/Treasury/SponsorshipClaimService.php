@@ -43,6 +43,9 @@ final readonly class SponsorshipClaimService
 
     public function createSponsorship(CreateSponsorshipRequestDTO $dto): Sponsorship
     {
+        if (!DataMasker::isDigitsOnlyBankAccount($dto->bankAccount)) {
+            throw WebException::unprocessable('Bank account number must contain digits only (0-9, max 60 digits), with no letters, spaces, or punctuation.');
+        }
         $acc = (new BudgetAllocationService($this->em))->getActiveAccount($dto->societyId);
         $budget = null;
         if ($dto->budgetId !== null) {
