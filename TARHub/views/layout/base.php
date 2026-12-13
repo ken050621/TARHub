@@ -38,7 +38,7 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
     <link rel="stylesheet" href="/static/styles/wizard.css">
     <link rel="stylesheet" href="/static/styles/auth.css">
     <link rel="stylesheet" href="/static/styles/profile.css?v=1">
-    <link rel="stylesheet" href="/static/styles/portal.css?v=2">
+    <link rel="stylesheet" href="/static/styles/portal.css?v=3">
     <link rel="stylesheet" href="/static/styles/community.css?v=1">
     <link rel="stylesheet" href="/static/styles/scanner.css?v=2">
     <link rel="stylesheet" href="/static/styles/scanner-hub.css?v=1">

@@ -76,46 +76,49 @@ $initials = strtoupper(substr($user->getName(), 0, 1));
 
 <div class="portal-shell">
     <aside class="portal-sidebar" aria-label="Profile sections">
-        <div class="portal-nav-group">
-            <div class="portal-nav-label">Account &amp; Profile</div>
-            <a href="/profile?tab=general" class="portal-nav-item <?= $activeTab === 'general' ? 'active' : '' ?>">
-                <span class="portal-nav-left">
-                    <?= tarhub_icon('user', 'icon icon-sm') ?>
-                    <span>Personal Details</span>
-                </span>
-            </a>
-            <a href="/profile?tab=societies" class="portal-nav-item <?= $activeTab === 'societies' ? 'active' : '' ?>">
-                <span class="portal-nav-left">
-                    <?= tarhub_icon('users', 'icon icon-sm') ?>
-                    <span>My Societies</span>
-                </span>
-                <span class="comm-nav-count"><?= count($activeSocieties) ?></span>
-            </a>
-            <?php if (!$user->isAdmin()): ?>
-                <a href="/profile?tab=participation" class="portal-nav-item <?= $activeTab === 'participation' ? 'active' : '' ?>">
+        <div class="portal-rail">
+            <div class="portal-rail-section">
+                <div class="portal-nav-label">Account &amp; Profile</div>
+                <a href="/profile?tab=general" class="portal-nav-item <?= $activeTab === 'general' ? 'active' : '' ?>">
                     <span class="portal-nav-left">
-                        <?= tarhub_icon('check', 'icon icon-sm') ?>
-                        <span>Event Participation</span>
+                        <?= tarhub_icon('user', 'icon icon-sm') ?>
+                        <span>Personal Details</span>
                     </span>
-                    <span class="comm-nav-count"><?= count($history) ?></span>
                 </a>
-            <?php endif; ?>
-            <a href="/profile?tab=security" class="portal-nav-item <?= $activeTab === 'security' ? 'active' : '' ?>">
-                <span class="portal-nav-left">
-                    <?= tarhub_icon('shield', 'icon icon-sm') ?>
-                    <span>Account &amp; Security</span>
-                </span>
-            </a>
-            <div class="dropdown-sep"></div>
-            <form action="/logout" method="POST">
-                <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
-                <button type="submit" class="portal-nav-item" style="color:var(--brand-primary);">
+                <a href="/profile?tab=societies" class="portal-nav-item <?= $activeTab === 'societies' ? 'active' : '' ?>">
                     <span class="portal-nav-left">
-                        <?= tarhub_icon('logout', 'icon icon-sm') ?>
-                        <span>Sign out</span>
+                        <?= tarhub_icon('users', 'icon icon-sm') ?>
+                        <span>My Societies</span>
                     </span>
-                </button>
-            </form>
+                    <span class="comm-nav-count"><?= count($activeSocieties) ?></span>
+                </a>
+                <?php if (!$user->isAdmin()): ?>
+                    <a href="/profile?tab=participation" class="portal-nav-item <?= $activeTab === 'participation' ? 'active' : '' ?>">
+                        <span class="portal-nav-left">
+                            <?= tarhub_icon('check', 'icon icon-sm') ?>
+                            <span>Event Participation</span>
+                        </span>
+                        <span class="comm-nav-count"><?= count($history) ?></span>
+                    </a>
+                <?php endif; ?>
+                <a href="/profile?tab=security" class="portal-nav-item <?= $activeTab === 'security' ? 'active' : '' ?>">
+                    <span class="portal-nav-left">
+                        <?= tarhub_icon('shield', 'icon icon-sm') ?>
+                        <span>Account &amp; Security</span>
+                    </span>
+                </a>
+            </div>
+            <div class="portal-rail-foot">
+                <form action="/logout" method="POST">
+                    <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
+                    <button type="submit" class="portal-nav-item" style="color:var(--brand-primary);">
+                        <span class="portal-nav-left">
+                            <?= tarhub_icon('logout', 'icon icon-sm') ?>
+                            <span>Sign out</span>
+                        </span>
+                    </button>
+                </form>
+            </div>
         </div>
     </aside>
 

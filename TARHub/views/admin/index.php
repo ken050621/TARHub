@@ -28,51 +28,53 @@ $activeVenueCount = count(array_filter(
 ?>
 <div class="portal-shell admin-console" data-admin-console>
     <aside class="portal-sidebar" aria-label="Admin console navigation">
-        <div class="portal-soc-card">
-            <div class="portal-soc-top">
-                <span class="portal-soc-campus">TAR UMT · DSA Governance</span>
-                <span class="portal-soc-shield" title="Administrator Access">
-                    <?= tarhub_icon('shield', 'icon icon-sm') ?>
-                </span>
+        <div class="portal-rail">
+            <div class="portal-rail-head">
+                <div class="portal-rail-top">
+                    <span class="portal-rail-badge tone-rose"><?= tarhub_icon('shield', 'icon icon-sm') ?></span>
+                    <div style="min-width:0;flex:1;">
+                        <div class="portal-rail-kicker">TAR UMT · DSA</div>
+                        <div class="portal-rail-title">Admin Console</div>
+                        <div class="portal-rail-sub">Platform Governance</div>
+                    </div>
+                </div>
+                <div class="portal-rail-metric">
+                    <span>Pending Proposals</span>
+                    <strong><?= $pendingProposalCount ?></strong>
+                </div>
             </div>
-            <div class="portal-soc-name">Admin Console</div>
-            <div class="portal-soc-term">Platform Oversight &amp; Approvals</div>
-            <div class="portal-soc-bal">
-                <span>Pending<br>Proposals</span>
-                <strong><?= $pendingProposalCount ?></strong>
-            </div>
-        </div>
 
-        <nav class="portal-nav-group" aria-label="Admin console sections">
-            <div class="portal-nav-label">Governance Sections</div>
-            <button type="button" class="portal-nav-item admin-side-tab" data-admin-tab="all" aria-pressed="true">
-                <span class="portal-nav-left"><?= tarhub_icon('calendar', 'icon icon-sm') ?><span>All Sections</span></span>
-            </button>
-            <button type="button" class="portal-nav-item admin-side-tab" data-admin-tab="society-requests" aria-pressed="false">
-                <span class="portal-nav-left"><?= tarhub_icon('building', 'icon icon-sm') ?><span>Society Requests</span></span>
-                <?php if ($pendingProposalCount > 0): ?>
-                    <span class="portal-nav-badge"><?= $pendingProposalCount ?></span>
-                <?php else: ?>
-                    <span class="comm-nav-count"><?= count($societies) ?></span>
-                <?php endif; ?>
-            </button>
-            <button type="button" class="portal-nav-item admin-side-tab" data-admin-tab="users" aria-pressed="false">
-                <span class="portal-nav-left"><?= tarhub_icon('users', 'icon icon-sm') ?><span>Users</span></span>
-                <span class="comm-nav-count"><?= count($users) ?></span>
-            </button>
-            <button type="button" class="portal-nav-item admin-side-tab" data-admin-tab="treasury-pools" aria-pressed="false">
-                <span class="portal-nav-left"><?= tarhub_icon('coins', 'icon icon-sm') ?><span>Treasury &amp; Pools</span></span>
-                <span class="comm-nav-count"><?= count($accounts) ?></span>
-            </button>
-            <button type="button" class="portal-nav-item admin-side-tab" data-admin-tab="categories" aria-pressed="false">
-                <span class="portal-nav-left"><?= tarhub_icon('check', 'icon icon-sm') ?><span>Categories</span></span>
-                <span class="comm-nav-count"><?= count($categories) ?></span>
-            </button>
-            <button type="button" class="portal-nav-item admin-side-tab" data-admin-tab="venues" aria-pressed="false">
-                <span class="portal-nav-left"><?= tarhub_icon('map-pin', 'icon icon-sm') ?><span>Campus Venues</span></span>
-                <span class="comm-nav-count"><?= $activeVenueCount ?></span>
-            </button>
-        </nav>
+            <nav class="portal-rail-section" aria-label="Admin console sections">
+                <div class="portal-nav-label">Governance Sections</div>
+                <button type="button" class="portal-nav-item admin-side-tab" data-admin-tab="all" aria-pressed="true">
+                    <span class="portal-nav-left"><?= tarhub_icon('calendar', 'icon icon-sm') ?><span>All Sections</span></span>
+                </button>
+                <button type="button" class="portal-nav-item admin-side-tab" data-admin-tab="society-requests" aria-pressed="false">
+                    <span class="portal-nav-left"><?= tarhub_icon('building', 'icon icon-sm') ?><span>Society Requests</span></span>
+                    <?php if ($pendingProposalCount > 0): ?>
+                        <span class="portal-nav-badge"><?= $pendingProposalCount ?></span>
+                    <?php else: ?>
+                        <span class="comm-nav-count"><?= count($societies) ?></span>
+                    <?php endif; ?>
+                </button>
+                <button type="button" class="portal-nav-item admin-side-tab" data-admin-tab="users" aria-pressed="false">
+                    <span class="portal-nav-left"><?= tarhub_icon('users', 'icon icon-sm') ?><span>Users</span></span>
+                    <span class="comm-nav-count"><?= count($users) ?></span>
+                </button>
+                <button type="button" class="portal-nav-item admin-side-tab" data-admin-tab="treasury-pools" aria-pressed="false">
+                    <span class="portal-nav-left"><?= tarhub_icon('coins', 'icon icon-sm') ?><span>Treasury &amp; Pools</span></span>
+                    <span class="comm-nav-count"><?= count($accounts) ?></span>
+                </button>
+                <button type="button" class="portal-nav-item admin-side-tab" data-admin-tab="categories" aria-pressed="false">
+                    <span class="portal-nav-left"><?= tarhub_icon('check', 'icon icon-sm') ?><span>Categories</span></span>
+                    <span class="comm-nav-count"><?= count($categories) ?></span>
+                </button>
+                <button type="button" class="portal-nav-item admin-side-tab" data-admin-tab="venues" aria-pressed="false">
+                    <span class="portal-nav-left"><?= tarhub_icon('map-pin', 'icon icon-sm') ?><span>Campus Venues</span></span>
+                    <span class="comm-nav-count"><?= $activeVenueCount ?></span>
+                </button>
+            </nav>
+        </div>
     </aside>
 
     <section class="portal-main">

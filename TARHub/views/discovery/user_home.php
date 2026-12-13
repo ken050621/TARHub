@@ -19,90 +19,97 @@ $activeList = match ($tab) {
 };
 ?>
 <div class="user-home-shell">
-    <aside style="display:flex;flex-direction:column;gap:18px;position:sticky;top:92px;">
-        <div class="card" style="padding:18px;">
-            <a href="/profile" style="display:flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none;">
-                <span class="avatar-circle" style="width:44px;height:44px;font-size:1.05rem;">
-                    <?= $e(strtoupper(substr((string) $authUser['name'], 0, 1))) ?>
-                </span>
-                <div>
-                    <div style="font-weight:700;font-size:0.96rem;"><?= $e($authUser['name']) ?></div>
-                    <div class="muted mono" style="font-size:0.76rem;"><?= $e($authUser['student_id']) ?> · Setapak</div>
-                </div>
-            </a>
-        </div>
-
-        <div class="card" style="padding:18px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;border-bottom:1px solid var(--border-rule);padding-bottom:10px;">
-                <div style="display:flex;gap:12px;font-size:0.84rem;font-weight:700;">
-                    <a href="/home?tab=going" style="color:<?= $tab === 'going' ? 'var(--brand-coral)' : 'var(--ink-muted)' ?>;">Going <span class="tabular">(<?= count($going) ?>)</span></a>
-                    <a href="/home?tab=saved" style="color:<?= $tab === 'saved' ? 'var(--brand-coral)' : 'var(--ink-muted)' ?>;">Saved <span class="tabular">(<?= count($saved) ?>)</span></a>
-                    <a href="/home?tab=past" style="color:<?= $tab === 'past' ? 'var(--brand-coral)' : 'var(--ink-muted)' ?>;">Past <span class="tabular">(<?= count($past) ?>)</span></a>
-                </div>
-            </div>
-            <?php if ($activeList === []): ?>
-                <p class="muted" style="font-size:0.85rem;margin-bottom:12px;">Looks like your schedule is open.</p>
-                <a href="/events" class="btn btn-dark btn-sm btn-pill" style="width:100%;">Find events</a>
-            <?php else: ?>
-                <?php foreach (array_slice($activeList, 0, 4) as $ev): ?>
-                    <div style="padding:8px 0;border-bottom:1px solid var(--border-rule);font-size:0.85rem;">
-                        <a href="/events/<?= $e($ev->getId()) ?>" style="font-weight:600;color:var(--ink);"><?= $e($ev->getTitle()) ?></a>
-                        <div class="muted mono" style="font-size:0.74rem;margin-top:2px;"><?= $e($ev->getStartTime()->format('D, d M · H:i')) ?></div>
+    <aside class="portal-sidebar" aria-label="Home sidebar">
+        <div class="portal-rail">
+            <div class="portal-rail-head">
+                <a href="/profile" class="portal-rail-top" style="text-decoration:none;color:inherit;">
+                    <span class="portal-rail-badge"><?= $e(strtoupper(substr((string) $authUser['name'], 0, 1))) ?></span>
+                    <div style="min-width:0;flex:1;">
+                        <div class="portal-rail-title"><?= $e($authUser['name']) ?></div>
+                        <div class="portal-rail-sub mono"><?= $e($authUser['student_id']) ?> · Setapak</div>
                     </div>
-                <?php endforeach; ?>
-            <?php endif; ?>
-        </div>
-
-        <?php
-        $realMemberships = array_values(array_filter(
-            $myMemberships,
-            static fn (\App\Entity\Auth\SocietyMembership $m): bool => $m->getSociety()->getStatus() === 'approved'
-        ));
-        $activeCommunities = array_values(array_filter(
-            $realMemberships,
-            static fn (\App\Entity\Auth\SocietyMembership $m): bool => $m->getStatus() === 'active'
-        ));
-        $pendingCommunities = array_values(array_filter(
-            $realMemberships,
-            static fn (\App\Entity\Auth\SocietyMembership $m): bool => $m->getStatus() === 'pending'
-        ));
-        ?>
-        <div class="card" style="padding:18px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-                <h3 style="margin:0;font-size:0.95rem;">Society Communities <span class="muted tabular">(<?= count($activeCommunities) ?>)</span></h3>
-                <a href="/societies" style="font-size:0.78rem;font-weight:600;color:var(--brand-accent);">Explore</a>
+                    <span class="home-comm-arrow" aria-hidden="true">›</span>
+                </a>
             </div>
-            <?php if ($activeCommunities === [] && $pendingCommunities === []): ?>
-                <p class="muted" style="font-size:0.84rem;margin:0 0 12px;">Join a campus society to unlock its group chat, members-only events, and expense claims.</p>
-            <?php else: ?>
-                <div class="home-comm-list">
-                    <?php foreach ($activeCommunities as $m):
-                        $soc = $m->getSociety();
-                        $roleLbl = $m->isOwner() ? 'Owner' : ($m->getMemberRole() === 'co_organizer' ? 'Co-Org' : 'Member');
-                    ?>
-                        <a href="/community/<?= (int) $soc->getId() ?>" class="home-comm-item">
-                            <span class="home-comm-avatar"><?= $e(strtoupper(substr($soc->getName(), 0, 1))) ?></span>
-                            <span class="home-comm-info">
-                                <span class="home-comm-name"><?= $e($soc->getName()) ?></span>
-                                <span class="home-comm-sub"><?= $e($roleLbl) ?> · Enter community</span>
-                            </span>
-                            <span class="home-comm-arrow" aria-hidden="true">›</span>
+
+            <div class="portal-rail-section" style="padding:14px;">
+                <div class="portal-nav-label" style="padding:0 0 8px;">My Schedule</div>
+                <div class="home-seg-tabs">
+                    <a href="/home?tab=going" class="home-seg-tab <?= $tab === 'going' ? 'active' : '' ?>">Going (<?= count($going) ?>)</a>
+                    <a href="/home?tab=saved" class="home-seg-tab <?= $tab === 'saved' ? 'active' : '' ?>">Saved (<?= count($saved) ?>)</a>
+                    <a href="/home?tab=past" class="home-seg-tab <?= $tab === 'past' ? 'active' : '' ?>">Past (<?= count($past) ?>)</a>
+                </div>
+                <?php if ($activeList === []): ?>
+                    <p class="muted" style="font-size:0.82rem;margin:6px 0 10px;text-align:center;">Your schedule is open.</p>
+                    <a href="/events" class="portal-rail-cta subtle" style="margin-top:0;">Find events</a>
+                <?php else: ?>
+                    <?php foreach (array_slice($activeList, 0, 4) as $ev): ?>
+                        <a href="/events/<?= (int) $ev->getId() ?>" class="home-comm-item" style="padding:7px 8px;">
+                            <div class="home-comm-info">
+                                <span class="home-comm-name" style="font-size:0.83rem;"><?= $e($ev->getTitle()) ?></span>
+                                <span class="home-comm-sub mono" style="font-size:0.72rem;"><?= $e($ev->getStartTime()->format('D, d M · H:i')) ?></span>
+                            </div>
                         </a>
                     <?php endforeach; ?>
+                <?php endif; ?>
+            </div>
+
+            <div class="portal-rail-divider"></div>
+
+            <?php
+            $realMemberships = array_values(array_filter(
+                $myMemberships,
+                static fn (\App\Entity\Auth\SocietyMembership $m): bool => $m->getSociety()->getStatus() === 'approved'
+            ));
+            $activeCommunities = array_values(array_filter(
+                $realMemberships,
+                static fn (\App\Entity\Auth\SocietyMembership $m): bool => $m->getStatus() === 'active'
+            ));
+            $pendingCommunities = array_values(array_filter(
+                $realMemberships,
+                static fn (\App\Entity\Auth\SocietyMembership $m): bool => $m->getStatus() === 'pending'
+            ));
+            ?>
+            <div class="portal-rail-section" style="padding:14px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                    <div class="portal-nav-label" style="padding:0;">Society Communities (<?= count($activeCommunities) ?>)</div>
+                    <a href="/societies" style="font-size:0.76rem;font-weight:700;color:var(--brand-accent);">Explore</a>
                 </div>
-                <?php if ($pendingCommunities !== []): ?>
-                    <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border-subtle);">
-                        <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-faint);margin-bottom:6px;">Pending Approval</div>
-                        <?php foreach ($pendingCommunities as $m): $soc = $m->getSociety(); ?>
-                            <a href="/societies/<?= (int) $soc->getId() ?>" class="home-comm-pending">
-                                <span><?= $e($soc->getName()) ?></span>
-                                <span class="kpi-pill amber">Pending</span>
+                <?php if ($activeCommunities === [] && $pendingCommunities === []): ?>
+                    <p class="muted" style="font-size:0.82rem;margin:4px 0 0;">Join a society to unlock its group chat, events, and claims.</p>
+                <?php else: ?>
+                    <div class="home-comm-list">
+                        <?php foreach ($activeCommunities as $m):
+                            $soc = $m->getSociety();
+                            $roleLbl = $m->isOwner() ? 'Owner' : ($m->getMemberRole() === 'co_organizer' ? 'Co-Org' : 'Member');
+                        ?>
+                            <a href="/community/<?= (int) $soc->getId() ?>" class="home-comm-item">
+                                <span class="home-comm-avatar"><?= $e(strtoupper(substr($soc->getName(), 0, 1))) ?></span>
+                                <span class="home-comm-info">
+                                    <span class="home-comm-name"><?= $e($soc->getName()) ?></span>
+                                    <span class="home-comm-sub"><?= $e($roleLbl) ?> · Enter community</span>
+                                </span>
+                                <span class="home-comm-arrow" aria-hidden="true">›</span>
                             </a>
                         <?php endforeach; ?>
                     </div>
+                    <?php if ($pendingCommunities !== []): ?>
+                        <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border-subtle);">
+                            <div class="portal-nav-label" style="padding:0 0 4px;">Pending Approval</div>
+                            <?php foreach ($pendingCommunities as $m): $soc = $m->getSociety(); ?>
+                                <a href="/societies/<?= (int) $soc->getId() ?>" class="home-comm-pending">
+                                    <span><?= $e($soc->getName()) ?></span>
+                                    <span class="kpi-pill amber">Pending</span>
+                                </a>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
                 <?php endif; ?>
-            <?php endif; ?>
-            <a href="/societies" class="btn btn-outline btn-sm btn-pill" style="width:100%;margin-top:12px;">Find more societies</a>
+            </div>
+
+            <div class="portal-rail-foot">
+                <a href="/societies" class="portal-nav-item" style="justify-content:center;font-size:0.82rem;color:var(--brand-accent);">Find more societies →</a>
+            </div>
         </div>
     </aside>
 
