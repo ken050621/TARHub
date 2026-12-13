@@ -21,9 +21,9 @@
 .admin-stat-icon { width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; }
 .admin-stat-icon.tone-rose { background: var(--brand-primary-soft); color: var(--brand-primary); }
 .admin-stat-icon.tone-indigo { background: var(--brand-accent-soft); color: var(--brand-accent); }
-.admin-stat-icon.tone-emerald { background: #ECFDF5; color: #047857; }
-.admin-stat-icon.tone-amber { background: #FEF3C7; color: #B45309; }
-.admin-stat-icon.tone-violet { background: #F3E8FF; color: #7E22CE; }
+.admin-stat-icon.tone-emerald { background: var(--sem-success-soft); color: var(--sem-success); }
+.admin-stat-icon.tone-amber { background: var(--sem-warning-soft); color: var(--sem-warning); }
+.admin-stat-icon.tone-violet { background: var(--bg-subtle); color: var(--ink); }
 .admin-stat-arrow { font-size: 0.9rem; color: var(--ink-faint); transition: transform 0.14s ease, color 0.14s ease; }
 .admin-stat-card:hover .admin-stat-arrow { transform: translateX(3px); color: var(--ink); }
 .admin-stat-num { font-family: var(--font-display); font-size: 1.75rem; font-weight: 800; line-height: 1.05; color: var(--ink); letter-spacing: -0.03em; }

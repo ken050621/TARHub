@@ -43,7 +43,7 @@
     font-size: 0.72rem;
     font-weight: 700;
 }
-.profile-status-dot { font-size: 0.74rem; font-weight: 700; color: #047857; }
+.profile-status-dot { font-size: 0.74rem; font-weight: 700; color: var(--sem-success); }
 .profile-hero-name {
     font-family: var(--font-display);
     font-size: 1.55rem;
@@ -126,8 +126,8 @@
     width: 34px;
     height: 34px;
     border-radius: 50%;
-    background: #ECFDF5;
-    color: #047857;
+    background: var(--sem-success-soft);
+    color: var(--sem-success);
     font-weight: 800;
     display: inline-flex;
     align-items: center;

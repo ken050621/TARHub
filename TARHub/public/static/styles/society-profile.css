@@ -101,12 +101,12 @@
     font-weight: 800; font-size: 0.84rem;
 }
 .soc-av-lg { width: 42px; height: 42px; font-size: 0.94rem; }
-.soc-av.is-c0 { background: #e8eefc; color: #2b4e92; }
-.soc-av.is-c1 { background: #fde8ee; color: #c72848; }
-.soc-av.is-c2 { background: #e6f6ee; color: #1d7a4c; }
-.soc-av.is-c3 { background: #fef3dc; color: #a86408; }
-.soc-av.is-c4 { background: #efe9fd; color: #5b3ca6; }
-.soc-av.is-c5 { background: #e4f4f6; color: #166a78; }
+.soc-av.is-c0 { background: var(--brand-accent-soft); color: var(--brand-accent); }
+.soc-av.is-c1 { background: var(--brand-primary-soft); color: var(--brand-primary); }
+.soc-av.is-c2 { background: var(--bg-subtle); color: var(--ink); }
+.soc-av.is-c3 { background: oklch(94.2% 0.012 260); color: oklch(30% 0.025 260); }
+.soc-av.is-c4 { background: oklch(95.5% 0.018 14); color: oklch(48% 0.16 14); }
+.soc-av.is-c5 { background: oklch(94.5% 0.022 255); color: oklch(38% 0.095 255); }
 
 /* Ratings Summary, Breakdown & Reviews */
 .soc-rating-box {
