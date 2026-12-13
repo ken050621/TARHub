@@ -329,63 +329,58 @@ final readonly class SocietyController extends Controller
             'myRole'        => $myRole,
             'roster'        => $roster,
             'events'        => $events,
+            'categories'    => SocietyService::SUGGESTED_CATEGORIES,
+            'activeSection' => $this->queryString('section', 'roster'),
             'earningsTotal' => (string) ($earningsResp['data']['totalEarnings'] ?? '0.00'),
             'portalCtx'     => $this->buildPortalContext($user, $society),
         ]);
     }
 
+    #[Route('POST', '/manage/{societyId}/profile', auth: true, csrf: true)]
+    public function updateProfile(string $societyId): null
+    {
+        return $this->runManageAction((int) $societyId, 'profile', 'Society details updated and published live.',
+            fn (int $uid, int $sid) => (new SocietyProfileService($this->em))->updateApprovedProfile($uid, $sid, $_POST, $_FILES['cover_photo'] ?? null));
+    }
+
     #[Route('POST', '/manage/{societyId}/settings', auth: true, csrf: true)]
     public function updateManagementSettings(string $societyId): null
     {
-        $user = $this->requireUser();
-        try {
-            (new SocietyService($this->em))->updateSocietySettings($user['id'], (int) $societyId, $_POST);
-            SessionManager::flash('success', 'Society capacity and committee roles updated.');
-        } catch (WebException $e) {
-            SessionManager::flash('error', $e->getMessage());
-        }
-        return $this->redirect('/manage/' . (int) $societyId);
+        return $this->runManageAction((int) $societyId, 'roles', 'Society capacity and committee roles updated.',
+            fn (int $uid, int $sid) => (new SocietyService($this->em))->updateSocietySettings($uid, $sid, $_POST));
     }
 
     #[Route('POST', '/manage/{societyId}/members/{memberId}/role', auth: true, csrf: true)]
     public function assignCommitteeRole(string $societyId, string $memberId): null
     {
-        $user = $this->requireUser();
-        try {
-            (new SocietyService($this->em))->assignCommitteeRole(
-                $user['id'], (int) $memberId, $this->postString('member_role'), (int) $societyId
-            );
-            SessionManager::flash('success', 'Committee role updated.');
-        } catch (WebException $e) {
-            SessionManager::flash('error', $e->getMessage());
-        }
-        return $this->redirect('/manage/' . (int) $societyId);
+        return $this->runManageAction((int) $societyId, 'roster', 'Committee role updated.',
+            fn (int $uid, int $sid) => (new SocietyService($this->em))->assignCommitteeRole($uid, (int) $memberId, $this->postString('member_role'), $sid));
     }
 
     #[Route('POST', '/manage/{societyId}/members/{memberId}/review', auth: true, csrf: true)]
     public function reviewMember(string $societyId, string $memberId): null
     {
-        $user = $this->requireUser();
-        try {
-            (new SocietyService($this->em, $this->apiClient))->reviewMembership($user['id'], (int) $memberId, $this->postString('decision'), (int) $societyId);
-            SessionManager::flash('success', 'Member application updated.');
-        } catch (WebException $e) {
-            SessionManager::flash('error', $e->getMessage());
-        }
-        return $this->redirect('/manage/' . (int) $societyId);
+        return $this->runManageAction((int) $societyId, 'roster', 'Member application updated.',
+            fn (int $uid, int $sid) => (new SocietyService($this->em, $this->apiClient))->reviewMembership($uid, (int) $memberId, $this->postString('decision'), $sid));
     }
 
     #[Route('POST', '/manage/{societyId}/members/{memberId}/co-organizer', auth: true, csrf: true)]
     public function toggleCoOrganizer(string $societyId, string $memberId): null
     {
+        $grant = $this->postString('grant') === '1';
+        return $this->runManageAction((int) $societyId, 'roster', $grant ? 'Appointed as Co-Organizer.' : 'Co-Organizer role revoked.',
+            fn (int $uid, int $sid) => (new SocietyService($this->em))->setCoOrganizer($uid, (int) $memberId, $grant, $sid));
+    }
+
+    private function runManageAction(int $societyId, string $section, string $successMsg, callable $action): null
+    {
         $user = $this->requireUser();
         try {
-            $grant = $this->postString('grant') === '1';
-            (new SocietyService($this->em))->setCoOrganizer($user['id'], (int) $memberId, $grant, (int) $societyId);
-            SessionManager::flash('success', $grant ? 'Appointed as Co-Organizer.' : 'Co-Organizer role revoked.');
+            $action($user['id'], $societyId);
+            SessionManager::flash('success', $successMsg);
         } catch (WebException $e) {
             SessionManager::flash('error', $e->getMessage());
         }
-        return $this->redirect('/manage/' . (int) $societyId);
+        return $this->redirect('/manage/' . $societyId . ($section === 'roster' ? '' : '?section=' . $section));
     }
 }

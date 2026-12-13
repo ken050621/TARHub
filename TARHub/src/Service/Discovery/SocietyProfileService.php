@@ -20,6 +20,9 @@ use App\Entity\Proposal\Event;
 use App\Exception\WebException;
 use App\Repository\EventRepository;
 use App\Repository\SocietyMembershipRepository;
+use App\Repository\SocietyRepository;
+use App\Security\CoverPhoto;
+use App\Service\Auth\SocietyService;
 use Doctrine\ORM\EntityManagerInterface;
 
 final readonly class SocietyProfileService
@@ -131,6 +134,56 @@ final readonly class SocietyProfileService
         }
         $this->em->remove($review);
         $this->em->flush();
+    }
+
+    /**
+     * @param array<string, mixed> $post
+     * @param array<string, mixed>|null $photo
+     */
+    public function updateApprovedProfile(int $userId, int $societyId, array $post, ?array $photo = null): Society
+    {
+        $membership = (new SocietyService($this->em))->assertOrganizer($userId, $societyId);
+        $society = $membership->getSociety();
+
+        $name = trim((string) ($post['name'] ?? ''));
+        $category = trim((string) ($post['category'] ?? ''));
+        $location = trim((string) ($post['location'] ?? ''));
+        $description = trim((string) ($post['description'] ?? ''));
+
+        if (mb_strlen($name) < 3 || mb_strlen($name) > 120) {
+            throw WebException::badRequest('Society name must be between 3 and 120 characters.');
+        }
+        if (mb_strlen($category) < 2 || mb_strlen($category) > 80) {
+            throw WebException::badRequest('Category must be between 2 and 80 characters.');
+        }
+        if ($location === '' || mb_strlen($location) > 180) {
+            throw WebException::badRequest('Please enter a valid campus or location (up to 180 characters).');
+        }
+        if (mb_strlen($description) < 15) {
+            throw WebException::badRequest('Description must be at least 15 characters.');
+        }
+
+        $slug = strtolower(trim((string) preg_replace('/[^a-zA-Z0-9]+/', '-', $name), '-'));
+        /** @var SocietyRepository $socRepo */
+        $socRepo = $this->em->getRepository(Society::class);
+        $existing = $slug !== '' ? $socRepo->findBySlug($slug) : null;
+        if ($existing !== null && (int) $existing->getId() !== (int) $society->getId()) {
+            throw WebException::conflict('Another society already uses this name.');
+        }
+
+        $cover = CoverPhoto::store($photo);
+        if ($cover !== null) {
+            $society->setCoverUrl($cover);
+        }
+        $society->setName($name);
+        if ($slug !== '') {
+            $society->setSlug($slug);
+        }
+        $society->setCategory($category);
+        $society->setLocation($location);
+        $society->setDescription($description);
+        $this->em->flush();
+        return $society;
     }
 
     private function requireApprovedSociety(int $societyId): Society
