@@ -1,24 +1,132 @@
+/* Universal Photo Upload, Drag & Drop, and Paste Dropzone Styles */
 .cover-field {
     display: flex;
     flex-wrap: wrap;
     gap: 14px;
     align-items: center;
     margin: 12px 0;
-    padding: 12px;
-    border: 1px solid var(--border-rule);
+    padding: 14px;
+    border: 1.5px dashed var(--border-strong);
     border-radius: var(--radius-lg);
+    background: var(--bg-subtle);
+    cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+.cover-field:hover,
+.cover-field:focus-visible {
+    border-color: var(--brand-accent);
+    background: var(--bg-card);
+    outline: none;
+}
+.cover-field.is-dragover,
+[data-drop-target].is-dragover,
+.admin-cat-card.is-dragover,
+input[type="file"].is-dragover {
+    border-color: var(--brand-accent) !important;
+    background: var(--brand-accent-soft) !important;
+    box-shadow: 0 0 0 3px oklch(48% 0.11 258 / 0.14);
+}
+.cover-field.is-pasted {
+    border-color: var(--sem-success);
+    background: var(--sem-success-soft);
+}
+.cover-field img {
+    width: 108px;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-rule);
     background: var(--bg-card);
 }
-.cover-field img { width: 100px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-md); }
-.cover-controls { flex: 1 1 180px; display: grid; gap: 6px; min-width: 0; font-size: .875rem; }
-.cover-controls small, .cover-help { color: var(--ink-muted); font-size: .8rem; }
-.cover-controls input { max-width: 100%; font: inherit; }
-.cover-controls input::file-selector-button {
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: var(--bg-subtle);
+.cover-controls {
+    flex: 1 1 190px;
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    font-size: 0.875rem;
+}
+.cover-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.cover-badge {
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--brand-accent-soft);
+    color: var(--brand-accent);
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+.cover-help {
+    color: var(--ink-muted);
+    font-size: 0.78rem;
+    line-height: 1.4;
+}
+.cover-help kbd {
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-card);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
     color: var(--ink);
-    padding: 8px 12px;
+}
+.cover-file-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.cover-controls input {
+    max-width: 100%;
+    font: inherit;
+    font-size: 0.8rem;
+}
+.cover-controls input::file-selector-button {
+    border: 1px solid var(--border-rule);
+    border-radius: var(--radius-pill);
+    background: var(--bg-card);
+    color: var(--ink);
+    font-weight: 600;
+    padding: 5px 12px;
+    margin-right: 8px;
     cursor: pointer;
+    transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+.cover-controls input::file-selector-button:hover {
+    border-color: var(--ink);
+}
+.cover-clear-btn {
+    border: 1px solid var(--border-rule);
+    border-radius: var(--radius-pill);
+    background: var(--bg-card);
+    color: var(--ink-muted);
+    padding: 4px 10px;
+    font: inherit;
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.cover-clear-btn[hidden] { display: none; }
+.cover-clear-btn:hover {
+    color: var(--brand-primary);
+    border-color: oklch(60% 0.2 18 / 0.35);
+    background: var(--brand-primary-soft);
+}
+.upload-paste-toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 1200;
+    padding: 9px 14px;
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 600;
+    box-shadow: var(--shadow-lg);
+    pointer-events: none;
 }
 .society-cover-photo { width: 100%; aspect-ratio: 2.4; object-fit: cover; border-radius: var(--radius-md); }

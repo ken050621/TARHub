@@ -39,7 +39,7 @@ require_once __DIR__ . '/illustrations.php';
                 </form>
                 <div style="min-width:0;flex:1;">
                     <strong class="admin-cat-name"><?= $e($c->getName()) ?></strong>
-                    <span class="admin-cat-hint">Click icon to change</span>
+                    <span class="admin-cat-hint">Click or drop icon to change</span>
                 </div>
                 <form action="/admin/categories/<?= (int) $c->getId() ?>/delete" method="POST" data-confirm="Delete category '<?= $e($c->getName()) ?>'?">
                     <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
