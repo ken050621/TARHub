@@ -48,7 +48,8 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
     <link rel="stylesheet" href="/static/styles/flash.css?v=6">
     <script src="/static/js/flash.js?v=5" defer></script>
     <script src="/static/js/notification-bell.js?v=2" defer></script>
-    <script src="/static/js/app.js?v=7" defer></script>
+    <script src="/static/js/app.js?v=8" defer></script>
+    <script src="/static/js/society-profile.js?v=1" defer></script>
     <script src="/static/js/wizard.js?v=2" defer></script>
     <script src="/static/js/search.js?v=2" defer></script>
     <script src="/static/js/portal.js?v=6" defer></script>

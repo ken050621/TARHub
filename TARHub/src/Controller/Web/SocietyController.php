@@ -15,7 +15,6 @@ use App\Entity\Auth\Society;
 use App\Entity\Auth\SocietyApprovalLog;
 use App\Entity\Auth\SocietyMembership;
 use App\Entity\Auth\User;
-use App\Entity\Discovery\Bookmark;
 use App\Entity\Discovery\SocietyBookmark;
 use App\Entity\Proposal\Event;
 use App\Exception\WebException;
@@ -27,6 +26,7 @@ use App\Security\SessionManager;
 use App\Service\Auth\SocietyService;
 use App\Service\Discovery\DiscoveryService;
 use App\Service\Discovery\DirectoryCategory;
+use App\Service\Discovery\SocietyProfileService;
 
 final readonly class SocietyController extends Controller
 {
@@ -235,54 +235,49 @@ final readonly class SocietyController extends Controller
             throw WebException::notFound('Approved society not found.');
         }
 
-        /** @var SocietyMembershipRepository $memRepo */
-        $memRepo = $this->em->getRepository(SocietyMembership::class);
-        $members = $memRepo->findActiveBySociety($society);
-        /** @var EventRepository $eventRepo */
-        $eventRepo = $this->em->getRepository(Event::class);
+        $ctx = (new SocietyProfileService($this->em))->buildDetailContext(
+            $society,
+            SessionManager::user(),
+            $this->queryString('tab', 'about')
+        );
+        $ctx['eventsFilter'] = $this->queryString('filter', 'all');
+        return $this->render('society/detail', $ctx);
+    }
 
-        $authUser = SessionManager::user();
-        $myMembership = $authUser !== null
-            ? $memRepo->findForUserAndSociety($authUser['id'], (int) $society->getId())
-            : null;
-        $canSeeMembersOnly = $myMembership?->getStatus() === 'active' || ($authUser['account_role'] ?? '') === 'admin';
-        $now = Clock::now();
-        $events = $eventRepo->findUpcomingVisibleBySociety($society, $now, $canSeeMembersOnly);
-        $section = $this->queryString('tab', 'about');
-        if ($section === 'discussions') $section = 'ratings';
-        $query = $this->em->createQueryBuilder()->from(\App\Entity\Discovery\EventReview::class, 'r')
-            ->join('r.event', 'ev')->where('ev.society = :society')->andWhere("ev.status = 'published'")
-            ->setParameter('society', $society);
-        if (!$canSeeMembersOnly) $query->andWhere("ev.accessPolicy = 'public'");
-        $rating = (clone $query)->select('COUNT(r.id) AS total', 'AVG(r.rating) AS average')
-            ->getQuery()->getSingleResult();
-        $reviews = $section === 'ratings'
-            ? $query->select('r', 'ev', 'u')->join('r.reviewer', 'u')
-                ->orderBy('r.createdAt', 'DESC')->addOrderBy('r.id', 'DESC')->getQuery()->getResult()
-            : [];
-        $pastEvents = in_array($section, ['events', 'photos'], true)
-            ? $eventRepo->findUpcomingVisibleBySociety($society, $now, $canSeeMembersOnly, true) : [];
+    #[Route('POST', '/societies/{id}/reviews', auth: true, csrf: true)]
+    public function saveReview(string $id): null
+    {
+        $user = $this->requireUser();
+        try {
+            $created = (new SocietyProfileService($this->em))->upsertReview(
+                $user['id'],
+                (int) $id,
+                $this->postInt('rating', 0),
+                $this->postString('comment')
+            );
+            SessionManager::flash('success', $created ? 'Thanks for rating this society!' : 'Your review has been updated.');
+        } catch (WebException $e) {
+            SessionManager::flash('error', $e->getMessage());
+        }
+        return $this->redirect('/societies/' . (int) $id . '?tab=ratings#write-review');
+    }
 
-        $isSaved = $authUser !== null && $this->em->getRepository(SocietyBookmark::class)->findOneBy([
-            'user' => $authUser['id'], 'society' => $society,
-        ]) !== null;
-        $savedEventIds = $authUser !== null
-            ? array_map(static fn (Bookmark $b): int => (int) $b->getEvent()->getId(), $this->em->getRepository(Bookmark::class)->findBy(['user' => $authUser['id']]))
-            : [];
-
-        return $this->render('society/detail', [
-            'pageTitle'     => $society->getName() . ' — TARHub',
-            'society'       => $society,
-            'members'       => $members,
-            'events'        => $events,
-            'myMembership'  => $myMembership,
-            'section'       => $section,
-            'pastEvents'    => $pastEvents,
-            'reviews'       => $reviews,
-            'rating'        => $rating,
-            'isSaved'       => $isSaved,
-            'savedEventIds' => $savedEventIds,
-        ]);
+    #[Route('POST', '/societies/{id}/reviews/{reviewId}/delete', auth: true, csrf: true)]
+    public function deleteReview(string $id, string $reviewId): null
+    {
+        $user = $this->requireUser();
+        try {
+            (new SocietyProfileService($this->em))->deleteReview(
+                $user['id'],
+                $user['account_role'] === 'admin',
+                (int) $id,
+                (int) $reviewId
+            );
+            SessionManager::flash('info', 'Your review was deleted.');
+        } catch (WebException $e) {
+            SessionManager::flash('error', $e->getMessage());
+        }
+        return $this->redirect('/societies/' . (int) $id . '?tab=ratings');
     }
 
     #[Route('POST', '/societies/{id}/join', auth: true, csrf: true)]

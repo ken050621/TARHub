@@ -1,0 +1,274 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Author: TARHub Team (Module 1/2 - Society Detail Profile & Unified Ratings Service)
+ */
+
+namespace App\Service\Discovery;
+
+use App\Core\Clock;
+use App\Entity\Auth\Society;
+use App\Entity\Auth\SocietyMembership;
+use App\Entity\Auth\User;
+use App\Entity\Discovery\Bookmark;
+use App\Entity\Discovery\EventReview;
+use App\Entity\Discovery\SocietyBookmark;
+use App\Entity\Discovery\SocietyReview;
+use App\Entity\Proposal\Event;
+use App\Exception\WebException;
+use App\Repository\EventRepository;
+use App\Repository\SocietyMembershipRepository;
+use Doctrine\ORM\EntityManagerInterface;
+
+final readonly class SocietyProfileService
+{
+    public function __construct(private EntityManagerInterface $em)
+    {
+    }
+
+    /**
+     * @param array{id: int, name: string, email: string, student_id: string, account_role: string}|null $authUser
+     * @return array<string, mixed>
+     */
+    public function buildDetailContext(Society $society, ?array $authUser, string $section): array
+    {
+        /** @var SocietyMembershipRepository $memRepo */
+        $memRepo = $this->em->getRepository(SocietyMembership::class);
+        $members = $memRepo->findActiveBySociety($society);
+        $organizers = array_values(array_filter(
+            $members,
+            static fn (SocietyMembership $m): bool => $m->isOrganizer()
+        ));
+
+        $myMembership = $authUser !== null
+            ? $memRepo->findForUserAndSociety($authUser['id'], (int) $society->getId())
+            : null;
+        $canSeeMembersOnly = $myMembership?->getStatus() === 'active' || ($authUser['account_role'] ?? '') === 'admin';
+
+        /** @var EventRepository $eventRepo */
+        $eventRepo = $this->em->getRepository(Event::class);
+        $now = Clock::now();
+        $upcoming = $eventRepo->findUpcomingVisibleBySociety($society, $now, $canSeeMembersOnly, false);
+        $past = $eventRepo->findUpcomingVisibleBySociety($society, $now, $canSeeMembersOnly, true);
+
+        $isSaved = false;
+        $savedEventIds = [];
+        $myReview = null;
+        if ($authUser !== null) {
+            $isSaved = $this->em->getRepository(SocietyBookmark::class)->findOneBy([
+                'user' => $authUser['id'], 'society' => $society,
+            ]) !== null;
+            /** @var list<Bookmark> $bms */
+            $bms = $this->em->getRepository(Bookmark::class)->findBy(['user' => $authUser['id']]);
+            $savedEventIds = array_map(static fn (Bookmark $b): int => (int) $b->getEvent()->getId(), $bms);
+            $myReview = $this->em->getRepository(SocietyReview::class)->findOneBy([
+                'society' => $society, 'reviewer' => $authUser['id'],
+            ]);
+        }
+
+        $reviews = $this->loadUnifiedReviews($society, $canSeeMembersOnly);
+        $ratingStats = $this->computeRatingStats($reviews);
+
+        return [
+            'pageTitle'     => $society->getName() . ' — TARHub',
+            'society'       => $society,
+            'members'       => $members,
+            'organizers'    => $organizers,
+            'events'        => $upcoming,
+            'pastEvents'    => $past,
+            'upcomingCards' => array_map([$this, 'toEventCard'], $upcoming),
+            'pastCards'     => array_map([$this, 'toEventCard'], $past),
+            'myMembership'  => $myMembership,
+            'section'       => $section === 'discussions' ? 'ratings' : $section,
+            'reviews'       => $reviews,
+            'ratingStats'   => $ratingStats,
+            'myReview'      => $myReview,
+            'isSaved'       => $isSaved,
+            'savedEventIds' => $savedEventIds,
+            'photos'        => $this->collectPhotos($society, $upcoming, $past),
+        ];
+    }
+
+    public function upsertReview(int $userId, int $societyId, int $rating, string $comment): bool
+    {
+        $society = $this->requireApprovedSociety($societyId);
+        $cleanComment = trim($comment);
+        if ($rating < 1 || $rating > 5) {
+            throw WebException::badRequest('Please select a star rating between 1 and 5.');
+        }
+        if (mb_strlen($cleanComment) < 5 || mb_strlen($cleanComment) > 1000) {
+            throw WebException::badRequest('Review comment must be between 5 and 1000 characters.');
+        }
+
+        /** @var SocietyReview|null $existing */
+        $existing = $this->em->getRepository(SocietyReview::class)->findOneBy([
+            'society' => $society, 'reviewer' => $userId,
+        ]);
+        if ($existing !== null) {
+            $existing->update($rating, $cleanComment);
+            $this->em->flush();
+            return false;
+        }
+
+        /** @var User $user */
+        $user = $this->em->getReference(User::class, $userId);
+        $this->em->persist(new SocietyReview($society, $user, $rating, $cleanComment));
+        $this->em->flush();
+        return true;
+    }
+
+    public function deleteReview(int $userId, bool $isAdmin, int $societyId, int $reviewId): void
+    {
+        /** @var SocietyReview|null $review */
+        $review = $this->em->find(SocietyReview::class, $reviewId);
+        if ($review === null || (int) $review->getSociety()->getId() !== $societyId) {
+            throw WebException::notFound('Review not found.');
+        }
+        if (!$isAdmin && (int) $review->getReviewer()->getId() !== $userId) {
+            throw WebException::forbidden('You can only delete your own review.');
+        }
+        $this->em->remove($review);
+        $this->em->flush();
+    }
+
+    private function requireApprovedSociety(int $societyId): Society
+    {
+        /** @var Society|null $society */
+        $society = $this->em->find(Society::class, $societyId);
+        if ($society === null || $society->getStatus() !== 'approved') {
+            throw WebException::notFound('Approved society not found.');
+        }
+        return $society;
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function loadUnifiedReviews(Society $society, bool $canSeeMembersOnly): array
+    {
+        $items = [];
+        /** @var list<SocietyReview> $socReviews */
+        $socReviews = $this->em->getRepository(SocietyReview::class)->findBy(
+            ['society' => $society],
+            ['updatedAt' => 'DESC', 'id' => 'DESC']
+        );
+        foreach ($socReviews as $r) {
+            $items[] = [
+                'id'           => (int) $r->getId(),
+                'source'       => 'society',
+                'reviewerId'   => (int) $r->getReviewer()->getId(),
+                'reviewerName' => $r->getReviewer()->getName(),
+                'rating'       => $r->getRating(),
+                'comment'      => $r->getComment(),
+                'eventId'      => null,
+                'eventTitle'   => null,
+                'timestamp'    => $r->getUpdatedAt()->getTimestamp(),
+                'dateLabel'    => $r->getUpdatedAt()->format('j M Y'),
+            ];
+        }
+
+        $qb = $this->em->createQueryBuilder()
+            ->select('r', 'ev', 'u')
+            ->from(EventReview::class, 'r')
+            ->join('r.event', 'ev')
+            ->join('r.reviewer', 'u')
+            ->where('ev.society = :society')
+            ->andWhere("ev.status = 'published'")
+            ->setParameter('society', $society);
+        if (!$canSeeMembersOnly) {
+            $qb->andWhere("ev.accessPolicy = 'public'");
+        }
+        /** @var list<EventReview> $evReviews */
+        $evReviews = $qb->orderBy('r.createdAt', 'DESC')->getQuery()->getResult();
+        foreach ($evReviews as $r) {
+            $items[] = [
+                'id'           => (int) $r->getId(),
+                'source'       => 'event',
+                'reviewerId'   => (int) $r->getReviewer()->getId(),
+                'reviewerName' => $r->getReviewer()->getName(),
+                'rating'       => $r->getRating(),
+                'comment'      => $r->getComment(),
+                'eventId'      => (int) $r->getEvent()->getId(),
+                'eventTitle'   => $r->getEvent()->getTitle(),
+                'timestamp'    => $r->getCreatedAt()->getTimestamp(),
+                'dateLabel'    => $r->getCreatedAt()->format('j M Y'),
+            ];
+        }
+
+        usort($items, static fn (array $a, array $b): int => $b['timestamp'] <=> $a['timestamp']);
+        return $items;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $reviews
+     * @return array{total: int, average: float, breakdown: array<int, int>}
+     */
+    private function computeRatingStats(array $reviews): array
+    {
+        $breakdown = [5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0];
+        $sum = 0;
+        foreach ($reviews as $r) {
+            $score = (int) $r['rating'];
+            if (isset($breakdown[$score])) {
+                $breakdown[$score]++;
+            }
+            $sum += $score;
+        }
+        $total = count($reviews);
+        return [
+            'total'     => $total,
+            'average'   => $total > 0 ? round($sum / $total, 1) : 0.0,
+            'breakdown' => $breakdown,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function toEventCard(Event $ev): array
+    {
+        return [
+            'id'           => (int) $ev->getId(),
+            'title'        => $ev->getTitle(),
+            'category'     => $ev->getCategory()->getName(),
+            'mode'         => $ev->getMode(),
+            'accessPolicy' => $ev->getAccessPolicy(),
+            'startTime'    => $ev->getStartTime()->format('Y-m-d H:i'),
+            'societyName'  => $ev->getSociety()->getName(),
+            'venueName'    => $ev->getVenueName(),
+            'ticketPrice'  => $ev->getTicketPrice(),
+            'capacity'     => $ev->getCapacity(),
+            'coverUrl'     => $ev->getCoverUrl(),
+        ];
+    }
+
+    /**
+     * @param list<Event> $upcoming
+     * @param list<Event> $past
+     * @return list<array{url: string, title: string, meta: string}>
+     */
+    private function collectPhotos(Society $society, array $upcoming, array $past): array
+    {
+        $photos = [];
+        $seen = [];
+        if ($society->getCoverUrl()) {
+            $url = $society->getCoverUrl();
+            $seen[$url] = true;
+            $photos[] = ['url' => $url, 'title' => $society->getName(), 'meta' => 'Society Cover'];
+        }
+        foreach (array_merge($upcoming, $past) as $ev) {
+            $url = $ev->getCoverUrl();
+            if ($url && !isset($seen[$url])) {
+                $seen[$url] = true;
+                $photos[] = [
+                    'url'   => $url,
+                    'title' => $ev->getTitle(),
+                    'meta'  => $ev->getStartTime()->format('j M Y'),
+                ];
+            }
+        }
+        return $photos;
+    }
+}

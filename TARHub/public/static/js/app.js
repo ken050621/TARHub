@@ -254,6 +254,7 @@ const tarhubBindPage = () => {
 
     window.tarhubBindScanner?.();
     window.tarhubBindTicketing?.();
+    window.tarhubBindSocietyProfile?.();
 };
 
 const tarhubSyncNav = () => {
