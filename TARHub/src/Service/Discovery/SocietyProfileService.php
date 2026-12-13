@@ -15,6 +15,7 @@ use App\Entity\Auth\User;
 use App\Entity\Discovery\Bookmark;
 use App\Entity\Discovery\EventReview;
 use App\Entity\Discovery\SocietyBookmark;
+use App\Entity\Discovery\SocietyPhoto;
 use App\Entity\Discovery\SocietyReview;
 use App\Entity\Proposal\Event;
 use App\Exception\WebException;
@@ -186,6 +187,49 @@ final readonly class SocietyProfileService
         return $society;
     }
 
+    /**
+     * @return list<SocietyPhoto>
+     */
+    public function getAlbumPhotos(Society $society): array
+    {
+        /** @var list<SocietyPhoto> $list */
+        $list = $this->em->getRepository(SocietyPhoto::class)->findBy(
+            ['society' => $society],
+            ['createdAt' => 'DESC', 'id' => 'DESC']
+        );
+        return $list;
+    }
+
+    /**
+     * @param array<string, mixed>|null $file
+     */
+    public function uploadAlbumPhoto(int $userId, int $societyId, ?array $file, string $albumTitle, string $caption): SocietyPhoto
+    {
+        $membership = (new SocietyService($this->em))->assertOrganizer($userId, $societyId);
+        $url = CoverPhoto::store($file);
+        if ($url === null) {
+            throw WebException::badRequest('Please select, drop, or paste a JPEG or PNG photo (up to 2 MB).');
+        }
+        /** @var User $user */
+        $user = $this->em->getReference(User::class, $userId);
+        $photo = new SocietyPhoto($membership->getSociety(), $user, $url, mb_substr($albumTitle, 0, 120), mb_substr($caption, 0, 240));
+        $this->em->persist($photo);
+        $this->em->flush();
+        return $photo;
+    }
+
+    public function deleteAlbumPhoto(int $userId, int $societyId, int $photoId): void
+    {
+        (new SocietyService($this->em))->assertOrganizer($userId, $societyId);
+        /** @var SocietyPhoto|null $photo */
+        $photo = $this->em->find(SocietyPhoto::class, $photoId);
+        if ($photo === null || (int) $photo->getSociety()->getId() !== $societyId) {
+            throw WebException::notFound('Photo not found.');
+        }
+        $this->em->remove($photo);
+        $this->em->flush();
+    }
+
     private function requireApprovedSociety(int $societyId): Society
     {
         /** @var Society|null $society */
@@ -306,7 +350,18 @@ final readonly class SocietyProfileService
     {
         $photos = [];
         $seen = [];
-        if ($society->getCoverUrl()) {
+        foreach ($this->getAlbumPhotos($society) as $p) {
+            $url = $p->getImageUrl();
+            if (!isset($seen[$url])) {
+                $seen[$url] = true;
+                $photos[] = [
+                    'url'   => $url,
+                    'title' => $p->getCaption() !== '' ? $p->getCaption() : $p->getAlbumTitle(),
+                    'meta'  => $p->getAlbumTitle() . ' · ' . $p->getCreatedAt()->format('j M Y'),
+                ];
+            }
+        }
+        if ($society->getCoverUrl() && !isset($seen[$society->getCoverUrl()])) {
             $url = $society->getCoverUrl();
             $seen[$url] = true;
             $photos[] = ['url' => $url, 'title' => $society->getName(), 'meta' => 'Society Cover'];

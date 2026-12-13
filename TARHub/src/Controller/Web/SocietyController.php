@@ -2,14 +2,11 @@
 
 declare(strict_types=1);
 
-/**
- * Author: TARHub Team (Module 1)
- */
+/** Author: TARHub Team (Module 1) */
 
 namespace App\Controller\Web;
 
 use App\Controller\Controller;
-use App\Core\Clock;
 use App\DTO\Request\CreateSocietyRequestDTO;
 use App\Entity\Auth\Society;
 use App\Entity\Auth\SocietyApprovalLog;
@@ -19,7 +16,6 @@ use App\Entity\Discovery\SocietyBookmark;
 use App\Entity\Proposal\Event;
 use App\Exception\WebException;
 use App\Repository\EventRepository;
-use App\Repository\SocietyMembershipRepository;
 use App\Repository\SocietyRepository;
 use App\Router\Route;
 use App\Security\SessionManager;
@@ -330,6 +326,7 @@ final readonly class SocietyController extends Controller
             'roster'        => $roster,
             'events'        => $events,
             'categories'    => SocietyService::SUGGESTED_CATEGORIES,
+            'albumPhotos'   => (new SocietyProfileService($this->em))->getAlbumPhotos($society),
             'activeSection' => $this->queryString('section', 'roster'),
             'earningsTotal' => (string) ($earningsResp['data']['totalEarnings'] ?? '0.00'),
             'portalCtx'     => $this->buildPortalContext($user, $society),
@@ -341,6 +338,20 @@ final readonly class SocietyController extends Controller
     {
         return $this->runManageAction((int) $societyId, 'profile', 'Society details updated and published live.',
             fn (int $uid, int $sid) => (new SocietyProfileService($this->em))->updateApprovedProfile($uid, $sid, $_POST, $_FILES['cover_photo'] ?? null));
+    }
+
+    #[Route('POST', '/manage/{societyId}/photos', auth: true, csrf: true)]
+    public function uploadAlbumPhoto(string $societyId): null
+    {
+        return $this->runManageAction((int) $societyId, 'photos', 'Photo added to society album!',
+            fn (int $uid, int $sid) => (new SocietyProfileService($this->em))->uploadAlbumPhoto($uid, $sid, $_FILES['cover_photo'] ?? null, $this->postString('album_title'), $this->postString('caption')));
+    }
+
+    #[Route('POST', '/manage/{societyId}/photos/{photoId}/delete', auth: true, csrf: true)]
+    public function deleteAlbumPhoto(string $societyId, string $photoId): null
+    {
+        return $this->runManageAction((int) $societyId, 'photos', 'Photo removed from society album.',
+            fn (int $uid, int $sid) => (new SocietyProfileService($this->em))->deleteAlbumPhoto($uid, $sid, (int) $photoId));
     }
 
     #[Route('POST', '/manage/{societyId}/settings', auth: true, csrf: true)]

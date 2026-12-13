@@ -20,7 +20,8 @@ $pendingCount = count(array_filter($roster, static fn ($m): bool => $m->getStatu
 $roleQuotas = $society->getRoleQuotas();
 $roleNames = array_keys($roleQuotas);
 $roleFieldCount = max(5, count($roleNames));
-$sec = in_array($activeSection ?? 'roster', ['roster', 'profile', 'roles'], true) ? $activeSection : 'roster';
+$albumPhotos = $albumPhotos ?? [];
+$sec = in_array($activeSection ?? 'roster', ['roster', 'profile', 'photos', 'roles'], true) ? $activeSection : 'roster';
 ?>
 <div class="portal-shell">
     <?= $view->renderPartial('_component/portal_sidebar', [
@@ -68,6 +69,10 @@ $sec = in_array($activeSection ?? 'roster', ['roster', 'profile', 'roles'], true
             <a href="/manage/<?= $sid ?>?section=profile" class="ms-tab <?= $sec === 'profile' ? 'active' : '' ?>">
                 <span>Edit Society Details</span>
             </a>
+            <a href="/manage/<?= $sid ?>?section=photos" class="ms-tab <?= $sec === 'photos' ? 'active' : '' ?>">
+                <span>Photo Album</span>
+                <span class="ms-tab-badge"><?= count($albumPhotos) ?></span>
+            </a>
             <a href="/manage/<?= $sid ?>?section=roles" class="ms-tab <?= $sec === 'roles' ? 'active' : '' ?>">
                 <span>Capacity &amp; Roles</span>
             </a>
@@ -75,6 +80,8 @@ $sec = in_array($activeSection ?? 'roster', ['roster', 'profile', 'roles'], true
 
         <?php if ($sec === 'profile'): ?>
             <?php require __DIR__ . '/_manage_profile.php'; ?>
+        <?php elseif ($sec === 'photos'): ?>
+            <?php require __DIR__ . '/_manage_photos.php'; ?>
         <?php elseif ($sec === 'roles'): ?>
             <div class="card ms-form-card">
                 <div class="ms-card-head">
