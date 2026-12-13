@@ -77,47 +77,63 @@ $activeVenueCount = count(array_filter(
     </aside>
 
     <section class="portal-main">
-        <header class="portal-header">
+        <header class="portal-header admin-hero-head">
             <div>
-                <div class="portal-eyebrow">TAR UMT Administration · Live Control</div>
+                <div class="portal-eyebrow">TAR UMT Administration · Governance</div>
                 <h1>Platform Governance</h1>
-                <p>Review submitted society proposals, manage student accounts, configure semester treasury pool caps, and maintain campus venues.</p>
+                <p>Approve society proposals, oversee student accounts, and manage campus resources.</p>
+            </div>
+            <div class="portal-actions">
+                <?php if ($pendingProposalCount > 0): ?>
+                    <button type="button" class="btn btn-primary btn-sm btn-pill" data-admin-tab="society-requests">
+                        Review <?= $pendingProposalCount ?> Pending Proposal<?= $pendingProposalCount === 1 ? '' : 's' ?> →
+                    </button>
+                <?php else: ?>
+                    <span class="kpi-pill green">● All Proposals Reviewed</span>
+                <?php endif; ?>
             </div>
         </header>
 
-        <section class="portal-kpi-grid" aria-label="Admin overview">
-            <article class="kpi-card <?= $pendingProposalCount > 0 ? 'kpi-alert' : '' ?>">
-                <div class="kpi-top">
-                    <span class="kpi-label">Pending Proposals</span>
-                    <span class="kpi-icon" style="<?= $pendingProposalCount > 0 ? 'background:var(--brand-primary-tint);color:var(--brand-primary);' : '' ?>"><?= tarhub_icon('building', 'icon icon-sm') ?></span>
+        <section class="admin-kpi-strip" aria-label="Admin overview">
+            <button type="button" class="admin-stat-card <?= $pendingProposalCount > 0 ? 'is-attention' : '' ?>" data-admin-tab="society-requests">
+                <div class="admin-stat-top">
+                    <span class="admin-stat-icon tone-rose"><?= tarhub_icon('building', 'icon icon-sm') ?></span>
+                    <span class="admin-stat-arrow" aria-hidden="true">→</span>
                 </div>
-                <div class="kpi-value mono"><?= $pendingProposalCount ?></div>
-                <div class="kpi-sub"><span>Awaiting admin review</span></div>
-            </article>
-            <article class="kpi-card">
-                <div class="kpi-top">
-                    <span class="kpi-label">Registered Users</span>
-                    <span class="kpi-icon"><?= tarhub_icon('users', 'icon icon-sm') ?></span>
+                <div class="admin-stat-num mono"><?= $pendingProposalCount ?></div>
+                <div class="admin-stat-label">Pending Proposals</div>
+                <div class="admin-stat-sub"><?= $pendingProposalCount > 0 ? 'Needs review' : 'Queue clear' ?></div>
+            </button>
+
+            <button type="button" class="admin-stat-card" data-admin-tab="users">
+                <div class="admin-stat-top">
+                    <span class="admin-stat-icon tone-indigo"><?= tarhub_icon('users', 'icon icon-sm') ?></span>
+                    <span class="admin-stat-arrow" aria-hidden="true">→</span>
                 </div>
-                <div class="kpi-value mono"><?= count($users) ?></div>
-                <div class="kpi-sub"><span><?= $activeUserCount ?> active accounts</span></div>
-            </article>
-            <article class="kpi-card">
-                <div class="kpi-top">
-                    <span class="kpi-label">Treasury Accounts</span>
-                    <span class="kpi-icon"><?= tarhub_icon('coins', 'icon icon-sm') ?></span>
+                <div class="admin-stat-num mono"><?= count($users) ?></div>
+                <div class="admin-stat-label">Registered Users</div>
+                <div class="admin-stat-sub"><?= $activeUserCount ?> active accounts</div>
+            </button>
+
+            <button type="button" class="admin-stat-card" data-admin-tab="treasury-pools">
+                <div class="admin-stat-top">
+                    <span class="admin-stat-icon tone-emerald"><?= tarhub_icon('coins', 'icon icon-sm') ?></span>
+                    <span class="admin-stat-arrow" aria-hidden="true">→</span>
                 </div>
-                <div class="kpi-value mono"><?= count($accounts) ?></div>
-                <div class="kpi-sub"><span>Semester pools active</span></div>
-            </article>
-            <article class="kpi-card">
-                <div class="kpi-top">
-                    <span class="kpi-label">Venues &amp; Categories</span>
-                    <span class="kpi-icon"><?= tarhub_icon('map-pin', 'icon icon-sm') ?></span>
+                <div class="admin-stat-num mono"><?= count($accounts) ?></div>
+                <div class="admin-stat-label">Treasury Accounts</div>
+                <div class="admin-stat-sub">Active semester pools</div>
+            </button>
+
+            <button type="button" class="admin-stat-card" data-admin-tab="venues">
+                <div class="admin-stat-top">
+                    <span class="admin-stat-icon tone-amber"><?= tarhub_icon('map-pin', 'icon icon-sm') ?></span>
+                    <span class="admin-stat-arrow" aria-hidden="true">→</span>
                 </div>
-                <div class="kpi-value mono"><?= $activeVenueCount ?> / <?= count($categories) ?></div>
-                <div class="kpi-sub"><span>Active venues / categories</span></div>
-            </article>
+                <div class="admin-stat-num mono"><?= $activeVenueCount ?><span class="admin-stat-slash">/</span><?= count($categories) ?></div>
+                <div class="admin-stat-label">Venues &amp; Categories</div>
+                <div class="admin-stat-sub">Active venues · categories</div>
+            </button>
         </section>
 
         <div class="admin-section-grid">

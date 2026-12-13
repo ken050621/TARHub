@@ -1,4 +1,49 @@
 /* Author: TARHub Team (Module 1 & 3 — Impeccable Admin Console Styles) */
+.admin-hero-head { align-items: center; margin-bottom: 18px; }
+.admin-kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 22px;
+}
+.admin-stat-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    padding: 16px 18px;
+    border-radius: 16px;
+    border: 1px solid var(--border-rule);
+    background: var(--bg-card);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    font-family: var(--font-body);
+    transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.admin-stat-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-md);
+}
+.admin-stat-card.is-attention {
+    border-color: oklch(62% 0.21 15 / 0.32);
+    background: linear-gradient(180deg, oklch(98.5% 0.012 15) 0%, var(--bg-card) 60%);
+}
+.admin-stat-top { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.admin-stat-icon {
+    width: 36px; height: 36px; border-radius: 11px;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.admin-stat-icon.tone-rose { background: var(--brand-primary-soft); color: var(--brand-primary); }
+.admin-stat-icon.tone-indigo { background: var(--brand-accent-soft); color: var(--brand-accent); }
+.admin-stat-icon.tone-emerald { background: #ECFDF5; color: #047857; }
+.admin-stat-icon.tone-amber { background: #FEF3C7; color: #B45309; }
+.admin-stat-arrow { font-size: 0.95rem; color: var(--ink-faint); transition: transform 0.14s ease, color 0.14s ease; }
+.admin-stat-card:hover .admin-stat-arrow { transform: translateX(3px); color: var(--ink); }
+.admin-stat-num { font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; line-height: 1.05; color: var(--ink); letter-spacing: -0.03em; }
+.admin-stat-slash { color: var(--ink-faint); font-weight: 500; margin: 0 3px; font-size: 1.35rem; }
+.admin-stat-label { font-size: 0.82rem; font-weight: 700; color: var(--ink); margin-top: 6px; }
+.admin-stat-sub { font-size: 0.74rem; color: var(--ink-muted); margin-top: 2px; }
 .admin-side-tab[aria-pressed="true"] {
     background: var(--brand-accent-soft);
     color: var(--brand-accent);
@@ -149,6 +194,9 @@
 .admin-venue-location { grid-column: 1 / 3; }
 .admin-venue-submit { display: flex; align-items: flex-end; justify-content: flex-end; }
 
+@media (max-width: 960px) {
+    .admin-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 780px) {
     .admin-venue-form, .admin-cat-grid { grid-template-columns: 1fr; }
     .admin-venue-location { grid-column: auto; }
