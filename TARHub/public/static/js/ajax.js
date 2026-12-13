@@ -117,6 +117,7 @@
     };
 
     const startChatPolling = () => {
+        if (typeof window.tarhubBindCommunityChat === 'function') { window.tarhubBindCommunityChat(); return; }
         chatPollRequest?.abort();
         chatPollRequest = null;
         chatPollFailures = 0;
@@ -149,7 +150,7 @@
         const button = form.querySelector('button[type="submit"]');
         const status = form.querySelector('[data-chat-send-status]');
         const submittedText = input.value;
-        const originalLabel = button.textContent;
+        const originalHtml = button.innerHTML;
         form.dataset.sending = 'true';
         form.setAttribute('aria-busy', 'true');
         button.disabled = true;
@@ -176,9 +177,7 @@
             }
 
             if (input.value === submittedText) input.value = '';
-            status.dataset.state = 'success';
-            status.textContent = result.message || 'Message sent.';
-            pollChatMessages();
+            if (result.html) { document.dispatchEvent(new CustomEvent('tarhub:chat-sent', { detail: { html: result.html, messageId: result.messageId } })); status.hidden = true; } else { status.dataset.state = 'success'; status.textContent = result.message || 'Message sent.'; pollChatMessages(); }
         } catch (error) {
             status.dataset.state = 'error';
             status.textContent = error instanceof TypeError
@@ -188,7 +187,7 @@
             form.dataset.sending = 'false';
             form.removeAttribute('aria-busy');
             button.disabled = false;
-            button.textContent = originalLabel;
+            button.innerHTML = originalHtml;
         }
     });
 
@@ -201,7 +200,7 @@
         const history = stream?.querySelector('[data-chat-history]');
         if (!stream || !history) return;
 
-        const originalLabel = button.textContent;
+        const originalHtml = button.innerHTML;
         const request = new AbortController();
         const timeout = window.setTimeout(() => request.abort(), 30000);
         button.disabled = true;
@@ -215,7 +214,7 @@
         const showError = (message) => {
             button.disabled = false;
             button.removeAttribute('aria-busy');
-            button.textContent = originalLabel;
+            button.innerHTML = originalHtml;
             if (status) {
                 status.dataset.state = 'error';
                 status.textContent = message;

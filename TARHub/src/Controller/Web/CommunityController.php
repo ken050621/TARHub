@@ -11,6 +11,7 @@ namespace App\Controller\Web;
 use App\Controller\Controller;
 use App\Entity\Auth\Society;
 use App\Entity\Auth\SocietyMembership;
+use App\Entity\Discovery\Bookmark;
 use App\Entity\Proposal\Event;
 use App\Entity\Treasury\BudgetLineItem;
 use App\Entity\Treasury\ClaimReceipt;
@@ -73,6 +74,22 @@ final readonly class CommunityController extends Controller
         /** @var EventRepository $eventRepo */
         $eventRepo = $this->em->getRepository(Event::class);
         $events = $eventRepo->findBySociety($society, 'published');
+        $eventCards = array_map(static fn (Event $ev): array => [
+            'id'           => (int) $ev->getId(),
+            'title'        => $ev->getTitle(),
+            'category'     => $ev->getCategory()->getName(),
+            'mode'         => $ev->getMode(),
+            'accessPolicy' => $ev->getAccessPolicy(),
+            'startTime'    => $ev->getStartTime()->format('Y-m-d H:i'),
+            'societyName'  => $society->getName(),
+            'venueName'    => $ev->getVenueName(),
+            'ticketPrice'  => $ev->getTicketPrice(),
+            'capacity'     => $ev->getCapacity(),
+            'coverUrl'     => $ev->getCoverUrl(),
+        ], $events);
+        /** @var list<Bookmark> $userBms */
+        $userBms = $this->em->getRepository(Bookmark::class)->findBy(['user' => $user['id']]);
+        $savedEventIds = array_map(static fn (Bookmark $b): int => (int) $b->getEvent()->getId(), $userBms);
 
         /** @var EventBudgetRepository $budgetRepo */
         $budgetRepo = $this->em->getRepository(EventBudget::class);
@@ -116,6 +133,8 @@ final readonly class CommunityController extends Controller
             'messagePage'        => $messagePage,
             'searchTerm'         => $searchTerm,
             'events'             => $events,
+            'eventCards'         => $eventCards,
+            'savedEventIds'      => $savedEventIds,
             'members'            => $members,
             'budgets'            => $budgets,
             'categoriesByBudget' => $categoriesByBudget,
@@ -169,6 +188,54 @@ final readonly class CommunityController extends Controller
         ]);
     }
 
+    #[Route('GET', '/community/{societyId}/chat/stream', auth: true)]
+    public function stream(string $societyId): null
+    {
+        $user = $this->requireUser();
+        $sid = (int) $societyId;
+        $service = new ChatService($this->em, $this->apiClient);
+        $service->assertRoomAccess($user['id'], $sid);
+
+        $afterId = max(0, $this->queryInt('after_id', 0));
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+        @set_time_limit(25);
+        header('Content-Type: text/event-stream; charset=UTF-8');
+        header('Cache-Control: private, no-cache, no-store, must-revalidate');
+        header('X-Accel-Buffering: no');
+        while (ob_get_level() > 0) {
+            @ob_end_flush();
+        }
+
+        $deadline = microtime(true) + 15.0;
+        $lastBeat = microtime(true);
+        echo "retry: 1500\n\n";
+        flush();
+
+        while (microtime(true) < $deadline && !connection_aborted()) {
+            $this->em->clear();
+            $newMsgs = $service->getNewRoomMessages($user['id'], $sid, $afterId);
+            if ($newMsgs !== []) {
+                $afterId = (int) end($newMsgs)->getId();
+                $html = $this->view->renderPartial('_component/community_chat_messages', [
+                    'messages' => $newMsgs,
+                    'viewerId' => $user['id'],
+                ]);
+                $payload = json_encode(['lastId' => $afterId, 'html' => $html], JSON_UNESCAPED_UNICODE);
+                echo "event: message\ndata: {$payload}\n\n";
+                flush();
+                $lastBeat = microtime(true);
+            } elseif (microtime(true) - $lastBeat >= 5.0) {
+                echo ": keepalive\n\n";
+                flush();
+                $lastBeat = microtime(true);
+            }
+            usleep(450000);
+        }
+        return null;
+    }
+
     #[Route('POST', '/community/{societyId}/chat', auth: true, csrf: true)]
     public function sendMessage(string $societyId): ?string
     {
@@ -178,10 +245,15 @@ final readonly class CommunityController extends Controller
             $message = (new ChatService($this->em, $this->apiClient))
                 ->postMessage($user['id'], $sid, $this->postString('body'));
             if ($this->isAjaxRequest()) {
+                $html = $this->view->renderPartial('_component/community_chat_messages', [
+                    'messages' => [$message],
+                    'viewerId' => $user['id'],
+                ]);
                 return $this->jsonResponse([
-                    'success' => true,
-                    'message' => 'Message sent.',
+                    'success'   => true,
+                    'message'   => 'Message sent.',
                     'messageId' => $message->getId(),
+                    'html'      => $html,
                 ], 201);
             }
         } catch (WebException $e) {

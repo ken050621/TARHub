@@ -89,7 +89,8 @@ $roleLabel = $myMembership === null
                 </a>
             </div>
 
-            <div class="portal-rail-foot">
+            <div class="portal-rail-foot" style="display:flex;flex-direction:column;gap:2px;">
+                <a href="/societies/<?= $sid ?>" class="portal-nav-item" style="justify-content:center;font-size:0.82rem;color:var(--brand-accent);">View Public Society Page ↗</a>
                 <a href="/home" class="portal-nav-item" style="justify-content:center;font-size:0.82rem;color:var(--ink-muted);">← Back to Home Feed</a>
             </div>
         </div>
@@ -106,8 +107,9 @@ $roleLabel = $myMembership === null
             ]) ?>
         <?php elseif ($activeTab === 'events'): ?>
             <?= $view->renderPartial('_component/community_events', [
-                'society' => $society,
-                'events'  => $events,
+                'society'       => $society,
+                'eventCards'    => $eventCards ?? [],
+                'savedEventIds' => $savedEventIds ?? [],
             ]) ?>
         <?php elseif ($activeTab === 'members'): ?>
             <?= $view->renderPartial('_component/community_members', [

@@ -39,7 +39,7 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
     <link rel="stylesheet" href="/static/styles/auth.css">
     <link rel="stylesheet" href="/static/styles/profile.css?v=2">
     <link rel="stylesheet" href="/static/styles/portal.css?v=8">
-    <link rel="stylesheet" href="/static/styles/community.css?v=1">
+    <link rel="stylesheet" href="/static/styles/community.css?v=2">
     <link rel="stylesheet" href="/static/styles/scanner.css?v=2">
     <link rel="stylesheet" href="/static/styles/scanner-hub.css?v=1">
     <link rel="stylesheet" href="/static/styles/ticketing.css?v=3">
@@ -56,7 +56,8 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
     <script src="/static/js/vendor/jsqr.js" defer></script>
     <script src="/static/js/scanner.js?v=1" defer></script>
     <script src="/static/js/ticketing.js?v=3" defer></script>
-    <script src="/static/js/ajax.js?v=5" defer></script>
+    <script src="/static/js/community-chat.js?v=1" defer></script>
+    <script src="/static/js/ajax.js?v=6" defer></script>
 </head>
 <body>
     <?php if ($isAuthLayout): ?>
