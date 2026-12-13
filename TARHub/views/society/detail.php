@@ -11,11 +11,11 @@ require_once dirname(__DIR__) . '/_component/icons.php';
 $cover = $society->getCoverUrl() ?? tarhub_event_cover($society->getCategory());
 $base = '/societies/' . (int) $society->getId();
 $tabs = [
-    'about' => ['About', 'info'],
-    'events' => ['Events', 'calendar'],
-    'members' => ['Members', 'users'],
-    'photos' => ['Photos', 'photo'],
-    'discussions' => ['Discussions', 'chat'],
+    'about' => 'About',
+    'events' => 'Events',
+    'members' => 'Members',
+    'photos' => 'Photos',
+    'discussions' => 'Discussions',
 ];
 $current = isset($tabs[$section]) ? $section : 'about';
 ?>
@@ -31,9 +31,9 @@ $current = isset($tabs[$section]) ? $section : 'about';
     </header>
     <div class="soc-navrow">
         <nav aria-label="Society sections">
-            <?php foreach ($tabs as $key => [$label, $icon]): ?>
+            <?php foreach ($tabs as $key => $label): ?>
                 <a href="<?= $base ?>?tab=<?= $key ?>" <?= $current === $key ? 'aria-current="page"' : '' ?>>
-                    <?= tarhub_icon($icon) ?>
+                    <img src="/static/images/society-tabs/<?= $key ?>.png" width="26" height="26" alt="">
                     <span><?= $label ?></span>
                 </a>
             <?php endforeach; ?>
