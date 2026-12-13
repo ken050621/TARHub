@@ -27,7 +27,7 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/styles/tokens.css">
     <link rel="stylesheet" href="/static/styles/reset.css">
-    <link rel="stylesheet" href="/static/styles/event-detail.css?v=2">
+    <link rel="stylesheet" href="/static/styles/event-detail.css?v=3">
     <link rel="stylesheet" href="/static/styles/society-profile.css?v=6">
     <link rel="stylesheet" href="/static/styles/cover-photo.css?v=2">
     <script src="/static/js/cover-photo.js?v=3" defer></script>
@@ -48,7 +48,7 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
     <link rel="stylesheet" href="/static/styles/flash.css?v=6">
     <script src="/static/js/flash.js?v=5" defer></script>
     <script src="/static/js/notification-bell.js?v=2" defer></script>
-    <script src="/static/js/app.js?v=8" defer></script>
+    <script src="/static/js/app.js?v=9" defer></script>
     <script src="/static/js/society-profile.js?v=1" defer></script>
     <script src="/static/js/wizard.js?v=2" defer></script>
     <script src="/static/js/search.js?v=2" defer></script>

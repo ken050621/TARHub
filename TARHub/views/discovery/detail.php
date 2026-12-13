@@ -120,19 +120,78 @@ $extraAttendees = max(0, $confirmedCount - 3);
 
                 <?php if ($comments === []): ?>
                     <p class="muted" style="margin:0;font-size:0.86rem;">No questions posted yet.</p>
-                <?php else: ?>
+                <?php else:
+                    $roots = [];
+                    $repliesByParent = [];
+                    foreach ($comments as $cm) {
+                        $pid = $cm->getParent()?->getId();
+                        if ($pid === null) {
+                            $roots[] = $cm;
+                        } else {
+                            $repliesByParent[(int) $pid][] = $cm;
+                        }
+                    }
+                    $ownerId = (int) $soc->getOwner()->getId();
+                ?>
                     <div class="ed-comment-list">
-                        <?php foreach ($comments as $idx => $c): ?>
-                            <div class="ed-comment">
-                                <span class="soc-av <?= $avatarColors[$idx % 6] ?>"><?= $e(strtoupper(mb_substr($c->getAuthor()->getName(), 0, 1))) ?></span>
-                                <div class="ed-comment-body">
-                                    <div class="ed-comment-meta">
-                                        <strong><?= $e($c->getAuthor()->getName()) ?></strong>
-                                        <?php if ($c->isPinned()): ?><span class="badge badge-coral">Pinned</span><?php endif; ?>
-                                        <span class="mono muted"><?= $e($c->getCreatedAt()->format('d M Y · H:i')) ?></span>
+                        <?php foreach ($roots as $idx => $c):
+                            $cid = (int) $c->getId();
+                            $replies = array_reverse($repliesByParent[$cid] ?? []);
+                            $isHostAuthor = (int) $c->getAuthor()->getId() === $ownerId;
+                        ?>
+                            <div class="ed-thread">
+                                <div class="ed-comment">
+                                    <span class="soc-av <?= $avatarColors[$idx % 6] ?>"><?= $e(strtoupper(mb_substr($c->getAuthor()->getName(), 0, 1))) ?></span>
+                                    <div class="ed-comment-body">
+                                        <div class="ed-comment-meta">
+                                            <strong><?= $e($c->getAuthor()->getName()) ?></strong>
+                                            <?php if ($isHostAuthor): ?><span class="ed-host-tag">Host</span><?php endif; ?>
+                                            <?php if ($c->isPinned()): ?><span class="badge badge-coral">Pinned</span><?php endif; ?>
+                                            <span class="mono muted"><?= $e($c->getCreatedAt()->format('d M Y · H:i')) ?></span>
+                                        </div>
+                                        <p><?= $e($c->getBody()) ?></p>
+                                        <?php if ($authUser !== null && !$qaLocked): ?>
+                                            <div class="ed-comment-actions">
+                                                <button type="button" class="ed-reply-btn" data-qa-reply-toggle="<?= $cid ?>">
+                                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>
+                                                    <span>Reply<?= $replies !== [] ? ' (' . count($replies) . ')' : '' ?></span>
+                                                </button>
+                                            </div>
+                                        <?php endif; ?>
                                     </div>
-                                    <p><?= $e($c->getBody()) ?></p>
                                 </div>
+
+                                <?php if ($replies !== []): ?>
+                                    <div class="ed-replies">
+                                        <?php foreach ($replies as $rIdx => $rep):
+                                            $repIsHost = (int) $rep->getAuthor()->getId() === $ownerId;
+                                        ?>
+                                            <div class="ed-reply-item">
+                                                <span class="soc-av <?= $avatarColors[($idx + $rIdx + 2) % 6] ?>" style="width:28px;height:28px;font-size:0.72rem;"><?= $e(strtoupper(mb_substr($rep->getAuthor()->getName(), 0, 1))) ?></span>
+                                                <div class="ed-comment-body">
+                                                    <div class="ed-comment-meta">
+                                                        <strong><?= $e($rep->getAuthor()->getName()) ?></strong>
+                                                        <?php if ($repIsHost): ?><span class="ed-host-tag">Host</span><?php endif; ?>
+                                                        <span class="mono muted"><?= $e($rep->getCreatedAt()->format('d M · H:i')) ?></span>
+                                                    </div>
+                                                    <p><?= $e($rep->getBody()) ?></p>
+                                                </div>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    </div>
+                                <?php endif; ?>
+
+                                <?php if ($authUser !== null && !$qaLocked): ?>
+                                    <form action="/events/<?= $evId ?>/qa" method="POST" class="ed-reply-form" data-qa-reply-form="<?= $cid ?>" hidden>
+                                        <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
+                                        <input type="hidden" name="parent_id" value="<?= $cid ?>">
+                                        <span class="soc-av is-c0" style="width:28px;height:28px;font-size:0.72rem;"><?= $e(strtoupper(mb_substr((string) $authUser['name'], 0, 1))) ?></span>
+                                        <div class="ed-qa-input-wrap">
+                                            <input type="text" name="body" class="ed-qa-input" required placeholder="Reply to <?= $e($c->getAuthor()->getName()) ?>..." aria-label="Reply to <?= $e($c->getAuthor()->getName()) ?>">
+                                            <button type="submit" class="btn btn-dark btn-sm btn-pill">Reply</button>
+                                        </div>
+                                    </form>
+                                <?php endif; ?>
                             </div>
                         <?php endforeach; ?>
                     </div>
@@ -222,39 +281,21 @@ $extraAttendees = max(0, $confirmedCount - 3);
                         <small><?= $spotsLeft > 0 ? $spotsLeft . ' seats still available' : 'Full — new RSVPs join waitlist' ?></small>
                     </div>
                 </div>
-            </div>
-
-            <div class="ed-rsvp-card">
-                <div class="ed-rsvp-price-row">
-                    <span>Entry fee</span>
-                    <strong class="mono <?= $price > 0 ? '' : 'is-free' ?>"><?= $price > 0 ? 'RM ' . number_format($price, 2) : 'Free' ?></strong>
+                <div class="ed-info-row ed-info-entry">
+                    <span class="ed-info-ico"><?= tarhub_icon('ticket', 'icon icon-sm') ?></span>
+                    <div>
+                        <strong class="mono <?= $price > 0 ? '' : 'is-free' ?>"><?= $price > 0 ? 'RM ' . number_format($price, 2) : 'Free entry' ?></strong>
+                        <small>
+                            <?php if ($isGoing): ?>
+                                <span style="color:var(--sem-success);font-weight:700;">You're going · QR pass ready</span>
+                            <?php elseif ($isWaitlisted): ?>
+                                <span style="color:var(--sem-warning);font-weight:700;">On waitlist</span>
+                            <?php else: ?>
+                                <?= $price > 0 ? 'Promo codes accepted below' : 'Instant signed QR pass' ?>
+                            <?php endif; ?>
+                        </small>
+                    </div>
                 </div>
-
-                <?php if ($isGoing): ?>
-                    <div class="ed-going-banner">You're going! Your signed QR pass is ready.</div>
-                    <a href="/tickets" class="btn btn-dark btn-pill" style="width:100%;">View My QR Pass →</a>
-                <?php elseif ($isWaitlisted): ?>
-                    <div class="ed-wait-banner">You are on the waitlist. We'll notify you if a seat opens.</div>
-                    <a href="/tickets" class="btn btn-outline btn-sm btn-pill" style="width:100%;">Manage Waitlist</a>
-                <?php elseif ($authUser !== null): ?>
-                    <form action="/events/<?= $evId ?>/rsvp" method="POST" data-no-ajax id="ed-rsvp-form">
-                        <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
-                        <?php if ($price > 0): ?>
-                            <input aria-label="Promo code" name="promo_code" class="form-control mono" style="margin-bottom:10px;font-size:0.84rem;" placeholder="Have a promo code? (optional)">
-                            <button type="submit" class="btn btn-primary btn-pill" style="width:100%;">Buy Ticket · RM <?= number_format($price, 2) ?></button>
-                        <?php else: ?>
-                            <button type="submit" class="btn btn-primary btn-pill" style="width:100%;">Attend Event (Free)</button>
-                        <?php endif; ?>
-                    </form>
-                <?php else: ?>
-                    <a href="/login?redirect=<?= urlencode('/events/' . $evId) ?>" class="btn btn-primary btn-pill" style="width:100%;">
-                        <?= $price > 0 ? 'Log in to Buy Ticket' : 'Log in to Attend' ?>
-                    </a>
-                <?php endif; ?>
-
-                <?php if ($isOrganizer): ?>
-                    <a href="/events/<?= $evId ?>/scanner" class="btn btn-outline btn-sm btn-pill" style="width:100%;margin-top:8px;">Open Organizer QR Scanner</a>
-                <?php endif; ?>
             </div>
 
             <a href="/community/<?= $sid ?>?tab=chat" class="ed-comm-card">
@@ -265,6 +306,19 @@ $extraAttendees = max(0, $confirmedCount - 3);
                 </div>
                 <span aria-hidden="true">→</span>
             </a>
+
+            <?php if ($isOrganizer): ?>
+                <a href="/events/<?= $evId ?>/scanner" class="ed-comm-card">
+                    <span class="ed-comm-ico" style="background:var(--sem-success-soft);color:var(--sem-success);">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4"/><rect x="13" y="7" width="4" height="4"/><rect x="7" y="13" width="4" height="4"/><path d="M13 13h4v4h-4z"/></svg>
+                    </span>
+                    <div>
+                        <strong>Organizer QR Door Scanner</strong>
+                        <small>Check in attendees &amp; export CSV.</small>
+                    </div>
+                    <span aria-hidden="true">→</span>
+                </a>
+            <?php endif; ?>
         </aside>
     </div>
 
@@ -306,15 +360,22 @@ $extraAttendees = max(0, $confirmedCount - 3);
                 </button>
             <?php endif; ?>
             <?php if ($isGoing): ?>
+                <span class="ed-sticky-going">Going ✓</span>
                 <a href="/tickets" class="btn btn-dark btn-sm btn-pill">View QR Pass</a>
             <?php elseif ($isWaitlisted): ?>
                 <a href="/tickets" class="btn btn-outline btn-sm btn-pill">On Waitlist</a>
-            <?php elseif ($authUser !== null && $price <= 0): ?>
-                <button type="submit" form="ed-rsvp-form" class="btn btn-dark btn-sm btn-pill">Attend</button>
             <?php elseif ($authUser !== null): ?>
-                <a href="#event-tickets" data-no-ajax class="btn btn-dark btn-sm btn-pill">Buy Ticket</a>
+                <form action="/events/<?= $evId ?>/rsvp" method="POST" data-no-ajax class="ed-sticky-rsvp-form">
+                    <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
+                    <?php if ($price > 0): ?>
+                        <input aria-label="Promo code" name="promo_code" class="ed-sticky-promo mono" placeholder="Promo code">
+                        <button type="submit" class="btn btn-primary btn-sm btn-pill">Buy Ticket</button>
+                    <?php else: ?>
+                        <button type="submit" class="btn btn-dark btn-sm btn-pill">Attend</button>
+                    <?php endif; ?>
+                </form>
             <?php else: ?>
-                <a href="/login?redirect=<?= urlencode('/events/' . $evId) ?>" class="btn btn-dark btn-sm btn-pill">Attend</a>
+                <a href="/login?redirect=<?= urlencode('/events/' . $evId) ?>" class="btn btn-dark btn-sm btn-pill"><?= $price > 0 ? 'Log in to Buy' : 'Attend' ?></a>
             <?php endif; ?>
         </div>
     </div>

@@ -328,3 +328,16 @@ document.addEventListener('click', async (event) => {
         btn.dataset.busy = '0';
     }
 });
+
+// Event Q&A inline Reply toggle
+document.addEventListener('click', (event) => {
+    const toggle = event.target instanceof Element ? event.target.closest('[data-qa-reply-toggle]') : null;
+    if (!toggle) return;
+    const id = toggle.getAttribute('data-qa-reply-toggle');
+    const form = document.querySelector(`[data-qa-reply-form="${id}"]`);
+    if (!form) return;
+    const opening = form.hidden;
+    document.querySelectorAll('[data-qa-reply-form]').forEach((f) => { f.hidden = true; });
+    form.hidden = !opening;
+    if (opening) form.querySelector('input[name="body"]')?.focus();
+});

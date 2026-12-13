@@ -255,7 +255,7 @@ final readonly class DiscoveryService
         return Clock::now() >= $endTime->modify('+24 hours');
     }
 
-    public function postComment(int $eventId, int $userId, string $body, bool $isPinned = false): EventComment
+    public function postComment(int $eventId, int $userId, string $body, bool $isPinned = false, ?int $parentId = null): EventComment
     {
         $event = (new EventVisibility($this->em))->requirePublished($eventId, $userId);
         /** @var User|null $author */
@@ -270,7 +270,17 @@ final readonly class DiscoveryService
             throw WebException::unprocessable('Enter a comment of 1 to 2,000 characters.');
         }
 
-        $comment = new EventComment($event, $author, trim($body), $isPinned);
+        $parent = null;
+        if ($parentId !== null && $parentId > 0) {
+            /** @var EventComment|null $found */
+            $found = $this->em->find(EventComment::class, $parentId);
+            if ($found === null || (int) $found->getEvent()->getId() !== (int) $event->getId()) {
+                throw WebException::notFound('Parent comment not found.');
+            }
+            $parent = $found->getParent() ?? $found;
+        }
+
+        $comment = new EventComment($event, $author, trim($body), $isPinned, $parent);
         $this->em->persist($comment);
         $this->em->flush();
         return $comment;

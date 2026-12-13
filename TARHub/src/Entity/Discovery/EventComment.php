@@ -31,6 +31,10 @@ class EventComment
     #[ORM\JoinColumn(name: 'author_user_id', nullable: false, onDelete: 'CASCADE')]
     private User $author;
 
+    #[ORM\ManyToOne(targetEntity: self::class)]
+    #[ORM\JoinColumn(name: 'parent_id', nullable: true, onDelete: 'CASCADE')]
+    private ?self $parent = null;
+
     #[ORM\Column(type: 'text')]
     private string $body;
 
@@ -40,18 +44,20 @@ class EventComment
     #[ORM\Column(name: 'created_at', type: 'datetime_immutable')]
     private DateTimeImmutable $createdAt;
 
-    public function __construct(Event $event, User $author, string $body, bool $isPinned = false)
+    public function __construct(Event $event, User $author, string $body, bool $isPinned = false, ?self $parent = null)
     {
         $this->event = $event;
         $this->author = $author;
         $this->body = $body;
         $this->isPinned = $isPinned;
+        $this->parent = $parent;
         $this->createdAt = Clock::now();
     }
 
     public function getId(): ?int { return $this->id; }
     public function getEvent(): Event { return $this->event; }
     public function getAuthor(): User { return $this->author; }
+    public function getParent(): ?self { return $this->parent; }
     public function getBody(): string { return $this->body; }
     public function isPinned(): bool { return $this->isPinned; }
     public function getCreatedAt(): DateTimeImmutable { return $this->createdAt; }

@@ -239,12 +239,19 @@ final readonly class DiscoveryController extends Controller
     {
         $user = $this->requireUser();
         try {
-            (new DiscoveryService($this->em, $this->apiClient))->postComment((int) $id, $user['id'], $this->postString('body'));
-            SessionManager::flash('success', 'Message posted to Event Q&A.');
+            $parentId = $this->postInt('parent_id', 0);
+            (new DiscoveryService($this->em, $this->apiClient))->postComment(
+                (int) $id,
+                $user['id'],
+                $this->postString('body'),
+                false,
+                $parentId > 0 ? $parentId : null
+            );
+            SessionManager::flash('success', $parentId > 0 ? 'Reply posted.' : 'Message posted to Event Q&A.');
         } catch (WebException $e) {
             SessionManager::flash('error', $e->getMessage());
         }
-        return $this->redirect('/events/' . (int) $id);
+        return $this->redirect('/events/' . (int) $id . '#event-qa');
     }
 
     #[Route('POST', '/events/{id}/reviews', auth: true, csrf: true)]
