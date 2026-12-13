@@ -68,7 +68,7 @@ final class InternalApiClient
 
     private function shouldUseInProcess(): bool
     {
-        return PHP_SAPI === 'cli-server' && $this->inProcessRouter !== null;
+        return in_array(PHP_SAPI, ['cli-server', 'cli'], true) && $this->inProcessRouter !== null;
     }
 
     /**
