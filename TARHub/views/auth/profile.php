@@ -106,13 +106,16 @@ $initials = strtoupper(substr($user->getName(), 0, 1));
                     <span>Account &amp; Security</span>
                 </span>
             </a>
-        </div>
-
-        <div class="portal-sec-box">
-            <div class="portal-sec-title">
-                <?= tarhub_icon('lock', 'icon icon-sm') ?> Campus Identity
-            </div>
-            Email and Student ID are verified by TAR UMT and cannot be altered manually.
+            <div class="dropdown-sep"></div>
+            <form action="/logout" method="POST">
+                <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
+                <button type="submit" class="portal-nav-item" style="color:var(--brand-primary);">
+                    <span class="portal-nav-left">
+                        <?= tarhub_icon('logout', 'icon icon-sm') ?>
+                        <span>Sign out</span>
+                    </span>
+                </button>
+            </form>
         </div>
     </aside>
 
