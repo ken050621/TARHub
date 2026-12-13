@@ -34,8 +34,13 @@ echo $view->renderPartial('_component/directory_rail', [
     </div>
 <?php else: ?>
     <div class="grid-3">
+        <?php $savedSocSet = $savedSocietyIds ?? []; $isLoggedIn = ($authUser ?? null) !== null; ?>
         <?php foreach ($societies as $s): ?>
-            <?= $view->renderPartial('_component/society_card', ['society' => $s]) ?>
+            <?= $view->renderPartial('_component/society_card', [
+                'society' => $s,
+                'isSaved' => in_array((int) $s->getId(), $savedSocSet, true),
+                'canSave' => $isLoggedIn,
+            ]) ?>
         <?php endforeach; ?>
     </div>
 <?php endif; ?>

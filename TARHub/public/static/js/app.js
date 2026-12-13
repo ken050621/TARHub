@@ -286,22 +286,26 @@ document.addEventListener('DOMContentLoaded', () => {
     syncScroll();
 });
 
-// Direct 1-click AJAX Event Save / Bookmark on Event Cards
+// Direct 1-click AJAX Save / Bookmark on Event & Society Cards
 document.addEventListener('click', async (event) => {
-    const btn = event.target instanceof Element ? event.target.closest('[data-save-event]') : null;
+    const btn = event.target instanceof Element ? event.target.closest('[data-save-event], [data-save-society]') : null;
     if (!btn || btn.dataset.busy === '1') return;
     event.preventDefault();
     event.stopPropagation();
 
-    const eventId = btn.dataset.saveEvent;
+    const isSociety = btn.hasAttribute('data-save-society');
+    const attr = isSociety ? 'data-save-society' : 'data-save-event';
+    const itemId = btn.getAttribute(attr);
+    const kind = isSociety ? 'society' : 'event';
+    const endpoint = isSociety ? `/societies/${itemId}/bookmark` : `/events/${itemId}/bookmark`;
     const csrf = btn.dataset.csrf || '';
     const wasSaved = btn.classList.contains('is-saved');
     const applyState = (saved) => {
-        document.querySelectorAll(`[data-save-event="${eventId}"]`).forEach((el) => {
+        document.querySelectorAll(`[${attr}="${itemId}"]`).forEach((el) => {
             el.classList.toggle('is-saved', saved);
             el.setAttribute('aria-pressed', saved ? 'true' : 'false');
-            el.setAttribute('aria-label', saved ? 'Remove from saved events' : 'Save event');
-            el.setAttribute('title', saved ? 'Saved' : 'Save event');
+            el.setAttribute('aria-label', saved ? `Remove from saved ${kind}s` : `Save ${kind}`);
+            el.setAttribute('title', saved ? 'Saved' : `Save ${kind}`);
         });
     };
 
@@ -309,7 +313,7 @@ document.addEventListener('click', async (event) => {
     applyState(!wasSaved);
     try {
         const body = new URLSearchParams({ _csrf: csrf });
-        const res = await fetch(`/events/${eventId}/bookmark`, {
+        const res = await fetch(endpoint, {
             method: 'POST',
             headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
             body: body.toString(),

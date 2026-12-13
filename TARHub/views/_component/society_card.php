@@ -2,7 +2,10 @@
 /**
  * Author: TARHub Team — Unified Society Directory Card (Matches event_card.php Impeccable System)
  * @var callable(mixed): string $e
+ * @var callable(): string $csrf
  * @var \App\Entity\Auth\Society $society
+ * @var bool|null $isSaved
+ * @var bool|null $canSave
  */
 require_once __DIR__ . '/icons.php';
 $sid = (int) $society->getId();
@@ -10,6 +13,8 @@ $cover = $society->getCoverUrl() ?? tarhub_event_cover($society->getCategory());
 $ownerName = $society->getOwner()->getName();
 $ownerInitial = strtoupper(substr(trim($ownerName) ?: 'T', 0, 1));
 $location = trim($society->getLocation() ?: \App\Entity\Auth\Society::DEFAULT_LOCATION);
+$saved = (bool) ($isSaved ?? false);
+$allowSave = (bool) ($canSave ?? false);
 ?>
 <article class="event-card">
     <div class="event-cover-wrap">
@@ -20,11 +25,25 @@ $location = trim($society->getLocation() ?: \App\Entity\Auth\Society::DEFAULT_LO
         <div class="event-cover-pills">
             <span class="cover-tag"><?= $e($society->getCategory()) ?></span>
         </div>
-        <a href="/societies/<?= $sid ?>" class="event-save-btn society-open-btn" aria-label="Open <?= $e($society->getName()) ?>" title="View society">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M7 17 17 7M7 7h10v10"/>
-            </svg>
-        </a>
+        <?php if ($allowSave): ?>
+            <button type="button"
+                    class="event-save-btn <?= $saved ? 'is-saved' : '' ?>"
+                    data-save-society="<?= $sid ?>"
+                    data-csrf="<?= $e($csrf()) ?>"
+                    aria-pressed="<?= $saved ? 'true' : 'false' ?>"
+                    aria-label="<?= $saved ? 'Remove from saved societies' : 'Save society' ?>"
+                    title="<?= $saved ? 'Saved' : 'Save society' ?>">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+                </svg>
+            </button>
+        <?php else: ?>
+            <a href="/login" class="event-save-btn" aria-label="Sign in to save society" title="Sign in to save">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+                </svg>
+            </a>
+        <?php endif; ?>
     </div>
 
     <div class="event-card-body">

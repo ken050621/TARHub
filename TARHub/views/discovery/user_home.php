@@ -34,12 +34,13 @@ $activeList = match ($tab) {
 
             <div class="portal-rail-section" style="padding:14px;">
                 <div class="portal-nav-label" style="padding:0 0 8px;">My Schedule</div>
+                <?php $savedSocs = $savedSocieties ?? []; $savedTotal = count($saved) + count($savedSocs); ?>
                 <div class="home-seg-tabs">
                     <a href="/home?tab=going" class="home-seg-tab <?= $tab === 'going' ? 'active' : '' ?>">Going (<?= count($going) ?>)</a>
-                    <a href="/home?tab=saved" class="home-seg-tab <?= $tab === 'saved' ? 'active' : '' ?>">Saved (<?= count($saved) ?>)</a>
+                    <a href="/home?tab=saved" class="home-seg-tab <?= $tab === 'saved' ? 'active' : '' ?>">Saved (<?= $savedTotal ?>)</a>
                     <a href="/home?tab=past" class="home-seg-tab <?= $tab === 'past' ? 'active' : '' ?>">Past (<?= count($past) ?>)</a>
                 </div>
-                <?php if ($activeList === []): ?>
+                <?php if ($activeList === [] && ($tab !== 'saved' || $savedSocs === [])): ?>
                     <p class="muted" style="font-size:0.82rem;margin:6px 0 10px;text-align:center;">Your schedule is open.</p>
                     <a href="/events" class="portal-rail-cta subtle" style="margin-top:0;">Find events</a>
                 <?php else: ?>
@@ -51,6 +52,16 @@ $activeList = match ($tab) {
                             </div>
                         </a>
                     <?php endforeach; ?>
+                    <?php if ($tab === 'saved'): ?>
+                        <?php foreach (array_slice($savedSocs, 0, 4) as $ss): ?>
+                            <a href="/societies/<?= (int) $ss->getId() ?>" class="home-comm-item" style="padding:7px 8px;">
+                                <div class="home-comm-info">
+                                    <span class="home-comm-name" style="font-size:0.83rem;"><?= $e($ss->getName()) ?></span>
+                                    <span class="home-comm-sub" style="font-size:0.72rem;">Society · <?= $e($ss->getCategory()) ?></span>
+                                </div>
+                            </a>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
                 <?php endif; ?>
             </div>
 

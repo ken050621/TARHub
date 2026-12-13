@@ -13,6 +13,7 @@ use App\Core\Clock;
 use App\Entity\Auth\Society;
 use App\Entity\Auth\SocietyMembership;
 use App\Entity\Discovery\Bookmark;
+use App\Entity\Discovery\SocietyBookmark;
 use App\Entity\Discovery\Category;
 use App\Entity\Discovery\EventComment;
 use App\Entity\Discovery\EventReview;
@@ -94,18 +95,25 @@ final readonly class DiscoveryController extends Controller
         $pendingDrafts = $socRepo->findPendingDraftsByOwner($authUser['id']);
 
         $savedIds = array_map(static fn (Event $event): int => (int) $event->getId(), $saved);
+        /** @var list<SocietyBookmark> $socBookmarks */
+        $socBookmarks = $this->em->getRepository(SocietyBookmark::class)->findBy(['user' => $authUser['id']], ['createdAt' => 'DESC']);
+        $savedSocieties = array_values(array_filter(
+            array_map(static fn (SocietyBookmark $b): Society => $b->getSociety(), $socBookmarks),
+            static fn (Society $s): bool => $s->getStatus() === 'approved'
+        ));
 
         return $this->render('discovery/user_home', [
-            'pageTitle'     => 'Home — TARHub',
-            'forYou'        => $feeds['forYou'],
-            'fromSocieties' => $feeds['fromSocieties'],
-            'going'         => $going,
-            'saved'         => $saved,
-            'savedIds'      => $savedIds,
-            'past'          => $past,
-            'myMemberships' => $myMemberships,
-            'pendingDrafts' => $pendingDrafts,
-            'tab'           => $this->queryString('tab', 'going'),
+            'pageTitle'      => 'Home — TARHub',
+            'forYou'         => $feeds['forYou'],
+            'fromSocieties'  => $feeds['fromSocieties'],
+            'going'          => $going,
+            'saved'          => $saved,
+            'savedSocieties' => $savedSocieties,
+            'savedIds'       => $savedIds,
+            'past'           => $past,
+            'myMemberships'  => $myMemberships,
+            'pendingDrafts'  => $pendingDrafts,
+            'tab'            => $this->queryString('tab', 'going'),
         ]);
     }
 

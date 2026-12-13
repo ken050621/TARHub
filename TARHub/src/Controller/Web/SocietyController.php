@@ -14,6 +14,8 @@ use App\DTO\Request\CreateSocietyRequestDTO;
 use App\Entity\Auth\Society;
 use App\Entity\Auth\SocietyApprovalLog;
 use App\Entity\Auth\SocietyMembership;
+use App\Entity\Auth\User;
+use App\Entity\Discovery\SocietyBookmark;
 use App\Entity\Proposal\Event;
 use App\Exception\WebException;
 use App\Repository\EventRepository;
@@ -46,14 +48,52 @@ final readonly class SocietyController extends Controller
                 && DiscoveryService::matchesPlace($s->getLocation(), $locationFilter)
         ));
 
+        $viewer = SessionManager::user();
+        $savedSocietyIds = [];
+        if ($viewer !== null) {
+            /** @var list<SocietyBookmark> $bms */
+            $bms = $this->em->getRepository(SocietyBookmark::class)->findBy(['user' => $viewer['id']]);
+            $savedSocietyIds = array_map(static fn (SocietyBookmark $b): int => (int) $b->getSociety()->getId(), $bms);
+        }
+
         return $this->render('society/index', [
-            'pageTitle' => 'Campus Societies — TARHub',
-            'societies' => $societies,
-            'category' => $category,
-            'categories' => $categories,
-            'q'         => $q,
-            'location'  => $location,
+            'pageTitle'       => 'Campus Societies — TARHub',
+            'societies'       => $societies,
+            'savedSocietyIds' => $savedSocietyIds,
+            'category'        => $category,
+            'categories'      => $categories,
+            'q'               => $q,
+            'location'        => $location,
         ]);
+    }
+
+    #[Route('POST', '/societies/{id}/bookmark', auth: true, csrf: true)]
+    public function bookmark(string $id): ?string
+    {
+        $user = $this->requireUser();
+        /** @var Society|null $society */
+        $society = $this->em->find(Society::class, (int) $id);
+        if ($society === null || $society->getStatus() !== 'approved') {
+            throw WebException::notFound('Society not found.');
+        }
+        $repo = $this->em->getRepository(SocietyBookmark::class);
+        $existing = $repo->findOneBy(['user' => $user['id'], 'society' => $society]);
+        if ($existing !== null) {
+            $this->em->remove($existing);
+            $saved = false;
+        } else {
+            /** @var User $userEntity */
+            $userEntity = $this->em->getReference(User::class, $user['id']);
+            $this->em->persist(new SocietyBookmark($userEntity, $society));
+            $saved = true;
+        }
+        $this->em->flush();
+
+        if (str_contains(strtolower((string) ($_SERVER['HTTP_ACCEPT'] ?? '')), 'application/json')) {
+            return $this->jsonResponse(['saved' => $saved, 'societyId' => (int) $id]);
+        }
+        SessionManager::flash('info', $saved ? 'Society saved.' : 'Removed from saved societies.');
+        return $this->redirect('/societies/' . (int) $id);
     }
 
     #[Route('GET', '/societies/create', auth: true)]
