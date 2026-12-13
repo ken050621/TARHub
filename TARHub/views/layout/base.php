@@ -35,7 +35,7 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
     <link rel="stylesheet" href="/static/styles/notification-bell.css?v=2">
     <link rel="stylesheet" href="/static/styles/search.css">
     <link rel="stylesheet" href="/static/styles/discover.css?v=6">
-    <link rel="stylesheet" href="/static/styles/wizard.css?v=3">
+    <link rel="stylesheet" href="/static/styles/wizard.css?v=4">
     <link rel="stylesheet" href="/static/styles/auth.css">
     <link rel="stylesheet" href="/static/styles/profile.css?v=1">
     <link rel="stylesheet" href="/static/styles/portal.css?v=3">
@@ -49,7 +49,7 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
     <script src="/static/js/flash.js?v=5" defer></script>
     <script src="/static/js/notification-bell.js?v=2" defer></script>
     <script src="/static/js/app.js?v=5" defer></script>
-    <script src="/static/js/wizard.js?v=1" defer></script>
+    <script src="/static/js/wizard.js?v=2" defer></script>
     <script src="/static/js/search.js?v=2" defer></script>
     <script src="/static/js/portal.js?v=6" defer></script>
     <script src="/static/js/vendor/jsqr.js" defer></script>
@@ -78,13 +78,6 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
         <header class="topbar" data-header-mode="wizard">
             <div class="container topbar-inner wizard-topbar-inner">
                 <a href="/home" class="brand-mark" aria-label="TARHub Home"><?= tarhub_logo(false, 32) ?></a>
-                <nav class="wizard-progress" aria-label="Proposal steps" data-wizard-progress>
-                    <button type="button" class="wizard-seg active" data-seg="1"><span>1</span> Name</button>
-                    <button type="button" class="wizard-seg" data-seg="2"><span>2</span> Category</button>
-                    <button type="button" class="wizard-seg" data-seg="3"><span>3</span> Campus</button>
-                    <button type="button" class="wizard-seg" data-seg="4"><span>4</span> About</button>
-                    <button type="button" class="wizard-seg" data-seg="5"><span>5</span> Review</button>
-                </nav>
                 <div class="wizard-topbar-actions">
                     <a href="/societies/proposals" class="nav-link" style="font-size:0.84rem;">My Proposals</a>
                     <a href="/home" class="btn btn-outline btn-sm btn-pill">Save &amp; Exit</a>

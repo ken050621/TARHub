@@ -14,7 +14,8 @@
         wiz.dataset.bound = '1';
 
         const steps = Array.from(wiz.querySelectorAll('[data-wiz-step]'));
-        const segs = Array.from(document.querySelectorAll('[data-wizard-progress] [data-seg]'));
+        const segs = Array.from(wiz.querySelectorAll('[data-wizard-progress] [data-seg]'));
+        const fillBar = wiz.querySelector('[data-wiz-fill]');
         const isEditing = wiz.dataset.editing === '1';
 
         const nameInput = wiz.querySelector('[data-wiz-name]');
@@ -124,6 +125,9 @@
                 seg.classList.toggle('is-done', sNum < current);
                 seg.classList.toggle('is-reachable', sNum <= maxReached);
             });
+            if (fillBar && steps.length > 1) {
+                fillBar.style.width = `${((current - 1) / (steps.length - 1)) * 100}%`;
+            }
             if (tipEl) tipEl.textContent = TIPS[current] || '';
             if (current === 5) {
                 const setTxt = (sel, val) => { const el = wiz.querySelector(sel); if (el) el.textContent = val || '—'; };

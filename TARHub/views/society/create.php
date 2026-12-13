@@ -19,6 +19,20 @@ $photoPreview = $editing?->getCoverUrl() ?? tarhub_event_cover($initCat);
 <form action="<?= $e($formAction) ?>" method="POST" enctype="multipart/form-data" class="wizard-stage" data-society-wizard data-editing="<?= $isEditing ? '1' : '0' ?>">
     <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
 
+    <nav class="wizard-linebar" aria-label="Proposal steps" data-wizard-progress>
+        <div class="wizard-linebar-track" aria-hidden="true">
+            <div class="wizard-linebar-fill" data-wiz-fill style="width:0%;"></div>
+        </div>
+        <div class="wizard-linebar-nodes">
+            <?php foreach ([1 => 'Name', 2 => 'Category', 3 => 'Campus', 4 => 'About', 5 => 'Review'] as $stepIdx => $stepLabel): ?>
+                <button type="button" class="wizard-node <?= $stepIdx === 1 ? 'active' : '' ?>" data-seg="<?= $stepIdx ?>">
+                    <span class="wizard-node-dot" aria-hidden="true"></span>
+                    <span class="wizard-node-label"><?= $e($stepLabel) ?></span>
+                </button>
+            <?php endforeach; ?>
+        </div>
+    </nav>
+
     <div class="wizard-layout">
         <div class="wizard-form-col">
             <!-- STEP 1: Name Your Society -->
