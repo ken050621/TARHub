@@ -11,7 +11,7 @@
     <div>
         <div class="portal-eyebrow">Security · Argon2id + Session Regeneration</div>
         <h1>Account &amp; Security</h1>
-        <p>Update your password and inspect your active TARHub role capabilities.</p>
+        <p>Keep your TARHub account protected with a strong password.</p>
     </div>
 </div>
 
@@ -49,23 +49,5 @@
                 <button type="submit" class="btn btn-dark btn-sm btn-pill">Update Password</button>
             </div>
         </form>
-    </div>
-
-    <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
-            <div>
-                <h2 style="margin:0 0 2px;font-size:1.04rem;">Active Role &amp; Capabilities</h2>
-                <div class="muted" style="font-size:0.82rem;">Account Type: <strong><?= $e(strtoupper($user->getAccountRole())) ?></strong> · Context: <span class="mono"><?= $e($context->getContextType()) ?></span></div>
-            </div>
-            <form action="/logout" method="POST">
-                <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
-                <button type="submit" class="btn btn-outline btn-sm btn-pill" style="color:var(--brand-primary);">Log out</button>
-            </form>
-        </div>
-        <div style="display:flex;flex-wrap:wrap;gap:7px;">
-            <?php foreach ($context->getCapabilities() as $cap): ?>
-                <span class="kpi-pill blue"><?= $e(ucwords(str_replace('_', ' ', $cap))) ?></span>
-            <?php endforeach; ?>
-        </div>
     </div>
 </div>
