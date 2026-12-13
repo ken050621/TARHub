@@ -1,0 +1,40 @@
+.event-story { max-width: 1080px; margin: 0 auto; overflow-wrap: anywhere; }
+.event-story-hero {
+    display: grid;
+    grid-template-columns: 1.08fr 1fr;
+    align-items: center;
+    gap: clamp(24px, 5vw, 72px);
+    padding-block: clamp(12px, 3vw, 42px);
+}
+.event-story-hero figure {
+    margin: 0;
+    padding: 5px;
+    border: 1px solid var(--border-rule);
+    border-radius: var(--radius-xl);
+    background: var(--bg-card);
+    box-shadow: var(--shadow-md);
+}
+.event-story-hero img { display: block; width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: var(--radius-lg); }
+.event-story-intro h1 { font: 700 clamp(2rem, 4vw, 3.25rem)/1.06 var(--font-display); letter-spacing: -.045em; margin: 8px 0 16px; }
+.event-story-intro p { margin: 0 0 12px; }
+.event-story-date { color: var(--brand-primary-hover); font-weight: 700; }
+.event-story-intro a { color: var(--ink); font-weight: 700; text-underline-offset: 3px; }
+.event-story-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.event-story-tags span { border: 1px solid var(--border-rule); border-radius: var(--radius-pill); padding: 4px 10px; font-size: .8rem; }
+.event-story-intro form { margin-top: 16px; }
+.event-story-nav { display: flex; gap: clamp(12px,3vw,32px); align-items: center; border-block: 1px solid var(--border-rule); margin-top: 12px; }
+.event-story-nav a { display: inline-flex; align-items: center; gap: 4px; min-height: 48px; color: var(--ink-secondary); font-size: .9rem; font-weight: 700; }
+.event-story-nav a:last-child { margin-left: auto; color: var(--brand-primary-hover); }
+.event-story-nav small { color: var(--ink-muted); }
+.event-story-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(250px,320px); gap: clamp(24px,5vw,72px); padding-block: 32px; align-items: start; }
+.event-story-content section { padding-bottom: 28px; margin-bottom: 28px; border-bottom: 1px solid var(--border-rule); }
+.event-story-content p { line-height: 1.7; }
+.event-story [id] { scroll-margin-top: 100px; }
+.event-story h2 { font-size: 1.4rem; margin: 0 0 12px; }
+.event-story-score strong { font: 700 1.6rem var(--font-display); }
+.event-story-tickets { position: sticky; top: 86px; }
+@media (max-width: 720px) {
+    .event-story-hero, .event-story-layout { grid-template-columns: minmax(0,1fr); gap: 20px; }
+    .event-story-tickets { grid-row: 1; position: static; }
+    .event-story-nav { gap: 12px; flex-wrap: wrap; }
+}

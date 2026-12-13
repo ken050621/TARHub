@@ -27,6 +27,7 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/styles/tokens.css">
     <link rel="stylesheet" href="/static/styles/reset.css">
+    <link rel="stylesheet" href="/static/styles/event-detail.css">
     <link rel="stylesheet" href="/static/styles/cover-photo.css">
     <script src="/static/js/cover-photo.js" defer></script>
     <link rel="stylesheet" href="/static/styles/layout.css">
