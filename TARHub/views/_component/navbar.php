@@ -4,9 +4,11 @@
 /** @var callable(): string $csrf */
 /** @var array<string, mixed>|null $authUser */
 /** @var int|null $managedSocietiesCount */
+/** @var int|null $pendingProposalsCount */
 /** @var int|null $unreadCount */
 require_once __DIR__ . '/icons.php';
 $managedCount = (int) ($managedSocietiesCount ?? 0);
+$pendingCount = (int) ($pendingProposalsCount ?? 0);
 $unread = (int) ($unreadCount ?? 0);
 ?>
 <header class="topbar" data-header-mode="app">

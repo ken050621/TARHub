@@ -94,7 +94,8 @@ $isWizardLayout = (bool) ($wizardLayout ?? false);
         <?= $view->renderPartial('_component/navbar', [
             'authUser'              => $authUser,
             'managedSocietiesCount' => (int) ($managedSocietiesCount ?? 0),
-            'unreadCount' => (int) ($unreadCount ?? 0),
+            'pendingProposalsCount' => (int) ($pendingProposalsCount ?? 0),
+            'unreadCount'           => (int) ($unreadCount ?? 0),
         ]) ?>
     <?php endif; ?>
     <div class="sr-only" role="status" aria-atomic="true" data-flash-status></div>
