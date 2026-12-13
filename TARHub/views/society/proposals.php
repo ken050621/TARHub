@@ -181,7 +181,7 @@ $filtered = $statusFilter === 'all' ? $proposals : array_values(array_filter(
     </section>
 </div>
 
-<script>
+<script nonce="<?= $e(\App\Security\CspHeaders::nonce()) ?>">
 (() => {
     const search = document.querySelector('[data-sp-search]');
     const cards = Array.from(document.querySelectorAll('[data-sp-card]'));
