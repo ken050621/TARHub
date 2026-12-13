@@ -145,6 +145,7 @@ $unread = (int) ($unreadCount ?? 0);
 
                         <div class="dropdown-sep"></div>
                         <div class="dropdown-group-label">Societies</div>
+                        <a class="dropdown-item" href="/community"><?= tarhub_icon('users', 'icon icon-sm') ?> My Society Communities</a>
                         <a class="dropdown-item" href="/societies/create"><?= tarhub_icon('plus', 'icon icon-sm') ?> Start a Society</a>
                         <a class="dropdown-item" href="/societies/proposals"><?= tarhub_icon('check', 'icon icon-sm') ?> My Society Proposals</a>
                         <?php if ($managedCount > 0): ?>

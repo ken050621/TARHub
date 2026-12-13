@@ -28,6 +28,18 @@ use App\Service\Discovery\ChatService;
 
 final readonly class CommunityController extends Controller
 {
+    #[Route('GET', '/community', auth: true)]
+    public function index(): null
+    {
+        $user = $this->requireUser();
+        $joined = (new ChatService($this->em, $this->apiClient))->getAccessibleSocieties($user['id']);
+        if ($joined === []) {
+            SessionManager::flash('info', 'Join an approved society to unlock its Society Community, group chat, and expense claims.');
+            return $this->redirect('/societies');
+        }
+        return $this->redirect('/community/' . (int) $joined[0]->getId());
+    }
+
     #[Route('GET', '/community/{societyId}', auth: true)]
     public function show(string $societyId): string
     {
