@@ -189,13 +189,22 @@ foreach ($categoriesByBudget as $cats) {
                             <input name="receipt" type="file" accept="application/pdf,image/jpeg,image/png" class="input" style="max-width:240px;font-size:0.78rem;padding:5px 8px;" required>
                             <button type="submit" class="btn btn-outline btn-sm">Attach Receipt</button>
                         </form>
-                        <?php if ($st === 'amendment_requested'): ?>
-                            <form action="/claims/my/<?= $cid ?>/resubmit" method="POST">
-                                <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
-                                <input type="hidden" name="return_to" value="<?= $e($returnTo) ?>">
-                                <button type="submit" class="btn btn-primary btn-sm">Resubmit Amended Claim</button>
-                            </form>
-                        <?php endif; ?>
+                        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                            <?php if ($st === 'amendment_requested'): ?>
+                                <form action="/claims/my/<?= $cid ?>/resubmit" method="POST">
+                                    <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
+                                    <input type="hidden" name="return_to" value="<?= $e($returnTo) ?>">
+                                    <button type="submit" class="btn btn-primary btn-sm">Resubmit Amended Claim</button>
+                                </form>
+                            <?php endif; ?>
+                            <?php if (in_array($st, ['submitted', 'amendment_requested'], true)): ?>
+                                <form action="/claims/my/<?= $cid ?>/delete" method="POST" data-confirm="Delete this expense claim and its uploaded receipts? This cannot be undone.">
+                                    <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
+                                    <input type="hidden" name="return_to" value="<?= $e($returnTo) ?>">
+                                    <button type="submit" class="btn btn-outline btn-sm" style="color:var(--sem-danger);border-color:oklch(53% 0.2 25 / 0.3);">Delete Claim</button>
+                                </form>
+                            <?php endif; ?>
+                        </div>
                     </div>
                 <?php endif; ?>
             </div>

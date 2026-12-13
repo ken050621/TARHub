@@ -342,6 +342,37 @@ final readonly class SponsorshipClaimService
         return $claim;
     }
 
+    public function deleteClaim(int $claimId, int $userId, string $receiptDir): void
+    {
+        /** @var ExpenseClaim|null $claim */
+        $claim = $this->em->find(ExpenseClaim::class, $claimId);
+        if ($claim === null) {
+            throw WebException::notFound('Expense claim not found.');
+        }
+        if ((int) $claim->getClaimant()->getId() !== $userId) {
+            throw WebException::forbidden('You can only delete your own expense claims.');
+        }
+        if (!in_array($claim->getStatus(), ['submitted', 'amendment_requested'], true)) {
+            throw WebException::conflict('Only submitted or amendment-requested claims can be deleted.');
+        }
+
+        /** @var list<ClaimReceipt> $receipts */
+        $receipts = $this->em->getRepository(ClaimReceipt::class)->findBy(['expenseClaim' => $claim]);
+        $baseDir = rtrim($receiptDir, '/\\') . DIRECTORY_SEPARATOR;
+        foreach ($receipts as $rc) {
+            $path = $baseDir . basename($rc->getStoredFilename());
+            if (is_file($path)) {
+                @unlink($path);
+            }
+            $this->em->remove($rc);
+        }
+        foreach ($this->em->getRepository(ClaimStatusHistory::class)->findBy(['expenseClaim' => $claim]) as $hist) {
+            $this->em->remove($hist);
+        }
+        $this->em->remove($claim);
+        $this->em->flush();
+    }
+
     private function guard(): ClaimWorkflowGuard
     {
         return new ClaimWorkflowGuard($this->em, $this->cipher);

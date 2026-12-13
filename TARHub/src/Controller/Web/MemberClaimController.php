@@ -122,6 +122,20 @@ final readonly class MemberClaimController extends Controller
         return $this->redirect($this->safeReturnUrl());
     }
 
+    #[Route('POST', '/claims/my/{id}/delete', auth: true, csrf: true)]
+    public function delete(string $id): null
+    {
+        $user = $this->requireUser();
+        try {
+            $receiptDir = dirname(__DIR__, 3) . '/storage/receipts';
+            $this->makeService()->deleteClaim((int) $id, $user['id'], $receiptDir);
+            SessionManager::flash('info', 'Expense claim deleted.');
+        } catch (WebException $e) {
+            SessionManager::flash('error', $e->getMessage());
+        }
+        return $this->redirect($this->safeReturnUrl());
+    }
+
     private function safeReturnUrl(): string
     {
         $target = $this->postString('return_to');
