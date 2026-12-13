@@ -6,9 +6,23 @@
 .soc-intro p { display: flex; gap: 8px; align-items: center; margin: 6px 0; color: var(--ink-secondary); }
 .soc-navrow, .soc-actions, .soc-navrow nav { display: flex; align-items: center; gap: 12px; }
 .soc-navrow { justify-content: space-between; flex-wrap: wrap; border-bottom: 1px solid var(--border-rule); margin-bottom: 28px; }
-.soc-navrow nav { max-width: 100%; overflow-x: auto; gap: 18px; }
-.soc-navrow nav a { padding: 14px 1px; color: var(--ink-muted); font-weight: 650; border-bottom: 3px solid transparent; }
-.soc-navrow nav a[aria-current] { color: var(--ink); border-color: var(--brand-primary); }
+.soc-navrow nav { max-width: 100%; overflow-x: auto; gap: 4px; }
+.soc-navrow nav a {
+    display: grid;
+    justify-items: center;
+    gap: 5px;
+    padding: 9px clamp(6px, 1.3vw, 16px);
+    border-radius: 9px 9px 0 0;
+    border-bottom: 3px solid transparent;
+    color: var(--ink-muted);
+    font-size: .875rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+.soc-navrow nav .icon { width: 21px; height: 21px; }
+.soc-navrow nav a:hover { background: var(--bg-subtle); color: var(--ink); }
+.soc-navrow nav a:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: -3px; }
+.soc-navrow nav a[aria-current] { color: var(--ink); background: var(--brand-primary-soft); border-color: var(--brand-primary); font-weight: 750; }
 .soc-actions { flex-wrap: wrap; padding-block: 6px; }
 .soc-overview { display: grid; grid-template-columns: minmax(0,2fr) minmax(210px,1fr); gap: clamp(18px,5vw,64px); }
 .soc-profile h2 { font-size: 1.4rem; margin: 0 0 14px; }

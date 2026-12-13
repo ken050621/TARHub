@@ -10,7 +10,13 @@
 require_once dirname(__DIR__) . '/_component/icons.php';
 $cover = $society->getCoverUrl() ?? tarhub_event_cover($society->getCategory());
 $base = '/societies/' . (int) $society->getId();
-$tabs = ['about' => 'About', 'events' => 'Events', 'members' => 'Members', 'photos' => 'Photos', 'discussions' => 'Discussions'];
+$tabs = [
+    'about' => ['About', 'info'],
+    'events' => ['Events', 'calendar'],
+    'members' => ['Members', 'users'],
+    'photos' => ['Photos', 'photo'],
+    'discussions' => ['Discussions', 'chat'],
+];
 $current = isset($tabs[$section]) ? $section : 'about';
 ?>
 <article class="soc-profile">
@@ -25,8 +31,11 @@ $current = isset($tabs[$section]) ? $section : 'about';
     </header>
     <div class="soc-navrow">
         <nav aria-label="Society sections">
-            <?php foreach ($tabs as $key => $label): ?>
-                <a href="<?= $base ?>?tab=<?= $key ?>" <?= $current === $key ? 'aria-current="page"' : '' ?>><?= $label ?></a>
+            <?php foreach ($tabs as $key => [$label, $icon]): ?>
+                <a href="<?= $base ?>?tab=<?= $key ?>" <?= $current === $key ? 'aria-current="page"' : '' ?>>
+                    <?= tarhub_icon($icon) ?>
+                    <span><?= $label ?></span>
+                </a>
             <?php endforeach; ?>
         </nav>
         <div class="soc-actions"><?php require __DIR__ . '/_membership_action.php'; ?></div>
