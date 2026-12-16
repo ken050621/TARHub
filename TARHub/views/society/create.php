@@ -14,7 +14,7 @@ $initCat = $isEditing ? $editing->getCategory() : 'Academic & Computing';
 $initName = $isEditing ? $editing->getName() : '';
 $initDesc = $isEditing ? $editing->getDescription() : '';
 $initLocation = $editing?->getLocation() ?? \App\Entity\Auth\Society::DEFAULT_LOCATION;
-$photoPreview = $editing?->getCoverUrl() ?? tarhub_event_cover($initCat);
+$photoPreview = $editing?->getCoverUrl() ?? tarhub_society_cover($initCat);
 ?>
 <form action="<?= $e($formAction) ?>" method="POST" enctype="multipart/form-data" class="wizard-stage" data-society-wizard data-editing="<?= $isEditing ? '1' : '0' ?>">
     <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">

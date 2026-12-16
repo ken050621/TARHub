@@ -9,7 +9,7 @@
  */
 require_once __DIR__ . '/icons.php';
 $sid = (int) $society->getId();
-$cover = $society->getCoverUrl() ?? tarhub_event_cover($society->getCategory());
+$cover = $society->getCoverUrl() ?? tarhub_society_cover($society->getCategory());
 $ownerName = $society->getOwner()->getName();
 $ownerInitial = strtoupper(substr(trim($ownerName) ?: 'T', 0, 1));
 $location = trim($society->getLocation() ?: \App\Entity\Auth\Society::DEFAULT_LOCATION);

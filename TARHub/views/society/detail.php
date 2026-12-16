@@ -21,7 +21,7 @@
 require_once dirname(__DIR__) . '/_component/icons.php';
 
 $sid = (int) $society->getId();
-$cover = $society->getCoverUrl() ?? tarhub_event_cover($society->getCategory());
+$cover = $society->getCoverUrl() ?? tarhub_society_cover($society->getCategory());
 $base = '/societies/' . $sid;
 $totalEvents = count($upcomingCards) + count($pastCards);
 $tabs = [

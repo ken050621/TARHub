@@ -7,7 +7,7 @@
  * @var list<string> $categories
  */
 $sid = (int) $society->getId();
-$photoPreview = $society->getCoverUrl() ?? tarhub_event_cover($society->getCategory());
+$photoPreview = $society->getCoverUrl() ?? tarhub_society_cover($society->getCategory());
 $currentLoc = trim($society->getLocation() ?: \App\Entity\Auth\Society::DEFAULT_LOCATION);
 $campuses = [
     'TARUMT, Setapak, Kuala Lumpur' => 'TARUMT Setapak (KL)',

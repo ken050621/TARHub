@@ -54,15 +54,15 @@ if (!function_exists('tarhub_logo')) {
 }
 
 if (!function_exists('tarhub_event_cover')) {
-    function tarhub_event_cover(string $category, string $mode = 'on-campus'): string
+    function tarhub_event_cover(string $category = '', string $mode = 'on-campus'): string
     {
-        if (strtolower($mode) === 'online') {
-            return '/static/images/event_career.jpg';
-        }
-        return match (strtolower($category)) {
-            'music', 'cultural' => '/static/images/event_acoustic.jpg',
-            'career', 'design'  => '/static/images/event_career.jpg',
-            default             => '/static/images/event_hackathon.jpg',
-        };
+        return '/static/images/default_event.png';
+    }
+}
+
+if (!function_exists('tarhub_society_cover')) {
+    function tarhub_society_cover(string $category = ''): string
+    {
+        return '/static/images/default_society.png';
     }
 }
