@@ -6,24 +6,25 @@
 
 @baseUrl = http://localhost:8000
 @apiKey = tarhub-dev-internal-key-change-me
-@timestamp = 2026-12-16 21:15:00
+@tsQuery = 2026-12-17%2000:15:00
+@tsBody = 2026-12-17 00:15:00
 
 ### ============================================================================
 ### MODULE 1 — Accounts, Authentication & Administration (UserApiController)
 ### ============================================================================
 
 ### 1.1 GET User Context (Role, Capabilities, Interests, Societies)
-GET {{baseUrl}}/api/v1/users/3/context?requestID=REQ-M1-001&timeStamp={{timestamp}}
+GET {{baseUrl}}/api/v1/users/3/context?requestID=REQ-M1-001&timeStamp={{tsQuery}}
 Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
 
 ### 1.2 GET Society Membership Check (Used by Module 2 BOLA Guard & Module 5)
-GET {{baseUrl}}/api/v1/societies/1/membership-check?userId=3&requestID=REQ-M1-002&timeStamp={{timestamp}}
+GET {{baseUrl}}/api/v1/societies/1/membership-check?userId=3&requestID=REQ-M1-002&timeStamp={{tsQuery}}
 Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
 
 ### 1.3 GET Society Membership Check — Non-Member (Verify isActiveMember = false)
-GET {{baseUrl}}/api/v1/societies/1/membership-check?userId=4&requestID=REQ-M1-003&timeStamp={{timestamp}}
+GET {{baseUrl}}/api/v1/societies/1/membership-check?userId=4&requestID=REQ-M1-003&timeStamp={{tsQuery}}
 Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
 
@@ -41,7 +42,7 @@ X-TARHUB-API-KEY: {{apiKey}}
 
 {
   "requestID": "REQ-M2-001",
-  "timeStamp": "{{timestamp}}",
+  "timeStamp": "{{tsBody}}",
   "targetType": "USERS",
   "userIds": [1, 3],
   "title": "TARHub System Announcement",
@@ -56,7 +57,7 @@ X-TARHUB-API-KEY: {{apiKey}}
 
 {
   "requestID": "REQ-M2-002",
-  "timeStamp": "{{timestamp}}",
+  "timeStamp": "{{tsBody}}",
   "targetType": "EVENT_ATTENDEES",
   "eventId": 1,
   "title": "Event Check-In Reminder",
@@ -71,7 +72,7 @@ X-TARHUB-API-KEY: {{apiKey}}
 
 {
   "requestID": "REQ-M2-003",
-  "timeStamp": "{{timestamp}}",
+  "timeStamp": "{{tsBody}}",
   "targetType": "SOCIETY_MEMBERS",
   "societyId": 1,
   "title": "New Society Community Update",
@@ -88,12 +89,12 @@ Accept: application/json
 ### ============================================================================
 
 ### 3.1 GET All Published Events (Consumed by Module 2 Discovery & Module 5 Treasury)
-GET {{baseUrl}}/api/v1/events/published?requestID=REQ-M3-001&timeStamp={{timestamp}}
+GET {{baseUrl}}/api/v1/events/published?requestID=REQ-M3-001&timeStamp={{tsQuery}}
 Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
 
 ### 3.2 GET Single Event Policy & Metadata (Consumed by Module 4 Ticketing)
-GET {{baseUrl}}/api/v1/events/1/policy?requestID=REQ-M3-002&timeStamp={{timestamp}}
+GET {{baseUrl}}/api/v1/events/1/policy?requestID=REQ-M3-002&timeStamp={{tsQuery}}
 Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
 
@@ -103,32 +104,32 @@ X-TARHUB-API-KEY: {{apiKey}}
 ### ============================================================================
 
 ### 4.1 GET Event Gross Ticket Revenue (Consumed by Module 5 Reconciliation)
-GET {{baseUrl}}/api/v1/tickets/revenue/1?requestID=REQ-M4-001&timeStamp={{timestamp}}
+GET {{baseUrl}}/api/v1/tickets/revenue/1?requestID=REQ-M4-001&timeStamp={{tsQuery}}
 Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
 
 ### 4.2 GET Society Total Ticket Earnings (Consumed by Module 5 Treasury Overview)
-GET {{baseUrl}}/api/v1/tickets/society-earnings/1?requestID=REQ-M4-002&timeStamp={{timestamp}}
+GET {{baseUrl}}/api/v1/tickets/society-earnings/1?requestID=REQ-M4-002&timeStamp={{tsQuery}}
 Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
 
 ### 4.3 GET Verify Event Attendance (Consumed by Module 2 Verified Reviews)
-GET {{baseUrl}}/api/v1/attendance/verify?userId=3&eventId=1&requestID=REQ-M4-003&timeStamp={{timestamp}}
+GET {{baseUrl}}/api/v1/attendance/verify?userId=3&eventId=1&requestID=REQ-M4-003&timeStamp={{tsQuery}}
 Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
 
 ### 4.4 GET User Event Participation History (Consumed by Module 1 User Profile)
-GET {{baseUrl}}/api/v1/users/3/event-history?requestID=REQ-M4-004&timeStamp={{timestamp}}
+GET {{baseUrl}}/api/v1/users/3/event-history?requestID=REQ-M4-004&timeStamp={{tsQuery}}
 Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
 
 ### 4.5 GET Confirmed Event Attendees List (Consumed by Module 2 Notification Dispatch)
-GET {{baseUrl}}/api/v1/events/1/attendees?requestID=REQ-M4-005&timeStamp={{timestamp}}
+GET {{baseUrl}}/api/v1/events/1/attendees?requestID=REQ-M4-005&timeStamp={{tsQuery}}
 Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
 
 ### 4.6 GET Event Promo Codes Summary
-GET {{baseUrl}}/api/v1/events/1/promos?requestID=REQ-M4-006&timeStamp={{timestamp}}
+GET {{baseUrl}}/api/v1/events/1/promos?requestID=REQ-M4-006&timeStamp={{tsQuery}}
 Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
 
@@ -145,7 +146,7 @@ X-TARHUB-API-KEY: {{apiKey}}
 
 {
   "requestID": "REQ-M5-001",
-  "timeStamp": "{{timestamp}}",
+  "timeStamp": "{{tsBody}}",
   "request_id": "CLR-DEMO-20261216-001",
   "external_society_id": 1,
   "external_event_id": 1,
@@ -160,7 +161,7 @@ X-TARHUB-API-KEY: {{apiKey}}
 
 {
   "requestID": "REQ-M5-002",
-  "timeStamp": "{{timestamp}}",
+  "timeStamp": "{{tsBody}}",
   "request_id": "CLR-DEMO-20261216-OVER",
   "external_society_id": 1,
   "external_event_id": 1,
@@ -168,7 +169,7 @@ X-TARHUB-API-KEY: {{apiKey}}
 }
 
 ### 5.3 GET Financial Clearance Audit Logs (Latest 50 Records)
-GET {{baseUrl}}/api/v1/clearance-logs?requestID=REQ-M5-003&timeStamp={{timestamp}}
+GET {{baseUrl}}/api/v1/clearance-logs?requestID=REQ-M5-003&timeStamp={{tsQuery}}
 Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
 
@@ -180,7 +181,7 @@ X-TARHUB-API-KEY: {{apiKey}}
 
 {
   "requestID": "REQ-M5-004",
-  "timeStamp": "{{timestamp}}"
+  "timeStamp": "{{tsBody}}"
 }
 
 
@@ -221,7 +222,7 @@ X-TARHUB-API-KEY: {{apiKey}}
 
 {
   "requestID": "REQ-NEG-003",
-  "timeStamp": "{{timestamp}}",
+  "timeStamp": "{{tsBody}}",
   "targetType": "INVALID_TARGET",
   "title": "Test",
   "message": "Should fail validation"
@@ -235,7 +236,7 @@ X-TARHUB-API-KEY: {{apiKey}}
 
 {
   "requestID": "REQ-NEG-004",
-  "timeStamp": "{{timestamp}}",
+  "timeStamp": "{{tsBody}}",
   "request_id": "CLR-NEG-004",
   "external_society_id": 1,
   "requested_amount": "-50.00"

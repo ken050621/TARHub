@@ -1,136 +1,243 @@
-@baseUrl = http://127.0.0.1:8000
+### ============================================================================
+### TARHub — Complete Web Services Test Suite (VS Code REST Client / IntelliJ)
+### Covers ALL 14 IFA-Compliant REST APIs (Modules 1–5) + Public/Webhook Endpoints
+### + IFA & Security Guard Negative Test Cases
+### ============================================================================
+
+@baseUrl = http://localhost:8000
 @apiKey = tarhub-dev-internal-key-change-me
-@ts = 2026-12-09%2023:30:00
-@tsRaw = 2026-12-09 23:30:00
+@tsQuery = 2026-12-17%2000:15:00
+@tsBody = 2026-12-17 00:15:00
 
-### MODULE 1 — Account & Society Context APIs
+### ============================================================================
+### MODULE 1 — Accounts, Authentication & Administration (UserApiController)
+### ============================================================================
 
-# Get user role, capabilities, interest tags, and managed societies
-GET {{baseUrl}}/api/v1/users/1/context?requestID=M1-CTX-001&timeStamp={{ts}}
+### 1.1 GET User Context (Role, Capabilities, Interests, Societies)
+GET {{baseUrl}}/api/v1/users/3/context?requestID=REQ-M1-001&timeStamp={{tsQuery}}
+Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
 
-# Check if a user is an active member, co-organizer, or owner of a society
-GET {{baseUrl}}/api/v1/societies/1/membership-check?userId=2&requestID=M1-MEM-001&timeStamp={{ts}}
+### 1.2 GET Society Membership Check (Used by Module 2 BOLA Guard & Module 5)
+GET {{baseUrl}}/api/v1/societies/1/membership-check?userId=3&requestID=REQ-M1-002&timeStamp={{tsQuery}}
+Accept: application/json
+X-TARHUB-API-KEY: {{apiKey}}
+
+### 1.3 GET Society Membership Check — Non-Member (Verify isActiveMember = false)
+GET {{baseUrl}}/api/v1/societies/1/membership-check?userId=4&requestID=REQ-M1-003&timeStamp={{tsQuery}}
+Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
 
 
-### MODULE 2 — Discovery & Notification Dispatch API
+### ============================================================================
+### MODULE 2 — Discovery, Community & Notifications (PIC: Moo Tai Seng)
+### (NotificationApiController & LocationSuggestController)
+### ============================================================================
 
-# Dispatch notifications to specific users via Observer pattern
+### 2.1 POST Dispatch Notifications — Target: Specific USERS (Observer Pattern)
 POST {{baseUrl}}/api/v1/notifications/dispatch
-X-TARHUB-API-KEY: {{apiKey}}
 Content-Type: application/json
+Accept: application/json
+X-TARHUB-API-KEY: {{apiKey}}
 
 {
-  "requestID": "M2-NOTIF-001",
-  "timeStamp": "{{tsRaw}}",
+  "requestID": "REQ-M2-001",
+  "timeStamp": "{{tsBody}}",
   "targetType": "USERS",
-  "userIds": [1, 2],
-  "title": "API Smoke Test Notification",
-  "message": "Dispatched from test.http via Module 2 Observer API."
+  "userIds": [1, 3],
+  "title": "TARHub System Announcement",
+  "message": "Your society notification preferences are active across in-app and email outbox channels."
 }
 
-# Dispatch notifications to all active members of a society
+### 2.2 POST Dispatch Notifications — Target: EVENT_ATTENDEES (Consumes Module 4 API)
 POST {{baseUrl}}/api/v1/notifications/dispatch
-X-TARHUB-API-KEY: {{apiKey}}
 Content-Type: application/json
+Accept: application/json
+X-TARHUB-API-KEY: {{apiKey}}
 
 {
-  "requestID": "M2-NOTIF-002",
-  "timeStamp": "{{tsRaw}}",
+  "requestID": "REQ-M2-002",
+  "timeStamp": "{{tsBody}}",
+  "targetType": "EVENT_ATTENDEES",
+  "eventId": 1,
+  "title": "Event Check-In Reminder",
+  "message": "Doors open 30 minutes before start time. Please bring your signed QR pass."
+}
+
+### 2.3 POST Dispatch Notifications — Target: SOCIETY_MEMBERS
+POST {{baseUrl}}/api/v1/notifications/dispatch
+Content-Type: application/json
+Accept: application/json
+X-TARHUB-API-KEY: {{apiKey}}
+
+{
+  "requestID": "REQ-M2-003",
+  "timeStamp": "{{tsBody}}",
   "targetType": "SOCIETY_MEMBERS",
   "societyId": 1,
-  "title": "Society Announcement",
-  "message": "Reminder: Weekly club meetup starts at 7 PM."
+  "title": "New Society Community Update",
+  "message": "A new announcement has been posted in your Society Community hub."
 }
 
-### MODULE 3 — Event Proposal & Policy APIs
+### 2.4 GET Location Suggestions (Public JSON — Local Venues + External Geoapify API)
+GET {{baseUrl}}/locations/suggest?q=Kuala+Lumpur
+Accept: application/json
 
-# List all published campus events
-GET {{baseUrl}}/api/v1/events/published?requestID=M3-PUB-001&timeStamp={{ts}}
+
+### ============================================================================
+### MODULE 3 — Society Proposal, Society & Event Management (EventApiController)
+### ============================================================================
+
+### 3.1 GET All Published Events (Consumed by Module 2 Discovery & Module 5 Treasury)
+GET {{baseUrl}}/api/v1/events/published?requestID=REQ-M3-001&timeStamp={{tsQuery}}
+Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
 
-# Get access policy, pricing, venue, and budget details for one event
-GET {{baseUrl}}/api/v1/events/1/policy?requestID=M3-POL-001&timeStamp={{ts}}
+### 3.2 GET Single Event Policy & Metadata (Consumed by Module 4 Ticketing)
+GET {{baseUrl}}/api/v1/events/1/policy?requestID=REQ-M3-002&timeStamp={{tsQuery}}
+Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
 
-### MODULE 4 — Ticketing, Earnings & Attendance APIs
 
-# Calculate gross ticket revenue and paid count for a single event
-GET {{baseUrl}}/api/v1/tickets/revenue/1?requestID=M4-REV-001&timeStamp={{ts}}
+### ============================================================================
+### MODULE 4 — Ticketing & Attendance (TicketingApiController & PaymentController)
+### ============================================================================
+
+### 4.1 GET Event Gross Ticket Revenue (Consumed by Module 5 Reconciliation)
+GET {{baseUrl}}/api/v1/tickets/revenue/1?requestID=REQ-M4-001&timeStamp={{tsQuery}}
+Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
 
-# Aggregate total paid ticket earnings across all events of a society
-GET {{baseUrl}}/api/v1/tickets/society-earnings/1?requestID=M4-EARN-001&timeStamp={{ts}}
+### 4.2 GET Society Total Ticket Earnings (Consumed by Module 5 Treasury Overview)
+GET {{baseUrl}}/api/v1/tickets/society-earnings/1?requestID=REQ-M4-002&timeStamp={{tsQuery}}
+Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
 
-# Verify whether a user checked in at an event (gates verified reviews)
-GET {{baseUrl}}/api/v1/attendance/verify?userId=2&eventId=1&requestID=M4-ATT-001&timeStamp={{ts}}
+### 4.3 GET Verify Event Attendance (Consumed by Module 2 Verified Reviews)
+GET {{baseUrl}}/api/v1/attendance/verify?userId=3&eventId=1&requestID=REQ-M4-003&timeStamp={{tsQuery}}
+Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
 
-# Get a user's verified event check-in participation history
-GET {{baseUrl}}/api/v1/users/2/event-history?requestID=M4-HIST-001&timeStamp={{ts}}
+### 4.4 GET User Event Participation History (Consumed by Module 1 User Profile)
+GET {{baseUrl}}/api/v1/users/3/event-history?requestID=REQ-M4-004&timeStamp={{tsQuery}}
+Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
 
-# List confirmed attendee user IDs for an event
-GET {{baseUrl}}/api/v1/events/1/attendees?requestID=M4-LIST-001&timeStamp={{ts}}
+### 4.5 GET Confirmed Event Attendees List (Consumed by Module 2 Notification Dispatch)
+GET {{baseUrl}}/api/v1/events/1/attendees?requestID=REQ-M4-005&timeStamp={{tsQuery}}
+Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
 
-# List promo codes and effective pricing summary for an event
-GET {{baseUrl}}/api/v1/events/1/promos?requestID=M4-PROMO-001&timeStamp={{ts}}
+### 4.6 GET Event Promo Codes Summary
+GET {{baseUrl}}/api/v1/events/1/promos?requestID=REQ-M4-006&timeStamp={{tsQuery}}
+Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
 
-### MODULE 5 — Treasury & Financial Clearance APIs
 
-# Request idempotent financial clearance before publishing an event (1st call: replay=false)
+### ============================================================================
+### MODULE 5 — Treasury & Claims (TreasuryApiController)
+### ============================================================================
+
+### 5.1 POST Financial Clearance Check — Approved (Idempotent via request_id)
 POST {{baseUrl}}/api/v1/financial-clearance
-X-TARHUB-API-KEY: {{apiKey}}
 Content-Type: application/json
+Accept: application/json
+X-TARHUB-API-KEY: {{apiKey}}
 
 {
-  "requestID": "M5-CLR-TEST-001",
-  "timeStamp": "{{tsRaw}}",
-  "request_id": "M5-CLR-TEST-001",
+  "requestID": "REQ-M5-001",
+  "timeStamp": "{{tsBody}}",
+  "request_id": "CLR-DEMO-20261216-001",
   "external_society_id": 1,
   "external_event_id": 1,
-  "requested_amount": "50.00"
+  "requested_amount": "150.00"
 }
 
-# Replay same request_id to verify idempotency (2nd call: replay=true)
+### 5.2 POST Financial Clearance Check — Insufficient Funds (status = "F")
 POST {{baseUrl}}/api/v1/financial-clearance
-X-TARHUB-API-KEY: {{apiKey}}
 Content-Type: application/json
+Accept: application/json
+X-TARHUB-API-KEY: {{apiKey}}
 
 {
-  "requestID": "M5-CLR-TEST-001",
-  "timeStamp": "{{tsRaw}}",
-  "request_id": "M5-CLR-TEST-001",
+  "requestID": "REQ-M5-002",
+  "timeStamp": "{{tsBody}}",
+  "request_id": "CLR-DEMO-20261216-OVER",
   "external_society_id": 1,
   "external_event_id": 1,
-  "requested_amount": "50.00"
+  "requested_amount": "999999.00"
 }
 
-###
-
-# Retrieve recent financial clearance audit logs
-GET {{baseUrl}}/api/v1/clearance-logs?requestID=M5-LOGS-001&timeStamp={{ts}}
+### 5.3 GET Financial Clearance Audit Logs (Latest 50 Records)
+GET {{baseUrl}}/api/v1/clearance-logs?requestID=REQ-M5-003&timeStamp={{tsQuery}}
+Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
 
-# Unknown event cannot release a budget (expected: failure)
-POST {{baseUrl}}/api/v1/treasury/events/999/release-budget
-X-TARHUB-API-KEY: {{apiKey}}
+### 5.4 POST Release Uncommitted Event Budget (Cancelled Event #9 — Expect HTTP 200)
+POST {{baseUrl}}/api/v1/treasury/events/9/release-budget
 Content-Type: application/json
+Accept: application/json
+X-TARHUB-API-KEY: {{apiKey}}
 
 {
-  "requestID": "M5-REL-001",
-  "timeStamp": "{{tsRaw}}"
+  "requestID": "REQ-M5-004",
+  "timeStamp": "{{tsBody}}"
 }
 
-### SECURITY & IFA COMPLIANCE NEGATIVE CHECKS
 
-# Reject request with missing API key (expected: 401)
-GET {{baseUrl}}/api/v1/events/published?requestID=SEC-001&timeStamp={{ts}}
+### ============================================================================
+### NEGATIVE & SECURITY GUARD TESTS (IFA Compliance, Auth & Webhook Signature)
+### ============================================================================
 
-# Reject request missing IFA requestID/timeStamp (expected: 400)
+### N0. Unsigned Stripe Webhook Signature Rejection (Expect HTTP 400 / 503)
+POST {{baseUrl}}/payments/stripe/webhook
+Content-Type: application/json
+Stripe-Signature: t=1700000000,v1=invalid_signature
+
+{
+  "id": "evt_test_tarhub_webhook_001",
+  "type": "checkout.session.completed",
+  "data": {
+    "object": {
+      "id": "cs_test_example_session"
+    }
+  }
+}
+
+### N1. Missing / Invalid X-TARHUB-API-KEY (Expect HTTP 401 Unauthorized)
+GET {{baseUrl}}/api/v1/events/published?requestID=REQ-NEG-001
+Accept: application/json
+X-TARHUB-API-KEY: invalid-key
+
+### N2. Missing IFA requestID & timeStamp (Expect HTTP 400 Bad Request)
 GET {{baseUrl}}/api/v1/events/published
+Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
+
+### N3. Invalid targetType on Module 2 Notification Dispatch (Expect status = "F")
+POST {{baseUrl}}/api/v1/notifications/dispatch
+Content-Type: application/json
+Accept: application/json
+X-TARHUB-API-KEY: {{apiKey}}
+
+{
+  "requestID": "REQ-NEG-003",
+  "timeStamp": "{{tsBody}}",
+  "targetType": "INVALID_TARGET",
+  "title": "Test",
+  "message": "Should fail validation"
+}
+
+### N4. Invalid requested_amount on Module 5 Financial Clearance (Expect HTTP 422)
+POST {{baseUrl}}/api/v1/financial-clearance
+Content-Type: application/json
+Accept: application/json
+X-TARHUB-API-KEY: {{apiKey}}
+
+{
+  "requestID": "REQ-NEG-004",
+  "timeStamp": "{{tsBody}}",
+  "request_id": "CLR-NEG-004",
+  "external_society_id": 1,
+  "requested_amount": "-50.00"
+}
