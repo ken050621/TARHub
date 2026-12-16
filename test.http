@@ -132,21 +132,6 @@ GET {{baseUrl}}/api/v1/events/1/promos?requestID=REQ-M4-006&timeStamp={{timestam
 Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
 
-### 4.7 POST Stripe Payment Webhook Receiver (Expects valid Stripe-Signature in live/test mode)
-POST {{baseUrl}}/payments/stripe/webhook
-Content-Type: application/json
-Stripe-Signature: t=1700000000,v1=sample_signature_placeholder
-
-{
-  "id": "evt_test_tarhub_webhook_001",
-  "type": "checkout.session.completed",
-  "data": {
-    "object": {
-      "id": "cs_test_example_session"
-    }
-  }
-}
-
 
 ### ============================================================================
 ### MODULE 5 — Treasury & Claims (TreasuryApiController)
@@ -187,8 +172,8 @@ GET {{baseUrl}}/api/v1/clearance-logs?requestID=REQ-M5-003&timeStamp={{timestamp
 Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
 
-### 5.4 POST Release Uncommitted Event Budget (Called by Module 3 on Event Cancel)
-POST {{baseUrl}}/api/v1/treasury/events/999/release-budget
+### 5.4 POST Release Uncommitted Event Budget (Cancelled Event #9 — Expect HTTP 200)
+POST {{baseUrl}}/api/v1/treasury/events/9/release-budget
 Content-Type: application/json
 Accept: application/json
 X-TARHUB-API-KEY: {{apiKey}}
@@ -200,8 +185,23 @@ X-TARHUB-API-KEY: {{apiKey}}
 
 
 ### ============================================================================
-### NEGATIVE & SECURITY GUARD TESTS (IFA Compliance & Auth Verification)
+### NEGATIVE & SECURITY GUARD TESTS (IFA Compliance, Auth & Webhook Signature)
 ### ============================================================================
+
+### N0. Unsigned Stripe Webhook Signature Rejection (Expect HTTP 400 / 503)
+POST {{baseUrl}}/payments/stripe/webhook
+Content-Type: application/json
+Stripe-Signature: t=1700000000,v1=invalid_signature
+
+{
+  "id": "evt_test_tarhub_webhook_001",
+  "type": "checkout.session.completed",
+  "data": {
+    "object": {
+      "id": "cs_test_example_session"
+    }
+  }
+}
 
 ### N1. Missing / Invalid X-TARHUB-API-KEY (Expect HTTP 401 Unauthorized)
 GET {{baseUrl}}/api/v1/events/published?requestID=REQ-NEG-001
