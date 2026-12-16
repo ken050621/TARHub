@@ -136,4 +136,12 @@ echo $view->renderPartial('_component/directory_rail', [
             <?= $view->renderPartial('_component/event_card', ['ev' => $ev, 'isSaved' => in_array((int) $ev['id'], $savedIdSet, true), 'canSave' => $isLoggedIn]) ?>
         <?php endforeach; ?>
     </div>
+    <?= $view->renderPartial('_component/pagination', [
+        'page'       => $page ?? 1,
+        'totalPages' => $totalPages ?? 1,
+        'totalItems' => $totalItems ?? count($events),
+        'perPage'    => $perPage ?? 12,
+        'itemLabel'  => 'events',
+        'pageUrl'    => static fn (int $p): string => $buildUrl(['page' => $p > 1 ? (string) $p : '']),
+    ]) ?>
 <?php endif; ?>

@@ -229,6 +229,43 @@ const tarhubBindPage = () => {
         syncArrows();
     });
 
+    document.querySelectorAll('[data-card-slider-wrap]').forEach((wrap) => {
+        if (wrap.dataset.bound) return;
+        wrap.dataset.bound = '1';
+        const track = wrap.querySelector('[data-card-slider]');
+        const prev = wrap.querySelector('[data-slider-prev]');
+        const next = wrap.querySelector('[data-slider-next]');
+        if (!track) return;
+        const step = () => Math.max(300, Math.round(track.clientWidth * 0.85));
+        const sync = () => {
+            if (prev) prev.hidden = track.scrollLeft <= 10;
+            if (next) next.hidden = track.scrollLeft + track.clientWidth >= track.scrollWidth - 10;
+        };
+        prev?.addEventListener('click', () => track.scrollBy({ left: -step(), behavior: 'smooth' }));
+        next?.addEventListener('click', () => track.scrollBy({ left: step(), behavior: 'smooth' }));
+        track.addEventListener('scroll', sync, { passive: true });
+        window.addEventListener('resize', sync, { passive: true });
+        sync();
+    });
+
+    document.querySelectorAll('[data-comm-sidebar]').forEach((box) => {
+        const input = box.querySelector('[data-comm-filter]');
+        if (!input || input.dataset.bound) return;
+        input.dataset.bound = '1';
+        const items = Array.from(box.querySelectorAll('[data-comm-item]'));
+        const empty = box.querySelector('[data-comm-empty]');
+        input.addEventListener('input', () => {
+            const term = input.value.trim().toLowerCase();
+            let shown = 0;
+            items.forEach((el) => {
+                const ok = term === '' || (el.dataset.commName || '').includes(term);
+                el.hidden = !ok;
+                if (ok) shown += 1;
+            });
+            if (empty) empty.hidden = shown > 0;
+        });
+    });
+
     // Society Creation Wizard is initialized by wizard.js
     if (typeof window.tarhubBindWizard === 'function') {
         window.tarhubBindWizard();

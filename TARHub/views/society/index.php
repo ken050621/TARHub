@@ -43,4 +43,20 @@ echo $view->renderPartial('_component/directory_rail', [
             ]) ?>
         <?php endforeach; ?>
     </div>
+    <?= $view->renderPartial('_component/pagination', [
+        'page'       => $page ?? 1,
+        'totalPages' => $totalPages ?? 1,
+        'totalItems' => $totalItems ?? count($societies),
+        'perPage'    => $perPage ?? 12,
+        'itemLabel'  => 'societies',
+        'pageUrl'    => static function (int $p) use ($q, $location, $category): string {
+            $params = array_filter([
+                'q'        => $q,
+                'location' => $location,
+                'category' => $category,
+                'page'     => $p > 1 ? (string) $p : '',
+            ], static fn (string $v): bool => $v !== '');
+            return '/societies' . ($params !== [] ? '?' . http_build_query($params) : '');
+        },
+    ]) ?>
 <?php endif; ?>

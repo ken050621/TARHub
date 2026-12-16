@@ -44,24 +44,26 @@ $activeList = match ($tab) {
                     <p class="muted" style="font-size:0.82rem;margin:6px 0 10px;text-align:center;">Your schedule is open.</p>
                     <a href="/events" class="portal-rail-cta subtle" style="margin-top:0;">Find events</a>
                 <?php else: ?>
-                    <?php foreach (array_slice($activeList, 0, 4) as $ev): ?>
-                        <a href="/events/<?= (int) $ev->getId() ?>" class="home-comm-item" style="padding:7px 8px;">
-                            <div class="home-comm-info">
-                                <span class="home-comm-name" style="font-size:0.83rem;"><?= $e($ev->getTitle()) ?></span>
-                                <span class="home-comm-sub mono" style="font-size:0.72rem;"><?= $e($ev->getStartTime()->format('D, d M · H:i')) ?></span>
-                            </div>
-                        </a>
-                    <?php endforeach; ?>
-                    <?php if ($tab === 'saved'): ?>
-                        <?php foreach (array_slice($savedSocs, 0, 4) as $ss): ?>
-                            <a href="/societies/<?= (int) $ss->getId() ?>" class="home-comm-item" style="padding:7px 8px;">
+                    <div class="home-schedule-scroll">
+                        <?php foreach (array_slice($activeList, 0, 10) as $ev): ?>
+                            <a href="/events/<?= (int) $ev->getId() ?>" class="home-comm-item" style="padding:7px 8px;">
                                 <div class="home-comm-info">
-                                    <span class="home-comm-name" style="font-size:0.83rem;"><?= $e($ss->getName()) ?></span>
-                                    <span class="home-comm-sub" style="font-size:0.72rem;">Society · <?= $e($ss->getCategory()) ?></span>
+                                    <span class="home-comm-name" style="font-size:0.83rem;"><?= $e($ev->getTitle()) ?></span>
+                                    <span class="home-comm-sub mono" style="font-size:0.72rem;"><?= $e($ev->getStartTime()->format('D, d M · H:i')) ?></span>
                                 </div>
                             </a>
                         <?php endforeach; ?>
-                    <?php endif; ?>
+                        <?php if ($tab === 'saved'): ?>
+                            <?php foreach (array_slice($savedSocs, 0, 10) as $ss): ?>
+                                <a href="/societies/<?= (int) $ss->getId() ?>" class="home-comm-item" style="padding:7px 8px;">
+                                    <div class="home-comm-info">
+                                        <span class="home-comm-name" style="font-size:0.83rem;"><?= $e($ss->getName()) ?></span>
+                                        <span class="home-comm-sub" style="font-size:0.72rem;">Society · <?= $e($ss->getCategory()) ?></span>
+                                    </div>
+                                </a>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </div>
                 <?php endif; ?>
             </div>
 
@@ -81,20 +83,31 @@ $activeList = match ($tab) {
                 static fn (\App\Entity\Auth\SocietyMembership $m): bool => $m->getStatus() === 'pending'
             ));
             ?>
-            <div class="portal-rail-section" style="padding:14px;">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                    <div class="portal-nav-label" style="padding:0;">Society Communities (<?= count($activeCommunities) ?>)</div>
+            <div class="portal-rail-section" style="padding:14px;" data-comm-sidebar>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;">
+                    <div style="display:inline-flex;align-items:center;gap:6px;">
+                        <div class="portal-nav-label" style="padding:0;">Society Communities</div>
+                        <span class="home-comm-count-pill mono"><?= count($activeCommunities) ?></span>
+                    </div>
                     <a href="/societies" style="font-size:0.76rem;font-weight:700;color:var(--brand-accent);">Explore</a>
                 </div>
                 <?php if ($activeCommunities === [] && $pendingCommunities === []): ?>
                     <p class="muted" style="font-size:0.82rem;margin:4px 0 0;">Join a society to unlock its group chat, events, and claims.</p>
                 <?php else: ?>
-                    <div class="home-comm-list">
+                    <?php if (count($activeCommunities) > 4): ?>
+                        <div class="home-comm-search-wrap">
+                            <span class="home-comm-search-icon" aria-hidden="true">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                            </span>
+                            <input type="search" class="home-comm-search" placeholder="Filter my communities..." aria-label="Filter joined communities" data-comm-filter>
+                        </div>
+                    <?php endif; ?>
+                    <div class="home-comm-list home-comm-scroll" data-comm-list>
                         <?php foreach ($activeCommunities as $m):
                             $soc = $m->getSociety();
                             $roleLbl = $m->isOwner() ? 'Owner' : ($m->getMemberRole() === 'co_organizer' ? 'Co-Org' : 'Member');
                         ?>
-                            <a href="/community/<?= (int) $soc->getId() ?>" class="home-comm-item">
+                            <a href="/community/<?= (int) $soc->getId() ?>" class="home-comm-item" data-comm-item data-comm-name="<?= $e(strtolower($soc->getName() . ' ' . $soc->getCategory())) ?>">
                                 <span class="home-comm-avatar"><?= $e(strtoupper(substr($soc->getName(), 0, 1))) ?></span>
                                 <span class="home-comm-info">
                                     <span class="home-comm-name"><?= $e($soc->getName()) ?></span>
@@ -103,6 +116,7 @@ $activeList = match ($tab) {
                                 <span class="home-comm-arrow" aria-hidden="true">›</span>
                             </a>
                         <?php endforeach; ?>
+                        <p class="home-comm-empty" data-comm-empty hidden>No matching communities.</p>
                     </div>
                     <?php if ($pendingCommunities !== []): ?>
                         <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border-subtle);">
@@ -124,7 +138,7 @@ $activeList = match ($tab) {
         </div>
     </aside>
 
-    <div style="display:flex;flex-direction:column;gap:28px;">
+    <div style="display:flex;flex-direction:column;gap:28px;min-width:0;">
         <?php if ($pendingDrafts !== []):
             $draftCount = count(array_filter($pendingDrafts, static fn ($d): bool => $d->getStatus() === 'draft'));
             $reviewCount = count($pendingDrafts) - $draftCount;
@@ -155,22 +169,35 @@ $activeList = match ($tab) {
             </div>
         <?php endif; ?>
 
-        <section>
+        <section style="min-width:0;">
             <div class="page-header" style="margin-bottom:14px;">
                 <h2 style="margin:0;">For you</h2>
                 <a href="/events" style="font-weight:600;font-size:0.9rem;">Browse all →</a>
             </div>
-            <div class="grid-3">
-                <?php $savedIdSet = $savedIds ?? []; ?>
-                <?php foreach (array_slice($forYou, 0, 3) as $ev): ?>
-                    <?= $view->renderPartial('_component/event_card', ['ev' => $ev, 'isSaved' => in_array((int) $ev['id'], $savedIdSet, true), 'canSave' => true]) ?>
-                <?php endforeach; ?>
+            <div class="card-slider-wrap" data-card-slider-wrap>
+                <button type="button" class="card-slider-nav prev" aria-label="Slide recommended events left" data-slider-prev hidden>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                </button>
+                <div class="card-slider-track" data-card-slider>
+                    <?php $savedIdSet = $savedIds ?? []; ?>
+                    <?php foreach (array_slice($forYou, 0, 15) as $ev): ?>
+                        <div class="card-slider-item">
+                            <?= $view->renderPartial('_component/event_card', ['ev' => $ev, 'isSaved' => in_array((int) $ev['id'], $savedIdSet, true), 'canSave' => true]) ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+                <button type="button" class="card-slider-nav next" aria-label="Slide recommended events right" data-slider-next>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
             </div>
         </section>
 
-        <section>
+        <section style="min-width:0;">
             <div class="page-header" style="margin-bottom:14px;">
                 <h2 style="margin:0;">From your societies</h2>
+                <?php if ($fromSocieties !== []): ?>
+                    <a href="/events?scope=my_societies" style="font-weight:600;font-size:0.9rem;">See all →</a>
+                <?php endif; ?>
             </div>
             <?php if ($fromSocieties === []): ?>
                 <div class="card" style="text-align:center;padding:38px 24px;">
@@ -180,10 +207,20 @@ $activeList = match ($tab) {
                     <a href="/events" class="btn btn-dark btn-sm btn-pill">Discover events</a>
                 </div>
             <?php else: ?>
-                <div class="grid-3">
-                    <?php foreach ($fromSocieties as $ev): ?>
-                        <?= $view->renderPartial('_component/event_card', ['ev' => $ev, 'isSaved' => in_array((int) $ev['id'], $savedIdSet, true), 'canSave' => true]) ?>
-                    <?php endforeach; ?>
+                <div class="card-slider-wrap" data-card-slider-wrap>
+                    <button type="button" class="card-slider-nav prev" aria-label="Slide society events left" data-slider-prev hidden>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                    </button>
+                    <div class="card-slider-track" data-card-slider>
+                        <?php foreach (array_slice($fromSocieties, 0, 15) as $ev): ?>
+                            <div class="card-slider-item">
+                                <?= $view->renderPartial('_component/event_card', ['ev' => $ev, 'isSaved' => in_array((int) $ev['id'], $savedIdSet, true), 'canSave' => true]) ?>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                    <button type="button" class="card-slider-nav next" aria-label="Slide society events right" data-slider-next>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                    </button>
                 </div>
             <?php endif; ?>
         </section>

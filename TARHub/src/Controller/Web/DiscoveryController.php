@@ -147,9 +147,19 @@ final readonly class DiscoveryController extends Controller
             $savedIds = array_map(static fn (Bookmark $b): int => (int) $b->getEvent()->getId(), $userBookmarks);
         }
 
+        $perPage = 12;
+        $totalItems = count($events);
+        $totalPages = max(1, (int) ceil($totalItems / $perPage));
+        $page = max(1, min($totalPages, $this->queryInt('page', 1)));
+        $pagedEvents = array_slice($events, ($page - 1) * $perPage, $perPage);
+
         return $this->render('discovery/events', [
             'pageTitle'      => 'Discover Campus Events — TARHub',
-            'events'         => $events,
+            'events'         => $pagedEvents,
+            'page'           => $page,
+            'totalPages'     => $totalPages,
+            'totalItems'     => $totalItems,
+            'perPage'        => $perPage,
             'savedIds'       => $savedIds,
             'categories'     => $this->em->getRepository(Category::class)->findBy([], ['name' => 'ASC']),
             'activeCategory' => $category,

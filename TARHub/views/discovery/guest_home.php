@@ -40,10 +40,18 @@ require_once dirname(__DIR__) . '/_component/illustrations.php';
             See all events <?= tarhub_icon('arrow-right', 'icon icon-sm') ?>
         </a>
     </div>
-    <div class="grid-3">
-        <?php foreach (array_slice($inPerson, 0, 6) as $ev): ?>
-            <?= $view->renderPartial('_component/event_card', ['ev' => $ev]) ?>
-        <?php endforeach; ?>
+    <div class="card-slider-wrap" data-card-slider-wrap>
+        <button type="button" class="card-slider-nav prev" aria-label="Scroll events left" data-slider-prev hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <div class="card-slider-track" data-card-slider>
+            <?php foreach (array_slice($inPerson, 0, 15) as $ev): ?>
+                <div class="card-slider-item"><?= $view->renderPartial('_component/event_card', ['ev' => $ev]) ?></div>
+            <?php endforeach; ?>
+        </div>
+        <button type="button" class="card-slider-nav next" aria-label="Scroll events right" data-slider-next>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
     </div>
 </section>
 
@@ -58,10 +66,18 @@ require_once dirname(__DIR__) . '/_component/illustrations.php';
             See all online <?= tarhub_icon('arrow-right', 'icon icon-sm') ?>
         </a>
     </div>
-    <div class="grid-3">
-        <?php foreach (array_slice($online, 0, 3) as $ev): ?>
-            <?= $view->renderPartial('_component/event_card', ['ev' => $ev]) ?>
-        <?php endforeach; ?>
+    <div class="card-slider-wrap" data-card-slider-wrap>
+        <button type="button" class="card-slider-nav prev" aria-label="Scroll online events left" data-slider-prev hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <div class="card-slider-track" data-card-slider>
+            <?php foreach (array_slice($online, 0, 12) as $ev): ?>
+                <div class="card-slider-item"><?= $view->renderPartial('_component/event_card', ['ev' => $ev]) ?></div>
+            <?php endforeach; ?>
+        </div>
+        <button type="button" class="card-slider-nav next" aria-label="Scroll online events right" data-slider-next>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
     </div>
 </section>
 <?php endif; ?>
