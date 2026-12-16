@@ -37,8 +37,8 @@ final readonly class ProposalController extends Controller
         $editId = $this->queryInt('edit');
         if ($editId > 0) {
             $editingEvent = $eventRepo->findOneBy(['id' => $editId, 'society' => $society]);
-            if (!$editingEvent instanceof Event || $editingEvent->getStatus() !== 'draft') {
-                throw WebException::notFound('Draft event not found.');
+            if (!$editingEvent instanceof Event || $editingEvent->getStatus() === 'cancelled') {
+                throw WebException::notFound('Editable event not found.');
             }
         }
 
@@ -77,9 +77,9 @@ final readonly class ProposalController extends Controller
         $sid = (int) $societyId;
         try {
             $dto = CreateEventRequestDTO::fromPost($_POST, $user['id'], $sid);
-            (new ProposalService($this->em, $this->apiClient))->updateDraft((int) $eventId, $dto, $_FILES['cover_photo'] ?? null);
-            SessionManager::flash('success', $dto->publishNow
-                ? 'Event changes passed clearance and the event is now live!'
+            $updated = (new ProposalService($this->em, $this->apiClient))->updateDraft((int) $eventId, $dto, $_FILES['cover_photo'] ?? null);
+            SessionManager::flash('success', $updated->getStatus() === 'published'
+                ? ($dto->publishNow ? 'Event changes saved and live!' : 'Event updated successfully.')
                 : 'Event draft updated.');
         } catch (WebException $e) {
             SessionManager::flash('error', $e->getMessage());

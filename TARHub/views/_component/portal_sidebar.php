@@ -207,8 +207,12 @@ $csrf = $csrfToken ?? \App\Security\CsrfGuard::token();
             <div class="p-modal-foot">
                 <button type="button" class="btn btn-outline btn-sm btn-pill" data-p-close>Cancel</button>
                 <div style="display:flex;gap:8px;margin-left:auto;">
-                    <button type="submit" name="submit_mode" value="draft" class="btn btn-outline btn-sm btn-pill"><?= $editingEvent !== null ? 'Save Changes' : 'Save Draft' ?></button>
-                    <button type="submit" name="submit_mode" value="publish" class="btn btn-primary btn-sm btn-pill"><?= $editingEvent !== null ? 'Save &amp; Publish' : 'Validate &amp; Publish' ?></button>
+                    <?php if ($editingEvent !== null && $editingEvent->getStatus() === 'published'): ?>
+                        <button type="submit" name="submit_mode" value="draft" class="btn btn-primary btn-sm btn-pill">Save Changes</button>
+                    <?php else: ?>
+                        <button type="submit" name="submit_mode" value="draft" class="btn btn-outline btn-sm btn-pill"><?= $editingEvent !== null ? 'Save Changes' : 'Save Draft' ?></button>
+                        <button type="submit" name="submit_mode" value="publish" class="btn btn-primary btn-sm btn-pill"><?= $editingEvent !== null ? 'Save &amp; Publish' : 'Validate &amp; Publish' ?></button>
+                    <?php endif; ?>
                 </div>
             </div>
         </form>

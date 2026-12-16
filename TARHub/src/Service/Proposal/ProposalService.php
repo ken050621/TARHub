@@ -98,7 +98,10 @@ final readonly class ProposalService
     public function updateDraft(int $eventId, CreateEventRequestDTO $dto, ?array $photo = null): Event
     {
         [$event, $actor] = $this->findAuthorizedEvent($eventId, $dto->actorId, $dto->societyId);
-        $this->assertDraft($event);
+        if ($event->getStatus() === 'cancelled') {
+            throw WebException::conflict('Cancelled events cannot be edited.');
+        }
+        $wasPublished = $event->getStatus() === 'published';
 
         /** @var Venue|null $venue */
         $venue = $dto->mode === 'on-campus' && $dto->venueId !== null
@@ -130,10 +133,15 @@ final readonly class ProposalService
             $dto->ticketPrice,
             $dto->requestedBudget,
         );
-        $this->em->persist(new EventAuditLog($event, $actor, 'draft_updated', 'Event draft updated in Society Portal.'));
+        $this->em->persist(new EventAuditLog(
+            $event,
+            $actor,
+            $wasPublished ? 'event_updated' : 'draft_updated',
+            $wasPublished ? 'Published event updated in Society Portal.' : 'Event draft updated in Society Portal.'
+        ));
         $this->em->flush();
 
-        if ($dto->publishNow) {
+        if (!$wasPublished && $dto->publishNow) {
             try {
                 $this->publishEvent($eventId, $dto->actorId, $dto->societyId);
             } catch (WebException $e) {

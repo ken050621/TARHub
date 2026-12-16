@@ -113,6 +113,7 @@ $editingEvent ??= null;
 
                         <div class="me-actions">
                             <?php if ($st === 'published'): ?>
+                                <a href="/manage/<?= $sid ?>/events?edit=<?= $evId ?>" class="btn btn-outline btn-sm btn-pill">Edit</a>
                                 <a href="/events/<?= $evId ?>/scanner" class="btn btn-dark btn-sm btn-pill">QR Scanner</a>
                                 <a href="/manage/<?= $sid ?>/events/<?= $evId ?>/promos" class="btn btn-outline btn-sm btn-pill">Promos</a>
                                 <a href="/events/<?= $evId ?>" class="btn btn-outline btn-sm btn-pill">View ↗</a>
