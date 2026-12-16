@@ -72,50 +72,107 @@
     user-select: none;
 }
 
-/* 2. Horizontal Home Card Slider (/ and /home) — Header-Anchored Controls (Zero Card Overlap) */
+/* 2. Editorial Home Card Slider (/ and /home) — Edge Fades, Pill Controls & Live Progress */
 .slider-head-actions {
     display: inline-flex;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
     flex-shrink: 0;
 }
-.slider-nav-group {
+.slider-see-all {
+    font-weight: 700;
+    font-size: 0.86rem;
+    color: var(--ink-secondary, #475569);
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
+    transition: color 0.16s ease;
+}
+.slider-see-all:hover {
+    color: var(--brand-primary, #F64060);
+}
+.slider-pill-ctrl {
+    display: inline-flex;
+    align-items: center;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 999px;
+    padding: 3px;
+    box-shadow: 0 1px 3px rgba(17, 19, 24, 0.05);
+}
+.slider-pill-div {
+    width: 1px;
+    height: 16px;
+    background: var(--border-subtle);
+    margin: 0 2px;
 }
 .card-slider-nav {
-    width: 34px;
-    height: 34px;
+    width: 30px;
+    height: 30px;
     border-radius: 50%;
-    border: 1px solid var(--border-subtle);
-    background: var(--bg-card);
+    border: none;
+    background: transparent;
     color: var(--ink-primary);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, opacity 0.16s ease;
+    transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease, opacity 0.16s ease;
 }
 .card-slider-nav:hover:not(:disabled) {
     background: var(--ink-primary);
     color: #fff;
-    border-color: var(--ink-primary);
+}
+.card-slider-nav:active:not(:disabled) {
+    transform: scale(0.92);
 }
 .card-slider-nav:disabled {
-    opacity: 0.32;
+    opacity: 0.28;
     cursor: not-allowed;
 }
+.card-slider-stage {
+    position: relative;
+}
+.card-slider-stage::before,
+.card-slider-stage::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 14px;
+    width: 44px;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.22s ease;
+}
+.card-slider-stage::before {
+    left: 0;
+    background: linear-gradient(to right, var(--bg-canvas, #F7F7F8) 0%, transparent 100%);
+}
+.card-slider-stage::after {
+    right: 0;
+    background: linear-gradient(to left, var(--bg-canvas, #F7F7F8) 0%, transparent 100%);
+}
+.card-slider-stage.has-left::before { opacity: 1; }
+.card-slider-stage.has-right::after { opacity: 1; }
+
 .card-slider-track {
     display: flex;
     align-items: stretch;
     gap: 18px;
     overflow-x: auto;
-    scroll-snap-type: x mandatory;
+    scroll-snap-type: x proximity;
     scroll-behavior: smooth;
-    padding: 4px 2px 14px;
+    padding: 8px 4px 16px;
+    cursor: grab;
     scrollbar-width: none;
     -ms-overflow-style: none;
+}
+.card-slider-track.is-dragging {
+    cursor: grabbing;
+    scroll-snap-type: none;
+    scroll-behavior: auto;
+    user-select: none;
 }
 .card-slider-track::-webkit-scrollbar {
     display: none;
@@ -130,12 +187,30 @@
     width: 100%;
     height: 100%;
 }
+.slider-progress {
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(17, 19, 24, 0.08);
+    overflow: hidden;
+    margin-top: 2px;
+    cursor: pointer;
+}
+.slider-progress[hidden] { display: none; }
+.slider-progress-fill {
+    height: 100%;
+    width: 30%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--ink-primary) 0%, var(--brand-primary, #F64060) 100%);
+    transition: transform 0.14s ease-out, width 0.2s ease;
+    will-change: transform;
+}
 
 @media (max-width: 1024px) {
     .card-slider-item { flex: 0 0 calc((100% - 18px) / 2); min-width: 250px; }
 }
 @media (max-width: 640px) {
-    .card-slider-item { flex: 0 0 86%; min-width: 240px; }
+    .card-slider-item { flex: 0 0 84%; min-width: 240px; }
+    .card-slider-stage::before, .card-slider-stage::after { width: 24px; }
     .pg-bar { justify-content: center; text-align: center; }
 }
 
