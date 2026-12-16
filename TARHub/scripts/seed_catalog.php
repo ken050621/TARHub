@@ -165,4 +165,41 @@ foreach ($allApproved as $sIdx => $soc) {
 }
 $em->flush();
 
-echo "Catalog seed complete: +{$createdSocieties} societies, +{$createdEvents} events.\n";
+// Assign distinct cover photos across all societies & events (preserving custom /static/uploads/ covers)
+$sampleBase = dirname(__DIR__) . '/public/static/images/samples';
+$photoPool = [];
+foreach (glob($sampleBase . '/*.jpg') ?: [] as $f) {
+    $photoPool[] = '/static/images/samples/' . basename($f);
+}
+foreach (glob($sampleBase . '/pool/*.jpg') ?: [] as $f) {
+    $photoPool[] = '/static/images/samples/pool/' . basename($f);
+}
+sort($photoPool);
+$poolCount = count($photoPool);
+
+if ($poolCount > 0) {
+    $socImgMap = [];
+    foreach ($allApproved as $sIdx => $soc) {
+        $cur = (string) ($soc->getCoverUrl() ?? '');
+        if ($cur === '' || str_starts_with($cur, '/static/images/')) {
+            $chosen = $photoPool[$sIdx % $poolCount];
+            $soc->setCoverUrl($chosen);
+            $socImgMap[(int) $soc->getId()] = $chosen;
+        }
+    }
+    $allPubEvents = $evRepo->findBy(['status' => 'published'], ['id' => 'ASC']);
+    foreach ($allPubEvents as $eIdx => $ev) {
+        $cur = (string) ($ev->getCoverUrl() ?? '');
+        if ($cur === '' || str_starts_with($cur, '/static/images/')) {
+            $pickIdx = (($eIdx * 7) + 19) % $poolCount;
+            $chosen = $photoPool[$pickIdx];
+            if (($socImgMap[(int) $ev->getSociety()->getId()] ?? '') === $chosen) {
+                $chosen = $photoPool[($pickIdx + 1) % $poolCount];
+            }
+            $ev->setCoverUrl($chosen);
+        }
+    }
+    $em->flush();
+}
+
+echo "Catalog seed complete: +{$createdSocieties} societies, +{$createdEvents} events (pool={$poolCount} unique images).\n";
