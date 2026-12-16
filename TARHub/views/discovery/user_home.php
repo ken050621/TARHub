@@ -169,34 +169,46 @@ $activeList = match ($tab) {
             </div>
         <?php endif; ?>
 
-        <section style="min-width:0;">
+        <section style="min-width:0;" data-card-slider-wrap>
             <div class="page-header" style="margin-bottom:14px;">
                 <h2 style="margin:0;">For you</h2>
-                <a href="/events" style="font-weight:600;font-size:0.9rem;">Browse all →</a>
-            </div>
-            <div class="card-slider-wrap" data-card-slider-wrap>
-                <button type="button" class="card-slider-nav prev" aria-label="Slide recommended events left" data-slider-prev hidden>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-                </button>
-                <div class="card-slider-track" data-card-slider>
-                    <?php $savedIdSet = $savedIds ?? []; ?>
-                    <?php foreach (array_slice($forYou, 0, 15) as $ev): ?>
-                        <div class="card-slider-item">
-                            <?= $view->renderPartial('_component/event_card', ['ev' => $ev, 'isSaved' => in_array((int) $ev['id'], $savedIdSet, true), 'canSave' => true]) ?>
-                        </div>
-                    <?php endforeach; ?>
+                <div class="slider-head-actions">
+                    <a href="/events" style="font-weight:600;font-size:0.88rem;">Browse all →</a>
+                    <div class="slider-nav-group">
+                        <button type="button" class="card-slider-nav" aria-label="Slide recommended events left" data-slider-prev disabled>
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                        </button>
+                        <button type="button" class="card-slider-nav" aria-label="Slide recommended events right" data-slider-next>
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                        </button>
+                    </div>
                 </div>
-                <button type="button" class="card-slider-nav next" aria-label="Slide recommended events right" data-slider-next>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-                </button>
+            </div>
+            <div class="card-slider-track" data-card-slider>
+                <?php $savedIdSet = $savedIds ?? []; ?>
+                <?php foreach (array_slice($forYou, 0, 15) as $ev): ?>
+                    <div class="card-slider-item">
+                        <?= $view->renderPartial('_component/event_card', ['ev' => $ev, 'isSaved' => in_array((int) $ev['id'], $savedIdSet, true), 'canSave' => true]) ?>
+                    </div>
+                <?php endforeach; ?>
             </div>
         </section>
 
-        <section style="min-width:0;">
+        <section style="min-width:0;" data-card-slider-wrap>
             <div class="page-header" style="margin-bottom:14px;">
                 <h2 style="margin:0;">From your societies</h2>
                 <?php if ($fromSocieties !== []): ?>
-                    <a href="/events?scope=my_societies" style="font-weight:600;font-size:0.9rem;">See all →</a>
+                    <div class="slider-head-actions">
+                        <a href="/events?scope=my_societies" style="font-weight:600;font-size:0.88rem;">See all →</a>
+                        <div class="slider-nav-group">
+                            <button type="button" class="card-slider-nav" aria-label="Slide society events left" data-slider-prev disabled>
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                            </button>
+                            <button type="button" class="card-slider-nav" aria-label="Slide society events right" data-slider-next>
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                            </button>
+                        </div>
+                    </div>
                 <?php endif; ?>
             </div>
             <?php if ($fromSocieties === []): ?>
@@ -207,20 +219,12 @@ $activeList = match ($tab) {
                     <a href="/events" class="btn btn-dark btn-sm btn-pill">Discover events</a>
                 </div>
             <?php else: ?>
-                <div class="card-slider-wrap" data-card-slider-wrap>
-                    <button type="button" class="card-slider-nav prev" aria-label="Slide society events left" data-slider-prev hidden>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-                    </button>
-                    <div class="card-slider-track" data-card-slider>
-                        <?php foreach (array_slice($fromSocieties, 0, 15) as $ev): ?>
-                            <div class="card-slider-item">
-                                <?= $view->renderPartial('_component/event_card', ['ev' => $ev, 'isSaved' => in_array((int) $ev['id'], $savedIdSet, true), 'canSave' => true]) ?>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
-                    <button type="button" class="card-slider-nav next" aria-label="Slide society events right" data-slider-next>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-                    </button>
+                <div class="card-slider-track" data-card-slider>
+                    <?php foreach (array_slice($fromSocieties, 0, 15) as $ev): ?>
+                        <div class="card-slider-item">
+                            <?= $view->renderPartial('_component/event_card', ['ev' => $ev, 'isSaved' => in_array((int) $ev['id'], $savedIdSet, true), 'canSave' => true]) ?>
+                        </div>
+                    <?php endforeach; ?>
                 </div>
             <?php endif; ?>
         </section>

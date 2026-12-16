@@ -238,8 +238,8 @@ const tarhubBindPage = () => {
         if (!track) return;
         const step = () => Math.max(300, Math.round(track.clientWidth * 0.85));
         const sync = () => {
-            if (prev) prev.hidden = track.scrollLeft <= 10;
-            if (next) next.hidden = track.scrollLeft + track.clientWidth >= track.scrollWidth - 10;
+            if (prev) prev.disabled = track.scrollLeft <= 10;
+            if (next) next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 10;
         };
         prev?.addEventListener('click', () => track.scrollBy({ left: -step(), behavior: 'smooth' }));
         next?.addEventListener('click', () => track.scrollBy({ left: step(), behavior: 'smooth' }));
