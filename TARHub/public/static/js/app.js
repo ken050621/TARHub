@@ -266,6 +266,32 @@ const tarhubBindPage = () => {
         });
     });
 
+    document.querySelectorAll('[data-soc-switcher]').forEach((sw) => {
+        if (sw.dataset.bound) return;
+        sw.dataset.bound = '1';
+        const btn = sw.querySelector('[data-sw-trigger]');
+        const menu = sw.querySelector('[data-sw-menu]');
+        const filter = sw.querySelector('[data-sw-filter]');
+        const opts = Array.from(sw.querySelectorAll('[data-sw-opt]'));
+        const empty = sw.querySelector('[data-sw-empty]');
+        if (!btn || !menu) return;
+        const setOpen = (open) => {
+            sw.classList.toggle('is-open', open);
+            menu.hidden = !open;
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (open && filter) { filter.value = ''; opts.forEach((o) => { o.hidden = false; }); if (empty) empty.hidden = true; setTimeout(() => filter.focus(), 20); }
+        };
+        btn.addEventListener('click', (e) => { e.stopPropagation(); setOpen(menu.hidden); });
+        document.addEventListener('click', (e) => { if (!menu.hidden && !sw.contains(e.target)) setOpen(false); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) setOpen(false); });
+        filter?.addEventListener('input', () => {
+            const q = filter.value.trim().toLowerCase();
+            let n = 0;
+            opts.forEach((o) => { const ok = q === '' || (o.dataset.swName || '').includes(q); o.hidden = !ok; if (ok) n += 1; });
+            if (empty) empty.hidden = n > 0;
+        });
+    });
+
     // Society Creation Wizard is initialized by wizard.js
     if (typeof window.tarhubBindWizard === 'function') {
         window.tarhubBindWizard();

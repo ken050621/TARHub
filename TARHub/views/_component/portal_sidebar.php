@@ -43,13 +43,12 @@ $csrf = $csrfToken ?? \App\Security\CsrfGuard::token();
             </div>
             <?php if (count($managed) > 1): ?>
                 <div class="portal-rail-switch">
-                    <select aria-label="Switch managed society" data-portal-switch>
-                        <?php foreach ($managed as $ms): ?>
-                            <option value="/manage/<?= (int) $ms->getId() ?>" <?= (int) $ms->getId() === $sid ? 'selected' : '' ?>>
-                                <?= $e($ms->getName()) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
+                    <?= $view->renderPartial('_component/society_switcher', [
+                        'societies'      => $managed,
+                        'currentSociety' => $society,
+                        'label'          => 'Switch managed society',
+                        'hrefFor'        => static fn ($ms): string => '/manage/' . (int) $ms->getId(),
+                    ]) ?>
                 </div>
             <?php endif; ?>
             <button type="button" class="portal-rail-cta" data-p-open="modal-create-event">

@@ -41,13 +41,12 @@ $roleLabel = $myMembership === null
 
                 <?php if (count($joinedSocieties) > 1): ?>
                     <div class="portal-rail-switch">
-                        <select aria-label="Switch society community" data-portal-switch>
-                            <?php foreach ($joinedSocieties as $js): ?>
-                                <option value="/community/<?= (int) $js->getId() ?>?tab=<?= $e($activeTab) ?>" <?= (int) $js->getId() === $sid ? 'selected' : '' ?>>
-                                    <?= $e($js->getName()) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
+                        <?= $view->renderPartial('_component/society_switcher', [
+                            'societies'      => $joinedSocieties,
+                            'currentSociety' => $society,
+                            'label'          => 'Switch society community',
+                            'hrefFor'        => static fn ($js): string => '/community/' . (int) $js->getId() . '?tab=' . urlencode($activeTab),
+                        ]) ?>
                     </div>
                 <?php endif; ?>
 
