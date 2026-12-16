@@ -57,20 +57,13 @@ final readonly class SocietyController extends Controller
         $totalItems = count($societies);
         $totalPages = max(1, (int) ceil($totalItems / $perPage));
         $page = max(1, min($totalPages, $this->queryInt('page', 1)));
-        $pagedSocieties = array_slice($societies, ($page - 1) * $perPage, $perPage);
 
         return $this->render('society/index', [
-            'pageTitle'       => 'Campus Societies — TARHub',
-            'societies'       => $pagedSocieties,
-            'page'            => $page,
-            'totalPages'      => $totalPages,
-            'totalItems'      => $totalItems,
-            'perPage'         => $perPage,
-            'savedSocietyIds' => $savedSocietyIds,
-            'category'        => $category,
-            'categories'      => $categories,
-            'q'               => $q,
-            'location'        => $location,
+            'pageTitle' => 'Campus Societies — TARHub',
+            'societies' => array_slice($societies, ($page - 1) * $perPage, $perPage),
+            'page' => $page, 'totalPages' => $totalPages, 'totalItems' => $totalItems, 'perPage' => $perPage,
+            'savedSocietyIds' => $savedSocietyIds, 'category' => $category, 'categories' => $categories,
+            'q' => $q, 'location' => $location,
         ]);
     }
 
