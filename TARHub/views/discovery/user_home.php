@@ -172,20 +172,12 @@ $activeList = match ($tab) {
         <section style="min-width:0;" data-card-slider-wrap>
             <div class="page-header" style="margin-bottom:12px;">
                 <h2 style="margin:0;">For you</h2>
-                <div class="slider-head-actions">
-                    <a href="/events" class="slider-see-all">Browse all →</a>
-                    <div class="slider-pill-ctrl">
-                        <button type="button" class="card-slider-nav" aria-label="Slide recommended events left" data-slider-prev disabled>
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-                        </button>
-                        <span class="slider-pill-div" aria-hidden="true"></span>
-                        <button type="button" class="card-slider-nav" aria-label="Slide recommended events right" data-slider-next>
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-                        </button>
-                    </div>
-                </div>
+                <a href="/events" class="slider-see-all">Browse all →</a>
             </div>
             <div class="card-slider-stage" data-slider-stage>
+                <button type="button" class="card-slider-nav prev" aria-label="Slide recommended events left" data-slider-prev disabled>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                </button>
                 <div class="card-slider-track" data-card-slider>
                     <?php $savedIdSet = $savedIds ?? []; ?>
                     <?php foreach (array_slice($forYou, 0, 15) as $ev): ?>
@@ -194,6 +186,9 @@ $activeList = match ($tab) {
                         </div>
                     <?php endforeach; ?>
                 </div>
+                <button type="button" class="card-slider-nav next" aria-label="Slide recommended events right" data-slider-next>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
             </div>
             <div class="slider-progress" data-slider-bar hidden><div class="slider-progress-fill" data-slider-fill></div></div>
         </section>
@@ -202,18 +197,7 @@ $activeList = match ($tab) {
             <div class="page-header" style="margin-bottom:12px;">
                 <h2 style="margin:0;">From your societies</h2>
                 <?php if ($fromSocieties !== []): ?>
-                    <div class="slider-head-actions">
-                        <a href="/events?scope=my_societies" class="slider-see-all">See all →</a>
-                        <div class="slider-pill-ctrl">
-                            <button type="button" class="card-slider-nav" aria-label="Slide society events left" data-slider-prev disabled>
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-                            </button>
-                            <span class="slider-pill-div" aria-hidden="true"></span>
-                            <button type="button" class="card-slider-nav" aria-label="Slide society events right" data-slider-next>
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-                            </button>
-                        </div>
-                    </div>
+                    <a href="/events?scope=my_societies" class="slider-see-all">See all →</a>
                 <?php endif; ?>
             </div>
             <?php if ($fromSocieties === []): ?>
@@ -225,6 +209,9 @@ $activeList = match ($tab) {
                 </div>
             <?php else: ?>
                 <div class="card-slider-stage" data-slider-stage>
+                    <button type="button" class="card-slider-nav prev" aria-label="Slide society events left" data-slider-prev disabled>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                    </button>
                     <div class="card-slider-track" data-card-slider>
                         <?php foreach (array_slice($fromSocieties, 0, 15) as $ev): ?>
                             <div class="card-slider-item">
@@ -232,6 +219,9 @@ $activeList = match ($tab) {
                             </div>
                         <?php endforeach; ?>
                     </div>
+                    <button type="button" class="card-slider-nav next" aria-label="Slide society events right" data-slider-next>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                    </button>
                 </div>
                 <div class="slider-progress" data-slider-bar hidden><div class="slider-progress-fill" data-slider-fill></div></div>
             <?php endif; ?>

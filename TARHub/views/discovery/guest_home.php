@@ -36,25 +36,20 @@ require_once dirname(__DIR__) . '/_component/illustrations.php';
             <h2>Events near TAR UMT, Setapak</h2>
             <p class="muted" style="margin:0;">In-person workshops, hackathons, and society meetups on campus.</p>
         </div>
-        <div class="slider-head-actions">
-            <a href="/events?mode=on-campus" class="slider-see-all">See all <?= tarhub_icon('arrow-right', 'icon icon-sm') ?></a>
-            <div class="slider-pill-ctrl">
-                <button type="button" class="card-slider-nav" aria-label="Scroll events left" data-slider-prev disabled>
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-                </button>
-                <span class="slider-pill-div" aria-hidden="true"></span>
-                <button type="button" class="card-slider-nav" aria-label="Scroll events right" data-slider-next>
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-                </button>
-            </div>
-        </div>
+        <a href="/events?mode=on-campus" class="slider-see-all">See all events <?= tarhub_icon('arrow-right', 'icon icon-sm') ?></a>
     </div>
     <div class="card-slider-stage" data-slider-stage>
+        <button type="button" class="card-slider-nav prev" aria-label="Scroll events left" data-slider-prev disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
         <div class="card-slider-track" data-card-slider>
             <?php foreach (array_slice($inPerson, 0, 15) as $ev): ?>
                 <div class="card-slider-item"><?= $view->renderPartial('_component/event_card', ['ev' => $ev]) ?></div>
             <?php endforeach; ?>
         </div>
+        <button type="button" class="card-slider-nav next" aria-label="Scroll events right" data-slider-next>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
     </div>
     <div class="slider-progress" data-slider-bar hidden><div class="slider-progress-fill" data-slider-fill></div></div>
 </section>
@@ -66,25 +61,20 @@ require_once dirname(__DIR__) . '/_component/illustrations.php';
             <h2>Upcoming online events</h2>
             <p class="muted" style="margin:0;">Live alumni AMAs, career clinics, and virtual tech talks.</p>
         </div>
-        <div class="slider-head-actions">
-            <a href="/events?mode=online" class="slider-see-all">See all <?= tarhub_icon('arrow-right', 'icon icon-sm') ?></a>
-            <div class="slider-pill-ctrl">
-                <button type="button" class="card-slider-nav" aria-label="Scroll online events left" data-slider-prev disabled>
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-                </button>
-                <span class="slider-pill-div" aria-hidden="true"></span>
-                <button type="button" class="card-slider-nav" aria-label="Scroll online events right" data-slider-next>
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-                </button>
-            </div>
-        </div>
+        <a href="/events?mode=online" class="slider-see-all">See all online <?= tarhub_icon('arrow-right', 'icon icon-sm') ?></a>
     </div>
     <div class="card-slider-stage" data-slider-stage>
+        <button type="button" class="card-slider-nav prev" aria-label="Scroll online events left" data-slider-prev disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
         <div class="card-slider-track" data-card-slider>
             <?php foreach (array_slice($online, 0, 12) as $ev): ?>
                 <div class="card-slider-item"><?= $view->renderPartial('_component/event_card', ['ev' => $ev]) ?></div>
             <?php endforeach; ?>
         </div>
+        <button type="button" class="card-slider-nav next" aria-label="Scroll online events right" data-slider-next>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
     </div>
     <div class="slider-progress" data-slider-bar hidden><div class="slider-progress-fill" data-slider-fill></div></div>
 </section>
