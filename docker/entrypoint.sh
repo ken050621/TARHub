@@ -60,9 +60,10 @@ $db->executeStatement(file_get_contents("/var/www/html/TARHub/database/migration
 echo (int) $db->fetchOne("SELECT COUNT(*) FROM users");
 ')
 if [ "${USER_COUNT}" = "0" ]; then
-    echo "[TARHub] Fresh database detected — running seed.php & sync_categories.php..."
+    echo "[TARHub] Fresh database detected — running seed.php, sync_categories.php & seed_catalog.php..."
     php "${APP_DIR}/scripts/seed.php"
     php "${APP_DIR}/scripts/sync_categories.php"
+    php "${APP_DIR}/scripts/seed_catalog.php"
 fi
 
 echo "[TARHub] Ready on http://localhost:8000"
